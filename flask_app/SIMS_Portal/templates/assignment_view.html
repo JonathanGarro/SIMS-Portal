@@ -3,17 +3,6 @@
 {% block content %}
 
 <div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-4 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
 	<div class="row my-5">
 		<div class="col col-md-4 rounded rounded-3">
 			<div class="card border-3 p-4 bg-body-tertiary rounded">

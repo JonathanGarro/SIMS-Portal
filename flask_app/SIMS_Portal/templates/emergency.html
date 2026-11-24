@@ -4,17 +4,6 @@
 {% block head %}{{ assets.d3() }}{{ assets.chartjs() }}{% endblock %}
 {% block content %}
 <div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			{% if messages %}
-				{% for category, message in messages %}
-				<div class="mt-2 alert alert-{{ category }}">
-					{{ message }}
-				</div>
-				{% endfor %}
-			{% endif %}
-		{% endwith %}
-	</div>
 	{% if show_slack_modal == True %}
 	<div class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
 		<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>

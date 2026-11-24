@@ -1,17 +1,6 @@
 {% extends "layout.html" %}
 {% block content %}
 <div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-2 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
     <div class="row mt-3 mb-5">
         <div class="col col-md-3 rounded rounded-3 mb-5">
             <div class="card p-4 bg-primary mt-5 position-sticky admin-sidebar">

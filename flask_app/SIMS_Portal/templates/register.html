@@ -1,17 +1,6 @@
 {% extends "layout.html" %}
 {% block content %}
 	<div class="container mb-5">
-		<div id="hideMe">
-			{% with messages = get_flashed_messages(with_categories=true) %}
-				   {% if messages %}
-					   {% for category, message in messages %}
-						   <div class="mt-4 alert alert-{{ category }}">
-							   {{ message }} 
-						   </div>
-					   {% endfor %}
-				   {% endif %}
-			{% endwith %}
-		</div>
 		<div class="row mt-5">
 			<div class="col-md-5 pe-5">
 			<h2 class="text-primary pb-4 Montserrat mt-4">Registration Process</h2>

@@ -1,17 +1,6 @@
 {% extends "layout.html" %}
 {% block content %}
 <div class='container'>
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-2 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
 	<div class="wrapper">
 		{% if story_data.header_image %}
 			<img src="/uploads/{{story_data.header_image}}" class='img-fluid'/>

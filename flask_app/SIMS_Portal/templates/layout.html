@@ -135,7 +135,8 @@
 			{% endif %}
 		</header>
 
-		<main class="flex-grow-1">
+		<main class="flex-grow-1" id="main-content">
+			{% include 'partials/flash_toasts.html' %}
 			{% block content %}{% endblock %}
 		</main>
 
@@ -176,6 +177,7 @@
 		<!-- DataTables 2 with only the extensions in use: Buttons (copy/CSV) and RowGroup -->
 		<script src="https://cdn.datatables.net/v/bs5/dt-2.1.8/b-3.1.2/b-html5-3.1.2/rg-1.5.0/datatables.min.js" integrity="sha384-YsY/yxDoHLU++xtPHUj3iXAu4jV0rCsp1ya08FGtSgZ24cVUt6mIRe2a1BB2kHwn" crossorigin="anonymous"></script>
 		<script src="{{url_for('static', filename='js/scripts.js')}}"></script>
+		<script src="{{ url_for('static', filename='js/toasts.js') }}"></script>
 		{% if request.path == '/' %}
 		<script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12/lib/typed.min.js" integrity="sha384-NMn9+T8zIKnDUstqb5le7vdLNSyAgSU9DtEPT/b7ks9NJQpPk4Dc9b1tI8oyzimc" crossorigin="anonymous"></script>
 		<script>

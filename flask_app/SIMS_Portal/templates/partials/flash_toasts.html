@@ -1,0 +1,30 @@
+{#- Flash messages as Bootstrap toasts, rendered once for every page by layout.html
+    (each template used to carry its own copy of an alert block).
+    Success and info toasts fade after a few seconds; warnings and errors stay until
+    dismissed. Without JavaScript they simply stay visible. -#}
+{% set toast_styles = {
+	'success': ('text-bg-success', 'bi-check-circle-fill', 'Done', true),
+	'info': ('text-bg-info', 'bi-info-circle-fill', 'Note', true),
+	'message': ('text-bg-info', 'bi-info-circle-fill', 'Note', true),
+	'warning': ('text-bg-warning', 'bi-exclamation-triangle-fill', 'Heads up', false),
+	'danger': ('text-bg-danger', 'bi-exclamation-octagon-fill', 'Something went wrong', false),
+	'error': ('text-bg-danger', 'bi-exclamation-octagon-fill', 'Something went wrong', false),
+} %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="toast-container position-fixed top-0 end-0 p-3 flash-toasts" aria-live="polite" aria-atomic="false">
+	{% for category, message in messages %}
+	{% set style, icon, heading, autohide = toast_styles.get(category, toast_styles['info']) %}
+	<div class="toast show border-0 shadow {{ style }}" role="{{ 'status' if autohide else 'alert' }}" data-bs-autohide="{{ 'true' if autohide else 'false' }}" data-bs-delay="6000">
+		<div class="d-flex align-items-start">
+			<i class="bi {{ icon }} fs-5 ms-3 mt-3" aria-hidden="true"></i>
+			<div class="toast-body">
+				<span class="visually-hidden">{{ heading }}: </span>{{ message }}
+			</div>
+			<button type="button" class="btn-close{% if category not in ('warning',) %} btn-close-white{% endif %} me-2 mt-2 ms-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+		</div>
+	</div>
+	{% endfor %}
+</div>
+{% endif %}
+{% endwith %}

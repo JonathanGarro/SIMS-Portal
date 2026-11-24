@@ -13,34 +13,6 @@
     margin-left: 1.5rem;
 }
 
-#hideMe {
-	-moz-animation: cssAnimation 0s ease-in 5s forwards;
-	/* Firefox */
-	-webkit-animation: cssAnimation 0s ease-in 5s forwards;
-	/* Safari and Chrome */
-	-o-animation: cssAnimation 0s ease-in 5s forwards;
-	/* Opera */
-	animation: cssAnimation 0s ease-in 5s forwards;
-	-webkit-animation-fill-mode: forwards;
-	animation-fill-mode: forwards;
-}
-@keyframes cssAnimation {
-	to {
-		width:0;
-		height:0;
-		overflow:hidden;
-	}
-}
-@-webkit-keyframes cssAnimation {
-	to {
-		width:0;
-		height:0;
-		visibility:hidden;
-	}
-}
-
-
-
 a {
 	text-decoration: none;
 	color: var(--sims-red-link)
@@ -899,4 +871,20 @@ a.btn:focus-visible {
 }
 a.btn:active {
 	color: var(--bs-btn-active-color);
+}
+
+/* flash-message toasts sit below the top bar, above page content */
+.flash-toasts {
+	z-index: 1090;
+	margin-top: 5.5rem;              /* below the top bar (phones and tablets) */
+	max-width: min(28rem, 100vw);
+}
+@media (min-width: 992px) {
+	.flash-toasts {
+		margin-top: 8.75rem;         /* below both bars on desktop */
+	}
+}
+.flash-toasts .toast {
+	--bs-toast-max-width: 28rem;
+	font-size: 1rem;
 }

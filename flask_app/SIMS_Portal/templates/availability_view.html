@@ -4,17 +4,6 @@
 {% block content %}
 
 <div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-4 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
     <div class="row my-5">
     <div class="col-md-4">
         <h5 class="text-secondary mb-1 Montserrat">{% if this_user %}Your{% else %}{{user_info.firstname}} {{user_info.lastname}}'s{% endif %} Reported Availability for</h5>
