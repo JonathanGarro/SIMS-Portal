@@ -23,3 +23,10 @@
 	{# FullCalendar 6 injects its own CSS; there is no separate stylesheet #}
 	<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" integrity="sha384-B1OFx8Gy9GjPu8UbUyXbGQpzll9ubAUQ9agInFJ8NnD7nYG1u/CLR+Sqr5yifl4q" crossorigin="anonymous"></script>
 {% endmacro %}
+
+{% macro tomselect() %}
+	{# searchable selects: any <select data-enhance> (static/js/selects.js) #}
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/css/tom-select.bootstrap5.min.css" integrity="sha384-PR10QlynJJq44I68Eics5tzYTr9aiwHAKwY94kff9iud469EY6iUOnpo8JRBnZYq" crossorigin="anonymous">
+	<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js" integrity="sha384-U3YO9KA9gHoGO+Y5cTqEtWp5gy6hbXb3vfj0lvl+Zvt7OJLKVPf+5enfdivNC0td" crossorigin="anonymous"></script>
+	<script src="{{ url_for('static', filename='js/selects.js') }}"></script>
+{% endmacro %}

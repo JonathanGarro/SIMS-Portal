@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 
 from SIMS_Portal import bcrypt, db
 from SIMS_Portal.models import (
-	Alert, Assignment, Badge, Emergency, NationalSociety, Portfolio, User,
+	Alert, Assignment, Badge, Emergency, Language, NationalSociety, Portfolio, Skill, User,
 )
 from tests.seed import TEST_PASSWORD, seed_database
 
@@ -100,6 +100,14 @@ def seed_demo_data():
 			product_status='Approved', external=True, local_file='test.pdf', image_file='PDF.png',
 			creator_id=member.id, assignment_id=100 + (n - 100), emergency_id=emergencies[n % 4].id,
 		))
+
+	skills = [('ArcGIS Pro', 'Geospatial'), ('Kobo Toolbox', 'Data Collection'), ('Power BI', 'Visualization'),
+	          ('Python', 'Data Analysis'), ('Adobe Illustrator', 'Design'), ('Tableau', 'Visualization'),
+	          ('R', 'Data Analysis'), ('ODK', 'Data Collection'), ('Figma', 'Design'), ('SQL', 'Data Analysis')]
+	for n, (name, category) in enumerate(skills, start=100):
+		db.session.add(Skill(id=n, name=name, category=category))
+	for n, name in enumerate(['French', 'Spanish', 'Arabic', 'Portuguese', 'Russian', 'Swahili', 'Bengali', 'Nepali'], start=100):
+		db.session.add(Language(id=n, name=name))
 
 	for n, name in enumerate(['Maiden Voyage', 'Big Wig', 'Polyglot'], start=100):
 		db.session.add(Badge(id=n, name=name, badge_url='test.png', description=f'The {name} badge.'))

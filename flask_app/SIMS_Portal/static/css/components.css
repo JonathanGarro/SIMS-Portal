@@ -1,0 +1,59 @@
+/*
+ * Shared components added in the v2 refresh. Loaded after typography.css and before
+ * dark.css. Each section is independent.
+ */
+
+/* --- searchable selects (Tom Select, static/js/selects.js) --- */
+.ts-wrapper .ts-control,
+.ts-dropdown {
+	background-color: var(--bs-body-bg);
+	color: var(--bs-body-color);
+	border-color: var(--bs-border-color);
+}
+.ts-wrapper .ts-control input {
+	color: inherit;
+}
+.ts-wrapper .ts-control input::placeholder {
+	color: var(--bs-secondary-color);
+}
+.ts-wrapper.focus .ts-control {
+	border-color: #ea868f;
+	box-shadow: 0 0 0 0.25rem rgba(var(--sims-red-rgb), 0.25);
+}
+.ts-dropdown .option.active,
+.ts-dropdown .create.active {
+	background-color: rgba(var(--sims-red-rgb), 0.12);
+	color: inherit;
+}
+.ts-dropdown .option.selected {
+	font-weight: 600;
+}
+/* chosen items in a multi-select: brand-tinted chips */
+.ts-wrapper.multi .ts-control > .item {
+	background-color: var(--bs-primary-bg-subtle);
+	color: var(--bs-primary-text-emphasis);
+	border: 1px solid var(--bs-primary-border-subtle);
+	border-radius: 999px;
+	padding: 0.15rem 0.35rem 0.15rem 0.65rem;
+	font-size: 0.95rem;
+}
+.ts-wrapper.plugin-remove_button:not(.rtl) .item .remove,
+.ts-wrapper.plugin-remove_button .item .remove {
+	border-left: 0;
+	margin-left: 0.15rem;
+	color: inherit;
+	opacity: 0.7;
+}
+.ts-wrapper.plugin-remove_button .item .remove:hover {
+	background: transparent;
+	opacity: 1;
+}
+.ts-dropdown .dropdown-input {
+	background-color: var(--bs-tertiary-bg);
+	color: var(--bs-body-color);
+	border-color: var(--bs-border-color);
+}
+.ts-wrapper.form-select-lg .ts-control {
+	font-size: 1.1rem;
+	min-height: calc(1.5em + 1rem + 2px);
+}

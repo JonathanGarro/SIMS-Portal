@@ -1,4 +1,6 @@
 {% extends "layout.html" %}
+{% import 'partials/assets.html' as assets %}
+{% block head %}{{ assets.tomselect() }}{% endblock %}
 {% block content %}
 	<div class="container mb-5">
 		<div class="row mt-5">
@@ -72,14 +74,14 @@
 							<div class="pb-4">
 								{{ form.ns_id.label(class="form-control-label pb-2 text-primary") }}
 								{% if form.ns_id.errors %}
-									{{ form.ns_id(class="form-control form-control-lg is-invalid") }}
+									{{ form.ns_id(class="form-select form-select-lg is-invalid", **{"data-enhance": ""}) }}
 										<div class="invalid-feedback">
 											{% for error in form.ns_id.errors %}
 												<span>{{ error }}</span>
 											{% endfor %}
 										</div>
 								{% else %}
-									{{ form.ns_id(class="form-control form-control-lg") }}
+									{{ form.ns_id(class="form-select form-select-lg", **{"data-enhance": ""}) }}
 								{% endif %}
 							</div>
 						</div>

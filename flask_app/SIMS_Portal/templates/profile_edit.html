@@ -1,4 +1,6 @@
 {% extends "layout.html" %}
+{% import 'partials/assets.html' as assets %}
+{% block head %}{{ assets.tomselect() }}{% endblock %}
 {% block content %}
 
 <div class="container">
@@ -85,14 +87,14 @@
 							{{ form.ns_id.label(class="form-control-label pb-2 text-primary") }}
 							
 							{% if form.ns_id.errors %}
-								{{ form.ns_id(class="form-control form-control-lg is-invalid") }}
+								{{ form.ns_id(class="form-select form-select-lg is-invalid", **{"data-enhance": ""}) }}
 									<div class="invalid-feedback">
 										{% for error in form.ns_id.errors %}
 											<span>{{ error }}</span>
 										{% endfor %}
 									</div>
 							{% else %}
-								{{ form.ns_id(class="form-control form-control-lg") }}
+								{{ form.ns_id(class="form-select form-select-lg", **{"data-enhance": ""}) }}
 							{% endif %}
 						</div>
 					</div>
@@ -249,28 +251,22 @@
 					<h4 class='text-secondary Montserrat py-3'>Skills and Languages</h4>
 					<div class="alert alert-light border mt-1 mb-4" role="alert">Select the skills and languages that you feel confident enough with to be a resource for other SIMS members who may be in need of assistance.</div>
 					
-					<div class="col-md-6">
-						<div class="">
-							<label class="form-label fw-bold text-body-emphasis">Skills</label>
+					<div class="col-md-6 mb-3">
+						<label class="form-label fw-bold text-body-emphasis" for="skills">Skills</label>
+						<select class="form-select" id="skills" name="skills" multiple data-enhance data-placeholder="Type a skill, e.g. QGIS">
 							{% for skill in form.skills.choices %}
-							<div class="form-check">
-								<input type="checkbox" class="form-check-input" id="skill-{{ skill }}" name="skills" value="{{ skill }}" {% if skill in selected_skill_names %}checked{% endif %}>
-								<label class="form-check-label text-body-emphasis" for="skill-{{ skill }}">{{ skill }}</label>
-							</div>
+							<option value="{{ skill }}"{% if skill in selected_skill_names %} selected{% endif %}>{{ skill }}</option>
 							{% endfor %}
-						</div>
+						</select>
 					</div>
 
-					<div class="col-md-6">
-						<div class="">
-							<label class="form-label fw-bold text-body-emphasis">Languages</label>
+					<div class="col-md-6 mb-3">
+						<label class="form-label fw-bold text-body-emphasis" for="languages">Languages</label>
+						<select class="form-select" id="languages" name="languages" multiple data-enhance data-placeholder="Type a language">
 							{% for language in form.languages.choices %}
-							<div class="form-check">
-								<input type="checkbox" class="form-check-input" id="language-{{ language }}" name="languages" value="{{ language }}" {% if language in selected_language_names %}checked{% endif %}>
-								<label class="form-check-label text-body-emphasis" for="language-{{ language }}">{{ language }}</label>
-							</div>
+							<option value="{{ language }}"{% if language in selected_language_names %} selected{% endif %}>{{ language }}</option>
 							{% endfor %}
-						</div>
+						</select>
 					</div>
 				</div>
 				
