@@ -869,3 +869,19 @@ div.dt-container div.dt-paging .page-item.disabled .page-link {
 .site-footer .footer-links {
 	text-align: right;
 }
+
+/* Buttons written as links: the red a:link rule above outranks Bootstrap's .btn
+   colour, so e.g. a grey .btn-secondary link got red text. Give them back the
+   button's own colours. */
+a.btn:link,
+a.btn:visited {
+	color: var(--bs-btn-color);
+}
+a.btn:hover,
+a.btn:focus-visible {
+	color: var(--bs-btn-hover-color);
+	text-decoration: none;
+}
+a.btn:active {
+	color: var(--bs-btn-active-color);
+}
