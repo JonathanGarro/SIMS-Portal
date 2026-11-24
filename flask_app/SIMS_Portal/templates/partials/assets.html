@@ -30,3 +30,9 @@
 	<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.1/dist/js/tom-select.complete.min.js" integrity="sha384-U3YO9KA9gHoGO+Y5cTqEtWp5gy6hbXb3vfj0lvl+Zvt7OJLKVPf+5enfdivNC0td" crossorigin="anonymous"></script>
 	<script src="{{ url_for('static', filename='js/selects.js') }}"></script>
 {% endmacro %}
+
+{% macro htmx() %}
+	{# htmx 2: forms with hx-post run in place (e.g. Manual Refresh). allowEval off: nothing uses hx-on or js: expressions #}
+	<meta name="htmx-config" content='{"allowEval": false, "selfRequestsOnly": true}'>
+	<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+{% endmacro %}

@@ -1,4 +1,6 @@
 {% extends "layout.html" %}
+{% import 'partials/assets.html' as assets %}
+{% block head %}{{ assets.htmx() }}{% endblock %}
 {% block content %}
 <div class="container">
 	<div class="row mt-3 mb-5">
@@ -16,7 +18,7 @@
 			<div>
 			<h2 class="text-body-emphasis Montserrat mb-3">Manual Refresh</h2>
 				<div class='col'>
-					<p class='sims-blue'>The SIMS Portal runs several different tasks at set intervals. These include database processing, badge assignments, surge alert syncing, and more. Most of these run a few times per day, but you can use this page to override that schedule and force these tasks to run. Click a task to see what it does before running it. Note that some tasks take a while to run. <span class='fw-bold text-danger'>If you click on a task to run and the page does not immediately reload with a confirmation message, do not navigate away until the browser stops loading.</span></p>
+					<p class='sims-blue'>The SIMS Portal runs several different tasks at set intervals. These include database processing, badge assignments, surge alert syncing, and more. Most of these run a few times per day, but you can use this page to override that schedule and force these tasks to run. Click a task to see what it does before running it. When you run one, a spinner shows while it works and the result appears under its button. <span class='fw-bold text-danger'>Some tasks take a minute or more; stay on the page until the result appears.</span></p>
 				</div>
 			{% for group_id, group_title, tasks in task_groups %}
 			<div class='my-5'>
@@ -35,10 +37,15 @@
 								{% if messages_members %}
 								<p class='text-primary fw-bold'>Running this can send Slack messages to members.</p>
 								{% endif %}
-								<form method='POST' action="{{ url_for('portal_admin.manual_refresh', func=name) }}">
+								<form method='POST' action="{{ url_for('portal_admin.manual_refresh', func=name) }}"
+								      hx-post="{{ url_for('portal_admin.manual_refresh', func=name) }}" hx-target='#result-{{ name }}' hx-swap='innerHTML'
+								      hx-indicator='#spinner-{{ name }}' hx-disabled-elt='find button'>
 									<input type='hidden' name='csrf_token' value='{{ csrf_token() }}'>
-									<button type='submit' class='btn btn-primary'>Run {{ title }}</button>
+									<button type='submit' class='btn btn-primary'>
+										<span id='spinner-{{ name }}' class='spinner-border spinner-border-sm me-1 htmx-indicator' aria-hidden='true'></span>Run {{ title }}
+									</button>
 								</form>
+								<div id='result-{{ name }}' aria-live='polite'></div>
 							</div>
 						</div>
 					</div>

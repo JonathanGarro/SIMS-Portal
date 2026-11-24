@@ -1,0 +1,12 @@
+{#- Result of running a Manual Refresh task in place (htmx swaps this under the button) -#}
+{% if ok %}
+<div class="alert alert-success d-flex align-items-center gap-2 mt-3 mb-0 py-2" role="status">
+	<i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+	<span><span class="fw-bold">{{ title }}</span> ran successfully in {{ '%.1f' % seconds }}s.</span>
+</div>
+{% else %}
+<div class="alert alert-danger d-flex align-items-start gap-2 mt-3 mb-0 py-2" role="alert">
+	<i class="bi bi-exclamation-octagon-fill mt-1" aria-hidden="true"></i>
+	<span><span class="fw-bold">{{ title }}</span> failed: <code>{{ error }}</code><br><span class="small">Details are in the app logs.</span></span>
+</div>
+{% endif %}

@@ -1,3 +1,4 @@
+import time
 import re
 
 from flask import (
@@ -388,7 +389,24 @@ def manual_refresh(func):
 	job = MANUAL_REFRESH_JOBS.get(func)
 	if job is None:
 		abort(404)
-	job()
+	title = MANUAL_REFRESH_TITLES.get(func, func)
+	# the page runs tasks in place with htmx (HX-Request header) and shows the result
+	# under the button; without JavaScript it's a normal form post and redirect
+	in_place = request.headers.get('HX-Request') == 'true'
+	started = time.monotonic()
+	try:
+		# jobs that catch their own errors (the surge alert refresh) report them by
+		# returning False; treat that as a failure rather than "ran successfully"
+		if job() is False:
+			raise RuntimeError('it reported a problem (the error was logged and posted to Slack)')
+	except Exception as e:
+		current_app.logger.exception('User-{} ran the {} function manually and it failed.'.format(current_user.id, func))
+		if in_place:
+			return render_template('partials/manual_refresh_result.html', ok=False, title=title, error=str(e)), 200
+		flash('{} failed: {}'.format(title, e), 'danger')
+		return redirect(url_for('portal_admin.manual_refresh_landing'))
 	current_app.logger.info('User-{} ran the {} function manually.'.format(current_user.id, func))
-	flash('{} ran successfully.'.format(MANUAL_REFRESH_TITLES.get(func, func)), 'success')
+	if in_place:
+		return render_template('partials/manual_refresh_result.html', ok=True, title=title, seconds=time.monotonic() - started)
+	flash('{} ran successfully.'.format(title), 'success')
 	return redirect(url_for('portal_admin.manual_refresh_landing'))

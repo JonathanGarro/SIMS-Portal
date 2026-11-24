@@ -57,3 +57,12 @@
 	font-size: 1.1rem;
 	min-height: calc(1.5em + 1rem + 2px);
 }
+
+/* --- htmx: in-place actions (Manual Refresh) --- */
+.htmx-indicator {
+	display: none;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+	display: inline-block;
+}

@@ -139,3 +139,34 @@ def test_portfolio_collaborators_still_parse(member_client):
 	db.session.query(Portfolio).filter(Portfolio.id == 1).update({'collaborator_ids': '1,2'})
 	db.session.commit()
 	assert member_client.get('/portfolio/view/1').status_code == 200
+
+
+# --- Manual Refresh in place (htmx) ---------------------------------------------
+
+def test_manual_refresh_in_place_returns_the_result_snippet(admin_client, monkeypatch):
+	monkeypatch.setitem(portal_admin_routes.MANUAL_REFRESH_JOBS, 'big_wig', lambda: None)
+	response = admin_client.post('/manual_refresh/big_wig', headers={'HX-Request': 'true'})
+	html = response.get_data(as_text=True)
+	assert response.status_code == 200 and 'Big Wig</span> ran successfully' in html and 'alert-success' in html
+	assert '<html' not in html  # a fragment, not a page
+
+
+def test_manual_refresh_failure_is_shown_not_a_500(admin_client, monkeypatch):
+	def broken():
+		raise RuntimeError('GO is down')
+	monkeypatch.setitem(portal_admin_routes.MANUAL_REFRESH_JOBS, 'big_wig', broken)
+	in_place = admin_client.post('/manual_refresh/big_wig', headers={'HX-Request': 'true'})
+	assert in_place.status_code == 200 and 'failed' in in_place.get_data(as_text=True) and 'GO is down' in in_place.get_data(as_text=True)
+	plain = admin_client.post('/manual_refresh/big_wig', follow_redirects=True)
+	assert plain.status_code == 200 and 'Big Wig failed: GO is down' in plain.get_data(as_text=True)
+
+
+def test_manual_refresh_page_runs_tasks_in_place(admin_client):
+	html = admin_client.get('/manual_refresh').get_data(as_text=True)
+	assert 'htmx.min.js' in html and 'hx-post="/manual_refresh/big_wig"' in html and "id='result-big_wig'" in html
+
+
+def test_manual_refresh_treats_a_false_return_as_failure(admin_client, monkeypatch):
+	monkeypatch.setitem(portal_admin_routes.MANUAL_REFRESH_JOBS, 'refresh_surge_alerts_latest', lambda: False)
+	html = admin_client.post('/manual_refresh/refresh_surge_alerts_latest', headers={'HX-Request': 'true'}).get_data(as_text=True)
+	assert 'alert-danger' in html and 'reported a problem' in html
