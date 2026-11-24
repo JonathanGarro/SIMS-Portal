@@ -22,7 +22,7 @@
 	<div class='container'>
 		<div class='d-flex justify-content-between mt-2 mb-4 bg-body-tertiary rounded border-3 border px-4 py-3'>
 			<div>
-				<h2 class='text-body-emphasis Montserrat pe-4'>Dashboard</h2>
+				<h1 class='h2 text-body-emphasis Montserrat pe-4 mb-0'>Dashboard</h1>
 			</div>
 			<div>
 				<ul class="nav nav-pills justify-content-end" id="dashboardNav" role="tablist">
@@ -41,26 +41,35 @@
 					{# the three counters sit side by side from md up and stack on phones #}
 					<div class="row gy-3 mb-3">
 						<div class="col-12 col-md-4">
-							<div class="card bg-dark h-100 border-0 shadow-sm px-sm-3 px-lg-3">
-								<div class="card-body bg-dark d-flex flex-column align-items-center justify-content-center">
-									<h1 class="Montserrat text-white">{{ count_active_emergencies }}</h1>
-									<h6 class="text-primary Montserrat">Active Response{% if count_active_emergencies != 1 %}s{% endif %}</h6>
+							<div class="card stat-card bg-dark h-100 border-0 shadow-sm">
+								<div class="card-body d-flex align-items-center justify-content-center gap-3 py-4">
+									<i class="bi bi-broadcast stat-icon" aria-hidden="true"></i>
+									<div>
+										<p class="stat-value Montserrat text-white mb-0">{{ count_active_emergencies }}</p>
+										<p class="stat-label text-primary Montserrat mb-0">Active Response{% if count_active_emergencies != 1 %}s{% endif %}</p>
+									</div>
 								</div>
 							</div>
 						</div>
 						<div class="col-12 col-md-4">
-							<div class="card bg-dark h-100 border-0 shadow-sm px-sm-3 px-lg-3">
-								<div class="card-body bg-dark d-flex flex-column align-items-center justify-content-center">
-									<h1 class="Montserrat text-white">{{ count_active_remote_supporters }}</h1>
-									<h6 class="text-primary Montserrat">Active Supporter{% if count_active_remote_supporters != 1 %}s{% endif %}</h6>
+							<div class="card stat-card bg-dark h-100 border-0 shadow-sm">
+								<div class="card-body d-flex align-items-center justify-content-center gap-3 py-4">
+									<i class="bi bi-people-fill stat-icon" aria-hidden="true"></i>
+									<div>
+										<p class="stat-value Montserrat text-white mb-0">{{ count_active_remote_supporters }}</p>
+										<p class="stat-label text-primary Montserrat mb-0">Active Supporter{% if count_active_remote_supporters != 1 %}s{% endif %}</p>
+									</div>
 								</div>
 							</div>
 						</div>
 						<div class="col-12 col-md-4">
-							<div class="card bg-dark h-100 border-0 shadow-sm px-sm-3 px-lg-3">
-								<div class="card-body bg-dark d-flex flex-column align-items-center justify-content-center">
-									<h1 class="Montserrat text-white">{{ count_open_IM_alerts }}</h1>
-									<h6 class="text-primary Montserrat">Open IM Alert{% if count_open_IM_alerts != 1 %}s{% endif %}</h6>
+							<div class="card stat-card bg-dark h-100 border-0 shadow-sm">
+								<div class="card-body d-flex align-items-center justify-content-center gap-3 py-4">
+									<i class="bi bi-megaphone-fill stat-icon" aria-hidden="true"></i>
+									<div>
+										<p class="stat-value Montserrat text-white mb-0">{{ count_open_IM_alerts }}</p>
+										<p class="stat-label text-primary Montserrat mb-0">Open IM Alert{% if count_open_IM_alerts != 1 %}s{% endif %}</p>
+									</div>
 								</div>
 							</div>
 						</div>

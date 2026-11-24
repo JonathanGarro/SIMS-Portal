@@ -447,11 +447,9 @@ p {
   width: 100%;
 }
 
+/* member and product cards: lift on hover (see components.css) */
 .portfolio-card:hover {
-  /* transform: scale(1.1); */
-  background: lightgray !important;
-  border-width: 1px;
-  border-color: red
+  border-color: rgba(var(--sims-red-rgb), 0.55);
 }
 
 

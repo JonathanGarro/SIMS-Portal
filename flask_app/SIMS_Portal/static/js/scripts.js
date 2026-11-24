@@ -6,14 +6,12 @@ if (window.DataTable) {
 		language: {
 			lengthMenu: 'Show _MENU_ entries',
 			paginate: {previous: 'Previous', next: 'Next'},
+			searchPlaceholder: 'Type to filter…',
+			emptyTable: 'Nothing to show here yet.',
+			zeroRecords: 'No matches. Try a different search.',
 		},
 	});
 }
-
-// fade flash alerts after 5 seconds
-window.setTimeout(function() {
-	$("#alert").fadeTo(500, 0) 
-}, 6000);
 
 // Bootstrap 5 tooltips are opt-in: initialise every element that asks for one
 document.addEventListener('DOMContentLoaded', function () {

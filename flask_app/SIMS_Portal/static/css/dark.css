@@ -115,9 +115,6 @@
 [data-bs-theme="dark"] .list-group-item.active {
 	background-color: #495057;
 }
-[data-bs-theme="dark"] .portfolio-card:hover {
-	background: #2b3035 !important;
-}
 [data-bs-theme="dark"] .story_h3 {
 	color: #ced4da;
 }
