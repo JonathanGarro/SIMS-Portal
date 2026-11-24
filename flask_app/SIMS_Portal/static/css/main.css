@@ -348,6 +348,21 @@ p {
 	background-color: var(--sims-map-bg)
 }
 
+/* home page globe and map legends: colours from the theme tokens */
+.globe-land {
+	fill: var(--sims-map-land);
+	stroke: var(--sims-map-land-stroke);
+	stroke-width: 1px;
+	opacity: 0.6;
+}
+.globe-graticule {
+	fill: var(--sims-map-ocean);
+	stroke: var(--sims-map-grid);
+}
+.map-label {
+	fill: var(--sims-map-label);
+}
+
 .image-with-underline {
 	display: inline-block;
 	position: relative; 

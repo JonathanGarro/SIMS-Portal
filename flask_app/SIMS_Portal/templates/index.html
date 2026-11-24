@@ -46,12 +46,8 @@
 									svg.selectAll('.segment')
 										.data(topojson.feature(worldData, worldData.objects.countries).features)
 										.enter().append('path')
-										.attr('class', 'segment')
-										.attr('d', path)
-										.style('stroke', '#888')
-										.style('stroke-width', '1px')
-										.style('fill', (d, i) => '#e5e5e5')
-										.style('opacity', '.6');
+										.attr('class', 'segment globe-land')
+										.attr('d', path);
 									locations = locationData;
 									drawMarkers();
 								});
@@ -63,10 +59,8 @@
 
 							svg.append('path')
 								.datum(graticule)
-								.attr('class', 'graticule')
-								.attr('d', path)
-								.style('fill', '#fff')
-								.style('stroke', '#ccc');
+								.attr('class', 'graticule globe-graticule')
+								.attr('d', path);
 						}
 
 						function enableRotation() {
@@ -104,7 +98,7 @@
 						}
 
 						svg.append('circle').attr('cx', 535).attr('cy', 600).attr('r', 6).style('fill', 'red');
-						svg.append('text').attr('x', 545).attr('y', 600).text('SIMS Member').style('font-size', '11px').attr('alignment-baseline', 'middle');
+						svg.append('text').attr('x', 545).attr('y', 600).text('SIMS Member').attr('class', 'map-label').style('font-size', '11px').attr('alignment-baseline', 'middle');
 					</script>
 
 				</div>

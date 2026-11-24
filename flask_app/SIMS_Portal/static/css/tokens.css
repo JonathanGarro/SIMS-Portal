@@ -34,6 +34,17 @@
 	--sims-map-bg: #f8f9fa;
 	--sims-map-border: #dee2e6;
 
+	/* charts and maps (static/js/charts.js, the d3 maps) */
+	--sims-chart-text: #5f666d;
+	--sims-chart-grid: rgba(0, 0, 0, 0.08);
+	--sims-chart-neutral: #2e3338;
+	--sims-map-empty: rgb(237, 237, 237);
+	--sims-map-label: #666262;
+	--sims-map-ocean: #ffffff;
+	--sims-map-land: #e5e5e5;
+	--sims-map-land-stroke: #888888;
+	--sims-map-grid: #cccccc;
+
 	/* badge rarity and star ratings */
 	--sims-common: rgb(69, 146, 0);
 	--sims-unusual: rgb(200, 162, 0);

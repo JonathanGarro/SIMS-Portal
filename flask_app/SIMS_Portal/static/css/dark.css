@@ -45,6 +45,16 @@
 	--sims-map-bg: #1a1d21;
 	--sims-map-border: #3a3f45;
 
+	--sims-chart-text: #c3c9cf;
+	--sims-chart-grid: rgba(255, 255, 255, 0.09);
+	--sims-chart-neutral: #9aa4ae;
+	--sims-map-empty: #33383e;
+	--sims-map-label: #adb5bd;
+	--sims-map-ocean: #1a1d21;
+	--sims-map-land: #59616a;
+	--sims-map-land-stroke: #7c858e;
+	--sims-map-grid: #2c3137;
+
 	/* star ratings: brighter versions of the same hues */
 	--sims-star-1: #a9a5a5;
 	--sims-star-2: #5cc26a;
@@ -177,4 +187,11 @@
 [data-bs-theme="dark"] .admin-sidebar .list-group-item {
 	background-color: #1f2226;
 	color: #ced4da;
+}
+
+/* menus that open from the top bar (the theme menu) must cover the sticky second
+   bar below it, which Bootstrap puts at z-index 1020 */
+#navbar_top {
+	position: relative;
+	z-index: 1030;
 }

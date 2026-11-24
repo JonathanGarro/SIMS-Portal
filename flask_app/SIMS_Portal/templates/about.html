@@ -18,7 +18,7 @@
 
 			<script>
 				// config
-				const color0 = 'rgb(237, 237, 237)'
+				const color0 = simsTheme.color('--sims-map-empty', 'rgb(237, 237, 237)')
 				const color1 = 'rgb(252, 197, 197)'
 				const color2 = 'rgb(250, 120, 120)'
 				const color3 = 'rgb(217, 41, 41)'
@@ -71,18 +71,24 @@
 						});
 				}
 
+				// countries with no activations follow the colour theme
+				simsTheme.onChange(function() {
+					colorScale.range([simsTheme.color('--sims-map-empty', color0), color1, color2, color3, color4]);
+					svg.selectAll("path").attr("fill", function(d) { return colorScale(d.total); });
+				});
+
 				// manual legend
-				svg.append("text").attr("x", -410).attr("y", 90).text("# SIMS of Activations").style("font-size", "18px").style("fill", "#666262").attr("alignment-baseline", "middle")
+				svg.append("text").attr("x", -410).attr("y", 90).text("# SIMS of Activations").style("font-size", "18px").attr("class", "map-label").attr("alignment-baseline", "middle")
 
 				svg.append("circle").attr("cx", -390).attr("cy", 125).attr("r", 8).style("fill", color1)
 				svg.append("circle").attr("cx", -390).attr("cy", 150).attr("r", 8).style("fill", color2)
 				svg.append("circle").attr("cx", -390).attr("cy", 175).attr("r", 8).style("fill", color3)
 				svg.append("circle").attr("cx", -390).attr("cy", 200).attr("r", 8).style("fill", color4)
 
-				svg.append("text").attr("x", -370).attr("y", 125).text("1").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-				svg.append("text").attr("x", -370).attr("y", 150).text("2").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-				svg.append("text").attr("x", -370).attr("y", 175).text("3").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-				svg.append("text").attr("x", -370).attr("y", 200).text("4 or more").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
+				svg.append("text").attr("x", -370).attr("y", 125).text("1").style("font-size", "17px").attr("class", "map-label").attr("alignment-baseline", "middle")
+				svg.append("text").attr("x", -370).attr("y", 150).text("2").style("font-size", "17px").attr("class", "map-label").attr("alignment-baseline", "middle")
+				svg.append("text").attr("x", -370).attr("y", 175).text("3").style("font-size", "17px").attr("class", "map-label").attr("alignment-baseline", "middle")
+				svg.append("text").attr("x", -370).attr("y", 200).text("4 or more").style("font-size", "17px").attr("class", "map-label").attr("alignment-baseline", "middle")
 			</script>
 
 			<div class="accordion mt-3 my-5" id="accordionExample">

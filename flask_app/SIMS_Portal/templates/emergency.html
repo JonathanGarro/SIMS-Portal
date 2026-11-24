@@ -584,7 +584,8 @@
   const frequency_count = {{ frequency_count | tojson | safe }};
 
 					// convert to date objects
-					const formattedDates = week_dates.map(date => moment(date).format('ddd, MMM D'));
+					// 'YYYY-MM-DD' -> 'Mon, Nov 24' in the visitor's time zone (moment.js is no longer loaded)
+					const formattedDates = week_dates.map(date => new Date(date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
 
 					// config
 					const chartConfig = {
@@ -594,8 +595,8 @@
 							datasets: [{
 								label: 'Daily Count of Available Remote Supporters',
 								data: frequency_count,
-								backgroundColor: '#2E3338',
-								borderColor: '#2E3338',
+								backgroundColor: simsCharts.themed('--sims-chart-neutral'),
+								borderColor: simsCharts.themed('--sims-chart-neutral'),
 								borderWidth: 0,
 							}, ],
 						},
