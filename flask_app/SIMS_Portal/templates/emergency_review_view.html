@@ -14,22 +14,22 @@
 	</div>
 	<div class="row my-5">
 		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border border-3 p-4 bg-light">
+			<div class="card border border-3 p-4 bg-body-tertiary">
 				<div class="row">
 					<h5 class="text-secondary Montserrat mb-1">Operation Review Record For</h5>
 					<h3 class="text-primary Montserrat mb-5"><a href='/emergency/{{emergency_info.Emergency.id}}'>{{emergency_info.Emergency.emergency_name}}</a></h3>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary Montserrat mb-1">Type</h5>
-					<h4 class="text-dark Montserrat mb-5">{{record.type}}</h4>
+					<h4 class="text-body-emphasis Montserrat mb-5">{{record.type}}</h4>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary Montserrat mb-1">Category</h5>
-					<h4 class="text-dark Montserrat mb-5">{{record.category}}</h4>
+					<h4 class="text-body-emphasis Montserrat mb-5">{{record.category}}</h4>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary Montserrat mb-1">Learning Status</h5>
-					<h4 class="text-dark Montserrat">{{record.status}}</h4>
+					<h4 class="text-body-emphasis Montserrat">{{record.status}}</h4>
 				</div>
 			</div>
 		</div>
@@ -41,18 +41,18 @@
 				</div>
 				<div class="row">
 					<h5 class="text-secondary mb-1">Description</h5>
-					<p class="text-dark mb-5">{{record.description}}</p>
+					<p class="text-body-emphasis mb-5">{{record.description}}</p>
 				</div>
 				{% if record.recommended_action %}
 				<div class="row">
 					<h5 class="text-secondary mb-1">Recommendation</h5>
-					<p class="text-dark mb-5">{{record.recommended_action}}</p>
+					<p class="text-body-emphasis mb-5">{{record.recommended_action}}</p>
 				</div>
 				{% endif %}
 				{% if record.follow_up %}
 				<div class="row">
 					<h5 class="text-secondary mb-1">SIMS Governance Follow-Up</h5>
-					<p class="text-dark mb-5">{{record.follow_up}}</p>
+					<p class="text-body-emphasis mb-5">{{record.follow_up}}</p>
 				</div>
 				{% endif %}
 			</div>

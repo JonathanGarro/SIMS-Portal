@@ -31,9 +31,9 @@
 		{% endif %}
 	</div>
 	<div class='container'>
-		<div class='d-flex justify-content-between mt-2 mb-4 bg-light rounded border-3 border px-4 py-3'>
+		<div class='d-flex justify-content-between mt-2 mb-4 bg-body-tertiary rounded border-3 border px-4 py-3'>
 			<div>
-				<h2 class='text-dark Montserrat pe-4'>Dashboard</h2>
+				<h2 class='text-body-emphasis Montserrat pe-4'>Dashboard</h2>
 			</div>
 			<div>
 				<ul class="nav nav-pills justify-content-end" id="dashboardNav" role="tablist">
@@ -208,7 +208,7 @@
 					<div class="row row-cols-xxl-5 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 my-4">
 						{% for lead in regional_im_leads %}
 						<div class="col d-flex align-items-stretch">
-							<a href='/profile/view/{{lead.User.id}}' class='text-dark'>
+							<a href='/profile/view/{{lead.User.id}}' class='text-body-emphasis'>
 								<div class="card portfolio-card">
 									<div class="card-header border-0">
 										<span class="fw-bold">{{ "MENA" if lead.Region.name == "Middle East & North Africa" else lead.Region.name }}

@@ -87,7 +87,7 @@
                 <div class="row row-cols-xxl-6 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 mt-2">
                     {% for possible_match in similar_matches %}
                         <div class="col d-flex">
-                            <a href='/view_acronym/{{possible_match.id}}' class='text-dark w-100'>
+                            <a href='/view_acronym/{{possible_match.id}}' class='text-body-emphasis w-100'>
                                 <div class="card portfolio-card flex-grow-1">
                                     <div class="card-body d-flex flex-column">
                                         <h5 class="card-title mt-auto mb-2 Montserrat sims-blue">{{possible_match.acronym_eng}}</h5>
@@ -107,15 +107,15 @@
         <hr class="my-5">
         <div class="row">
             <div class="col-md-4 mb-1 ">
-                <p class="text-dark fw-bold" style="margin-bottom: 3px">Posted by</p>
+                <p class="text-body-emphasis fw-bold" style="margin-bottom: 3px">Posted by</p>
                 {% if acronym_info.Acronym.added_by == 63 %}
-                    <p class="text-dark">{{ acronym_info.Acronym.anonymous_submitter_name }}</p>
+                    <p class="text-body-emphasis">{{ acronym_info.Acronym.anonymous_submitter_name }}</p>
                 {% else %}
                     <p class="override-link-color"><a href="/profile/view/{{acronym_info.User.id}}">{{ acronym_info.User.firstname }} {{ acronym_info.User.lastname }}</a></p>
                 {% endif %}
             </div>
             <div class="col">
-                <p class="text-dark fw-bold" style="margin-bottom: 3px">Added on</p>
+                <p class="text-body-emphasis fw-bold" style="margin-bottom: 3px">Added on</p>
                 <p class="text-primary">{{ acronym_info.Acronym.date_added.strftime('%B %d, %Y') }}</p>
             </div>
         </div>

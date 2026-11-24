@@ -30,7 +30,7 @@
         </div>
         <div class="container">
             <div class="pt-5">
-            <form method="GET" action="{{ url_for('acronym.search_acronyms') }}" class="mx-auto p-4 bg-light text-light rounded-3 border border-3" novalidate>
+            <form method="GET" action="{{ url_for('acronym.search_acronyms') }}" class="mx-auto p-4 bg-body-tertiary text-light rounded-3 border border-3" novalidate>
                 <div class="row">
                     <div class="col-4">
                         <select name="search_column" class="form-control form-control-lg">
@@ -101,25 +101,25 @@
                                 <div class="modal-dialog modal-xl">
                                     <div class="modal-content">
                                         <div class="modal-header">
-                                            <h5 class="modal-title Montserrat text-dark" id="acronymModalLabel">Acronym Details</h5>
+                                            <h5 class="modal-title Montserrat text-body-emphasis" id="acronymModalLabel">Acronym Details</h5>
                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                         </div>
                                         <div class="modal-body p-5">
                                             <div class="d-flex justify-content-between mt-4">
                                                 <div id="english" class="acronym-language-column">
                                                     <h2 class="text-primary fw-bold custom-negative-margin">English</h2><br>
-                                                    <h3 class="text-dark Montserrat mb-5" id="acronymEng">{{acronym.acronym_eng}}</h3>
+                                                    <h3 class="text-body-emphasis Montserrat mb-5" id="acronymEng">{{acronym.acronym_eng}}</h3>
                                                 </div>
                                                 {% if acronym.acronym_esp != None %}
                                                 <div id="spanish" class="acronym-language-column">
                                                     <h2 class="text-primary fw-bold custom-negative-margin">Español</h2><br>
-                                                    <h3 class="text-dark Montserrat mb-5" id="acronymEng">{{acronym.acronym_esp}}</h3>
+                                                    <h3 class="text-body-emphasis Montserrat mb-5" id="acronymEng">{{acronym.acronym_esp}}</h3>
                                                 </div>
                                                 {% endif %}
                                                 {% if acronym.acronym_fra != None %}
                                                 <div id="french" class="acronym-language-column">
                                                     <h2 class="text-primary fw-bold custom-negative-margin">Française</h2><br>
-                                                    <h3 class="text-dark Montserrat mb-5" id="acronymEng">{{acronym.acronym_fra}}</h3>
+                                                    <h3 class="text-body-emphasis Montserrat mb-5" id="acronymEng">{{acronym.acronym_fra}}</h3>
                                                 </div>
                                                 {% endif %}
                                             </div>
@@ -128,18 +128,18 @@
                                             <div class="d-flex justify-content-between mt-4">
                                                 <div id="english_def" class="acronym-language-column">
                                                     <h5 class="text-primary fw-bold custom-negative-margin">Definition</h5><br>
-                                                    <p class="text-dark mb-5" id="acronymEng">{{acronym.def_eng}}</p>
+                                                    <p class="text-body-emphasis mb-5" id="acronymEng">{{acronym.def_eng}}</p>
                                                 </div>
                                                 {% if acronym.def_esp != None %}
                                                 <div id="spanish_def" class="acronym-language-column">
                                                     <h5 class="text-primary fw-bold custom-negative-margin">Definición</h5><br>
-                                                    <p class="text-dark mb-5" id="acronymEng">{{acronym.def_esp}}</p>
+                                                    <p class="text-body-emphasis mb-5" id="acronymEng">{{acronym.def_esp}}</p>
                                                 </div>
                                                 {% endif %}
                                                 {% if acronym.def_fra != None %}
                                                 <div id="french_def" class="acronym-language-column">
                                                     <h5 class="text-primary fw-bold custom-negative-margin">Définition</h5><br>
-                                                    <p class="text-dark mb-5" id="acronymEng">{{acronym.def_fra}}</p>
+                                                    <p class="text-body-emphasis mb-5" id="acronymEng">{{acronym.def_fra}}</p>
                                                 </div>
                                                 {% endif %}
                                             </div>
@@ -151,19 +151,19 @@
                                                 {% if acronym.expl_eng %}
                                                 <div id="english_def" class="acronym-language-column">
                                                     <h5 class="text-primary fw-bold custom-negative-margin">Explanation</h5><br>
-                                                    <p class="text-dark mb-5" id="acronymEng">{{acronym.expl_eng}}</p>
+                                                    <p class="text-body-emphasis mb-5" id="acronymEng">{{acronym.expl_eng}}</p>
                                                 </div>
                                                 {% endif %}
                                                 {% if acronym.expl_esp != None %}
                                                 <div id="spanish_def" class="acronym-language-column">
                                                     <h5 class="text-primary fw-bold custom-negative-margin">Explicación</h5><br>
-                                                    <p class="text-dark mb-5" id="acronymEng">{{acronym.expl_esp}}</p>
+                                                    <p class="text-body-emphasis mb-5" id="acronymEng">{{acronym.expl_esp}}</p>
                                                 </div>
                                                 {% endif %}
                                                 {% if acronym.expl_fra != None %}
                                                 <div id="french_def" class="acronym-language-column">
                                                     <h5 class="text-primary fw-bold custom-negative-margin">Explication</h5><br>
-                                                    <p class="text-dark mb-5" id="acronymEng">{{acronym.expl_fra}}</p>
+                                                    <p class="text-body-emphasis mb-5" id="acronymEng">{{acronym.expl_fra}}</p>
                                                 </div>
                                                 {% endif %}
                                             </div>
@@ -213,7 +213,7 @@
             </table>
             </div>
             {% else %}
-            <h5 class="Montserrat text-dark">Either you just discovered a new acronym or it hasn't been added. <a href="/submit_acronym">Any interest in submitting it?</a></h5>
+            <h5 class="Montserrat text-body-emphasis">Either you just discovered a new acronym or it hasn't been added. <a href="/submit_acronym">Any interest in submitting it?</a></h5>
             {% endif %}
         </div>
     </div>

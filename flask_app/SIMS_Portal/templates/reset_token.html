@@ -1,9 +1,9 @@
 {% extends "layout.html" %}
 {% block content %}
 <div class="container">
-	<div class="row bg-light border border-3 my-5">
+	<div class="row bg-body-tertiary border border-3 my-5">
 		<div class="col col-md-4 rounded rounded-3 ">
-			<div class="card border-0 p-4 bg-light ">
+			<div class="card border-0 p-4 bg-body-tertiary">
 				<h3 class="text-primary mb-4 Montserrat">Password Reset</h3>
 					<h5 class="text-secondary Montserrat">Reset Your Password</h5>
 					<p class=' mb-4'>Choose a long and unique password of at least 16 characters. Don't recycle passwords between sites!</p>
@@ -12,7 +12,7 @@
 			</div>
 		</div>
 		<div class="col mx-4">
-			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light rounded-3" novalidate>
+			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-body-tertiary text-light rounded-3" novalidate>
 				{{ form.hidden_tag() }}
 				<div class="row">
 						<div class="pb-4">

@@ -25,7 +25,7 @@
 		</div>
 		<div class="col g-5">
 			<div>
-			<h2 class="text-dark Montserrat mb-3">Manual Refresh</h2>
+			<h2 class="text-body-emphasis Montserrat mb-3">Manual Refresh</h2>
 				<div class='col'>
 					<p class='sims-blue'>The SIMS Portal runs several different tasks at set intervals. These include database processing, badge assignments, surge alert syncing, and more. Most of these run a few times per day, but you can use this page to override that schedule and force these tasks to run. Click a task to see what it does before running it. Note that some tasks take a while to run. <span class='fw-bold text-danger'>If you click on a task to run and the page does not immediately reload with a confirmation message, do not navigate away until the browser stops loading.</span></p>
 				</div>
@@ -36,7 +36,7 @@
 					{% for name, title, description, messages_members in tasks %}
 					<div class='accordion-item'>
 						<h2 class='accordion-header' id='heading-{{ name }}'>
-							<button class='accordion-button collapsed bg-light text-dark fw-bold' type='button' data-bs-toggle='collapse' data-bs-target='#collapse-{{ name }}' aria-expanded='false' aria-controls='collapse-{{ name }}'>
+							<button class='accordion-button collapsed bg-body-tertiary text-body-emphasis fw-bold' type='button' data-bs-toggle='collapse' data-bs-target='#collapse-{{ name }}' aria-expanded='false' aria-controls='collapse-{{ name }}'>
 								{{ title }}
 							</button>
 						</h2>

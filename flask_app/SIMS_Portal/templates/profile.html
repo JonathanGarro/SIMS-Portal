@@ -70,7 +70,7 @@
 				</ul>
 				<div class="mt-5 pe-3">
 					<div class="alert alert-secondary">
-						<h5 class="Montserrat text-dark mb-3">About the "Use Slack Photo" Option</h5>
+						<h5 class="Montserrat text-body-emphasis mb-3">About the "Use Slack Photo" Option</h5>
 						<p>This feature uses your associated Slack ID to download the avatar you've saved to your SIMS Slack account. If you use this option and change your mind, you can still upload a new photo to your SIMS Portal profile by using the "Update Profile" option.</p>
 					</div>
 				</div>
@@ -96,7 +96,7 @@
 			</div>
 			  
 			  	{% if qualifying_profile_count %}
-				<div class="card border border-3 p-4 bg-light mt-3">
+				<div class="card border border-3 p-4 bg-body-tertiary mt-3">
 					<div class="row my-2">
 						<div>
 							<div class="d-flex justify-content-start">
@@ -113,7 +113,7 @@
 				</div>
 				{% endif %}
 					
-				<div class="card border border-3 p-4 bg-light mt-3 mb-3">
+				<div class="card border border-3 p-4 bg-body-tertiary mt-3 mb-3">
 					<div class="row mt-3">
 						<div>
 						<h5 class="text-secondary Montserrat">Skills</h5>
@@ -202,7 +202,7 @@
 				{% endif %}
 			</div>
 			<div class='mb-5'>
-				<h3 class="mb-3 text-primary profile-section-header">Operations Supported: <span class='text-dark'>{{ deployment_history_count }}</span></h3>
+				<h3 class="mb-3 text-primary profile-section-header">Operations Supported: <span class='text-body-emphasis'>{{ deployment_history_count }}</span></h3>
 				{% if deployment_history_count == 0 %}
 					No deployments or remote support provided yet.
 				{% else %}
@@ -224,7 +224,7 @@
 				{% endif %}
 			</div>
 			<div class='mb-5'>
-				<h3 class="mb-3 text-primary profile-section-header">Portfolio Highlights: <span class='text-dark'>{{user_portfolio_size}}</h3>
+				<h3 class="mb-3 text-primary profile-section-header">Portfolio Highlights: <span class='text-body-emphasis'>{{user_portfolio_size}}</h3>
 				<div class="row row-cols-3 row-cols-md-3 g-4 my-4">
 				{% for product in user_portfolio %}
 					<div class="col d-flex align-items-stretch">
@@ -252,7 +252,7 @@
 			</div>
 			
 			<div class='mb-3'>
-				<h3 class="mb-2 text-primary profile-section-header">Badges: <span class='text-dark'>{{ count_badges }}</span></h3>
+				<h3 class="mb-2 text-primary profile-section-header">Badges: <span class='text-body-emphasis'>{{ count_badges }}</span></h3>
 				<div class="row row-cols-4 row-cols-md-4 g-4 mt-2">
 				{% for badge in badges %}
 					<div class="col d-flex align-items-stretch">

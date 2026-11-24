@@ -1,0 +1,180 @@
+/*
+ * Dark theme. Bootstrap 5.3 does most of the work when <html data-bs-theme="dark">
+ * (set by the inline script in layout.html and static/js/theme.js); this file gives
+ * the SIMS tokens their dark values and fixes the few components main.css styles
+ * with fixed light colours. Loaded last.
+ */
+
+[data-bs-theme="dark"] {
+	color-scheme: dark;
+
+	/* surfaces: a little deeper than Bootstrap's default so cards stand out */
+	--bs-body-bg: #16181b;
+	--bs-body-bg-rgb: 22, 24, 27;
+	--bs-secondary-bg: #2a2e33;
+	--bs-secondary-bg-rgb: 42, 46, 51;
+	--bs-tertiary-bg: #1f2226;
+	--bs-tertiary-bg-rgb: 31, 34, 38;
+	--bs-body-color: #dee2e6;
+	--bs-emphasis-color: #f8f9fa;
+	--bs-border-color: #3a3f45;
+
+	/* brand: the nav bar and buttons keep the SIMS red; red *text* is lightened so it
+	   stays readable on the dark background */
+	--sims-red-link: #f27a87;
+	--sims-red-link-rgb: 242, 122, 135;
+	--sims-red-text: #f27a87;
+	--sims-red-deep: #3d0000;
+	--sims-blue: #9cc3f5;          /* .sims-blue is a text colour */
+	--bs-primary-text-emphasis: #f5a3ac;
+	--bs-primary-bg-subtle: #2c0b0e;
+	--bs-primary-border-subtle: #842029;
+	--bs-link-color: var(--sims-red-link);
+	--bs-link-color-rgb: var(--sims-red-link-rgb);
+	--bs-link-hover-color: #f7a1aa;
+	--bs-link-hover-color-rgb: 247, 161, 170;
+
+	/* neutrals */
+	--sims-footer-bg: #0f1113;
+	--sims-footer-band: rgba(255, 255, 255, 0.04);
+	--sims-muted: #9aa4ae;
+	--sims-subtle: #a9a5a5;
+	--sims-stripe: #1c1f23;
+	--sims-row: #16181b;
+	--sims-group-row: #2a2e33;
+	--sims-map-bg: #1a1d21;
+	--sims-map-border: #3a3f45;
+
+	/* star ratings: brighter versions of the same hues */
+	--sims-star-1: #a9a5a5;
+	--sims-star-2: #5cc26a;
+	--sims-star-3: #f0b04f;
+	--sims-star-4: #f27a87;
+}
+
+/* red text: headings, labels, links */
+[data-bs-theme="dark"] .text-primary,
+[data-bs-theme="dark"] .link-primary:not(:hover):not(:focus),
+[data-bs-theme="dark"] .link-danger:not(:hover):not(:focus) {
+	color: var(--sims-red-text) !important;
+}
+[data-bs-theme="dark"] .text-danger {
+	color: #ea868f !important;
+}
+/* ...except on surfaces that stay light (light buttons, light pills) */
+[data-bs-theme="dark"] .btn-light .text-primary, [data-bs-theme="dark"] .btn-light .text-danger,
+[data-bs-theme="dark"] .btn-light.text-primary, [data-bs-theme="dark"] .btn-light.text-danger,
+[data-bs-theme="dark"] .bg-light .text-primary, [data-bs-theme="dark"] .bg-light .text-danger {
+	color: #b02a37 !important;
+}
+[data-bs-theme="dark"] .btn-outline-secondary {
+	--bs-btn-color: #adb5bd;
+	--bs-btn-border-color: #6c757d;
+	--bs-btn-hover-color: #fff;
+}
+[data-bs-theme="dark"] .title-red {
+	color: #ff8a95;
+}
+[data-bs-theme="dark"] .btn-outline-primary {
+	--bs-btn-color: var(--sims-red-text);
+}
+
+/* main.css colours that were fixed for a white page */
+[data-bs-theme="dark"] .nav-link,
+[data-bs-theme="dark"] .nav-link:hover,
+[data-bs-theme="dark"] .page-link {
+	color: #adb5bd;
+}
+[data-bs-theme="dark"] .nav-pills .nav-link.active {
+	color: #fff;
+}
+[data-bs-theme="dark"] .page-item.disabled .page-link,
+[data-bs-theme="dark"] .page-link.disabled,
+[data-bs-theme="dark"] div.dt-container div.dt-paging .page-item.disabled .page-link {
+	background-color: var(--bs-body-bg);
+	color: #6c757d;
+}
+[data-bs-theme="dark"] .page-item.active .page-link {
+	background-color: #343a40 !important;
+	border-color: #343a40;
+	color: var(--sims-red-text);
+}
+[data-bs-theme="dark"] div.dt-container div.dt-paging .page-item:not(.active):not(.disabled) .page-link {
+	color: var(--sims-red-text);
+}
+[data-bs-theme="dark"] .list-group-item.active {
+	background-color: #495057;
+}
+[data-bs-theme="dark"] .portfolio-card:hover {
+	background: #2b3035 !important;
+}
+[data-bs-theme="dark"] .story_h3 {
+	color: #ced4da;
+}
+[data-bs-theme="dark"] div.dataTables_wrapper div.dataTables_info,
+[data-bs-theme="dark"] div.dt-container div.dt-info {
+	color: #9aa4ae;
+}
+
+/* the dashboard counters and the emergency sidebar are dark cards on a white page;
+   on a dark page give them an edge */
+[data-bs-theme="dark"] .bg-dark {
+	background-color: #24282d !important;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* light "?" help pills: keep them light but not glaring */
+[data-bs-theme="dark"] .badge.bg-light {
+	background-color: #ced4da !important;
+}
+
+/* form controls Bootstrap leaves bright */
+[data-bs-theme="dark"] .form-range::-webkit-slider-thumb { background: #adb5bd; }
+[data-bs-theme="dark"] .form-range::-moz-range-thumb { background: #adb5bd; }
+
+/* FullCalendar 6 (availability calendars) */
+[data-bs-theme="dark"] .fc {
+	--fc-border-color: #3a3f45;
+	--fc-page-bg-color: var(--bs-body-bg);
+	--fc-neutral-bg-color: #1f2226;
+	--fc-list-event-hover-bg-color: #2a2e33;
+	--fc-today-bg-color: rgba(var(--sims-red-rgb), 0.15);
+	color: var(--bs-body-color);
+}
+
+/* Flask-Admin's tables and the like render inside .table: follow the body colour */
+[data-bs-theme="dark"] .table {
+	--bs-table-border-color: #3a3f45;
+}
+
+/* images that are black line art (nav icons are already inverted in main.css) */
+[data-bs-theme="dark"] .invert-in-dark {
+	filter: invert(1) hue-rotate(180deg);
+}
+
+/* the theme menu's icon button sits among the nav icons */
+.theme-switcher .btn {
+	border: 0;
+	line-height: 1;
+}
+.theme-switcher .bi {
+	font-size: 1.15rem;
+}
+.theme-switcher .dropdown-item.active,
+.theme-switcher .dropdown-item:active {
+	background-color: var(--sims-red);
+	color: #fff;
+}
+
+/* Bootstrap's .text-secondary is a fixed grey that's too dark on a dark page */
+[data-bs-theme="dark"] .text-secondary {
+	color: #9aa4ae !important;
+}
+[data-bs-theme="dark"] .active-link {
+	color: var(--sims-red-text) !important;
+}
+/* the admin sidebar: a light list on the red card in both themes */
+[data-bs-theme="dark"] .admin-sidebar .list-group-item {
+	background-color: #1f2226;
+	color: #ced4da;
+}

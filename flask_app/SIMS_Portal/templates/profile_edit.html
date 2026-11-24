@@ -17,7 +17,7 @@
 <div class="container">
 	<div class="row my-5">
 		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border border-3 p-4 bg-light mb-3">
+			<div class="card border border-3 p-4 bg-body-tertiary mb-3">
 				<div class="row">
 					<img src="{{ profile_picture }}" class="img-fluid mb-4">
 				</div>
@@ -37,7 +37,7 @@
 
 		</div>
 		<div class="col mx-4">
-			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light rounded-3 border border-3" novalidate>
+			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-body-tertiary text-light rounded-3 border border-3" novalidate>
 				{{ form.hidden_tag() }}
 				<div class="row">
 					<h4 class="text-primary pb-3 Montserrat">Required Fields</h4>
@@ -262,11 +262,11 @@
 					
 					<div class="col-md-6">
 						<div class="">
-							<label class="form-label fw-bold text-dark">Skills</label>
+							<label class="form-label fw-bold text-body-emphasis">Skills</label>
 							{% for skill in form.skills.choices %}
 							<div class="form-check">
 								<input type="checkbox" class="form-check-input" id="skill-{{ skill }}" name="skills" value="{{ skill }}" {% if skill in selected_skill_names %}checked{% endif %}>
-								<label class="form-check-label text-dark" for="skill-{{ skill }}">{{ skill }}</label>
+								<label class="form-check-label text-body-emphasis" for="skill-{{ skill }}">{{ skill }}</label>
 							</div>
 							{% endfor %}
 						</div>
@@ -274,11 +274,11 @@
 
 					<div class="col-md-6">
 						<div class="">
-							<label class="form-label fw-bold text-dark">Languages</label>
+							<label class="form-label fw-bold text-body-emphasis">Languages</label>
 							{% for language in form.languages.choices %}
 							<div class="form-check">
 								<input type="checkbox" class="form-check-input" id="language-{{ language }}" name="languages" value="{{ language }}" {% if language in selected_language_names %}checked{% endif %}>
-								<label class="form-check-label text-dark" for="language-{{ language }}">{{ language }}</label>
+								<label class="form-check-label text-body-emphasis" for="language-{{ language }}">{{ language }}</label>
 							</div>
 							{% endfor %}
 						</div>
@@ -290,7 +290,7 @@
 				{{form.profiles}}	
 					
 				{% for profile in profile_types %}
-				<p class='text-dark'>{{profile.name}}</p>
+				<p class='text-body-emphasis'>{{profile.name}}</p>
 				{% endfor %}
 				</div>
 				

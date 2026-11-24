@@ -54,7 +54,7 @@
 			</div>
 			<br>
 			{% endif %}
-			<div class="card p-4 bg-light border border-3">
+			<div class="card p-4 bg-body-tertiary border border-3">
 				{% if emergency_info.Emergency.emergency_status == 'Active' %}
 				<div class="pb-3">
 					<h5 class="text-secondary pb-2 Montserrat">Availability Planning</h5>
@@ -92,13 +92,13 @@
 						{% if user_is_sims_co %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/badge_assignment_simsco/{{emergency_info.Emergency.id}}" class="text-secondary">Assign Badges</a>
-							<a href="https://learn-sims.org/portal-documentation/badge-overview/" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
+							<a href="https://learn-sims.org/portal-documentation/badge-overview/" class='text-body-emphasis' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
 						</li>
 						{% endif %}
 						{% if user_is_sims_co %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/operation_review/new/{{emergency_info.Emergency.id}}" class="text-secondary">Review Operation</a>
-							<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-dark'><span class="badge bg-light rounded-pill text-dark">?</span></a>
+							<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-body-emphasis'><span class="badge bg-light rounded-pill text-dark">?</span></a>
 						</li>
 						{% endif %}
 					</ul>
@@ -194,7 +194,7 @@
 			</div>
 			<!-- End main sidebar buttons -->
 			<br>
-			<div class="card p-4 bg-light border border-3">
+			<div class="card p-4 bg-body-tertiary border border-3">
 				<h5 class="text-secondary py-2 Montserrat">Response Tools</h5>
 				<div class="row mt-3 justify-content-center">
 					{% if emergency_info.Emergency.slack_channel == None or emergency_info.Emergency.slack_channel == '' %}
@@ -224,7 +224,7 @@
 			</div>
 			<br>
 			{% if user_is_sims_co or current_user.is_admin == 1 %}
-			<div class="card p-4 bg-light border border-3">
+			<div class="card p-4 bg-body-tertiary border border-3">
 				<div class="d-flex justify-content-between align-items-center">
 					<h5 class="text-secondary py-2 Montserrat mb-0">Checklist</h5>
 					<div class="progress rounded-pill" style="width: 80px; height: 24px;">
@@ -425,7 +425,7 @@
 </script>
 			{% endif %}
 			<br>
-			<div class="card p-4 bg-light border border-3 mb-3">
+			<div class="card p-4 bg-body-tertiary border border-3 mb-3">
 				<h5 class='text-secondary mb-3 Montserrat'>{{emergency_info.NationalSociety.country_name}}</h5>
 				<img id='flag-image' src='/uploads/flags/{{emergency_info.NationalSociety.iso2}}.png' class='img-fluid mb-3'>
 				<ul class="list-group border-0">
@@ -470,11 +470,11 @@
 				<div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
 					{% if emergency_info.Emergency.activation_details|length == 0 %}
 					{% else %}
-					<h3 class="text-dark mt-4 emergency-title">Activation Details</h3>
+					<h3 class="text-body-emphasis mt-4 emergency-title">Activation Details</h3>
 					<p class="mb-5">{{emergency_info.Emergency.activation_details}}</p>
 					{% endif %}
 					<div class='mb-5'>
-						<h3 class="mb-3 text-dark emergency-title">Operational Support</h3>
+						<h3 class="mb-3 text-body-emphasis emergency-title">Operational Support</h3>
 						<div class="d-flex justify-content-between">
 							<h5 class="mb-3 text-primary emergency-title">Remote Coordinators</h5>
 							<div class="d-flex justify-content-end align-items-center">
@@ -526,9 +526,9 @@
 					</div>
 					<div class='mb-5'>
 						{% if deployment_history_count == 0 %}
-						<h5 class="mb-3 text-primary emergency-title">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
+						<h5 class="mb-3 text-primary emergency-title">Remote Supporters: <span class='text-body-emphasis'>{{ deployment_history_count }}</span></h5>
 						{% else %}
-						<h5 class="text-primary emergency-title mb-3">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
+						<h5 class="text-primary emergency-title mb-3">Remote Supporters: <span class='text-body-emphasis'>{{ deployment_history_count }}</span></h5>
 						<table class="table" id="datatable-active-assignments">
 							<thead class="">
 								<tr>
@@ -549,7 +549,7 @@
 						</table>
 						{% endif %}
 					</div>
-					<h3 class="mb-1 text-dark mb-4 emergency-title">Response Products: <span class='text-primary'>{{ emergency_portfolio_size }}</span></h3>
+					<h3 class="mb-1 text-body-emphasis mb-4 emergency-title">Response Products: <span class='text-primary'>{{ emergency_portfolio_size }}</span></h3>
 					<div class="row row-cols-3 row-cols-md-3 g-4 mb-4">
 						{% for product in emergency_portfolio %}
 						<div class="col d-flex align-items-stretch">
@@ -627,7 +627,7 @@
 			</div>
 			<br>
 			<div class='my-3'>
-			<h4 class="text-dark mt-4 emergency-title">Members Available This Week</h4>
+			<h4 class="text-body-emphasis mt-4 emergency-title">Members Available This Week</h4>
 			<table class="table table-vert-align" id="">
 				<thead class="">
 					<tr>
@@ -713,10 +713,10 @@
 		<div class="tab-pane fade" id="learning" role="tabpanel" aria-labelledby="learning-tab">
 			<div class="d-flex align-items-start">
 				<div>
-					<h3 class="text-dark emergency-title">Assignment Reviews</h3>
+					<h3 class="text-body-emphasis emergency-title">Assignment Reviews</h3>
 				</div>
 				<div class="">
-					<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
+					<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-body-emphasis' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
 				</div>
 			</div>
 			{% if learning_count == 0 %}
@@ -804,10 +804,10 @@ function drawChart() {
 			{% endif %}
 			<div class="d-flex align-items-start mt-4">
 				<div>
-					<h3 class="text-dark emergency-title">Operational Reviews</h3>
+					<h3 class="text-body-emphasis emergency-title">Operational Reviews</h3>
 				</div>
 				<div class="">
-					<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
+					<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-body-emphasis' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
 				</div>
 			</div>
 			{% if existing_reviews %}

@@ -16,7 +16,7 @@
 	</div>
 	<div class="row my-5">
 		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border-3 p-4 bg-light rounded">
+			<div class="card border-3 p-4 bg-body-tertiary rounded">
 			<a href='/profile/view/{{assignment_info.User.id}}'><h1 class="text-primary mb-1 emergency-title">{{assignment_info.User.firstname}} {{assignment_info.User.lastname}}</h1></a>
 			<h5 class="text-secondary mb-5">{{assignment_info.Assignment.role}} for <a href='/emergency/{{assignment_info.Emergency.id}}'>{{assignment_info.Emergency.emergency_name}}</a> </h5>
 
@@ -60,10 +60,10 @@
 			</div>
 			{% endif %}
 			{% if assignment_info.Assignment.assignment_details %}
-			<h3 class="text-dark mt-4 emergency-title">Assignment Overview</h3>
+			<h3 class="text-body-emphasis mt-4 emergency-title">Assignment Overview</h3>
 			<p class="pb-3">{{assignment_info.Assignment.assignment_details}}</p>
 			{% else %}
-			<h3 class="text-dark mt-4 emergency-title">Assignment Overview</h3>
+			<h3 class="text-body-emphasis mt-4 emergency-title">Assignment Overview</h3>
 			<div class='py-2'><p class="alert alert-warning">This assignment is missing an overview. Use the "Edit Assignment" button to update what this user did during their deployment.</p></div>
 			{% endif %}
 			{% if count_assignment_portfolio > 0 %}
