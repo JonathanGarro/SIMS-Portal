@@ -203,7 +203,7 @@
 										<span class="fw-bold">{{ "MENA" if lead.Region.name == "Middle East & North Africa" else lead.Region.name }}
 										</span>
 									</div>
-									<img src="/uploads/{{lead.User.image_file}}" class="card-img-top">
+									<img src="/uploads/{{lead.User.image_file}}" class="card-img-top" alt="" loading="lazy">
 									<div class="card-body d-flex flex-column">
 										<h5 class="card-title mt-auto mb-2 Montserrat sims-blue">{{lead.User.firstname}} <br>{{lead.User.lastname}}</h5>
 									</div>
@@ -212,10 +212,9 @@
 										<li class="list-group-item text-secondary" style="font-size: .8rem">{{lead.User.place_label}}</li>
 										{% endif %}
 									</ul>
-
+								</div>
 							</a>
 						</div>
-					</div>
 					{% endfor %}
 
 				</div>

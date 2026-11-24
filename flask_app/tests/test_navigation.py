@@ -20,7 +20,7 @@ def test_single_hamburger(member_client):
 
 def test_second_bar_is_desktop_only(member_client):
 	html = member_client.get('/dashboard').get_data(as_text=True)
-	bar = re.search(r'<nav id="navbar_top_login" class="([^"]*)"', html).group(1).split()
+	bar = re.search(r'<nav id="navbar_top_login"[^>]*? class="([^"]*)"', html).group(1).split()
 	assert {'d-none', 'd-lg-flex'} <= set(bar)
 
 

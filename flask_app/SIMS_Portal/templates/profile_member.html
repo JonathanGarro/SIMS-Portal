@@ -13,10 +13,10 @@
 				</div>
 				{% endif %}
 				<div class="row">
-					<img src="{{ profile_picture }}" class="img-fluid mb-4" >
+					<img src="{{ profile_picture }}" class="img-fluid mb-4" alt="Profile photo of {{ user_info.firstname }} {{ user_info.lastname }}">
 				</div>
 				<div class="row mb-2">
-					<h2 class="text-light profile-section-header">{{ user_info.firstname }} {{ user_info.lastname }}</h2>
+					<h1 class="h2 text-light profile-section-header">{{ user_info.firstname }} {{ user_info.lastname }}</h1>
 				</div>
 				{% if user_info.job_title %}
 				<div class="row">
@@ -40,7 +40,7 @@
 						</div>
 						<div class="row row-cols-xxl-3 row-cols-lg-3 row-cols-md-2 row-cols-sm-2 row-cols-2 g-4 mt-2">
 							{% for profile in qualifying_profile_list %}
-							<img class='my-2 img-fluid' src='/static/assets/img/Profile-Badge-{{profile.image}}-sm.png' data-bs-toggle="tooltip" data-bs-placement="top" title="{{profile.name}}">
+							<img class='my-2 img-fluid' src='/static/assets/img/Profile-Badge-{{profile.image}}-sm.png' alt='{{profile.name}}' data-bs-toggle="tooltip" data-bs-placement="top" title="{{profile.name}}">
 							{% endfor %}
 						</div>
 					</div>
@@ -71,12 +71,12 @@
 				<div class="row">
 					<div>
 					<h5 class="text-secondary Montserrat mt-4">Contact</h5>
-					<a href="mailto: {{user_info.email}}"'><img src='/static/assets/img/profile-email.png' height='50px'></a>
+					<a href="mailto:{{user_info.email}}"><img src='/static/assets/img/profile-email.png' height='50px' alt='Email'></a>
 					{% if user_info.github %}
-						<a href='https://github.com/{{user_info.github}}'><img src='/static/assets/img/profile-github.png' height='50px'></a>
+						<a href='https://github.com/{{user_info.github}}'><img src='/static/assets/img/profile-github.png' height='50px' alt='GitHub'></a>
 					{% endif %}
 					{% if user_info.linked_in %}
-						<a href='https://www.linkedin.com/in/{{user_info.linked_in}}'><img src='/static/assets/img/profile-linkedin.png' height='50px'></a>
+						<a href='https://www.linkedin.com/in/{{user_info.linked_in}}'><img src='/static/assets/img/profile-linkedin.png' height='50px' alt='LinkedIn'></a>
 					{% endif %}
 					</div>
 				</div>
@@ -162,7 +162,7 @@
 				<div class="row row-cols-xl-3 row-cols-lg-3 row-cols-1 g-4 mt-4">
 				{% for product in user_portfolio %}
 					<div class="col d-flex align-items-stretch">
-						<div class="card" id="portfolio-card" style="width: 18rem;">
+						<div class="card" style="width: 18rem;">
 							<a href="/portfolio/view/{{product.id}}">
 							{% if product.image_file and 'user' in product.image_file %}
 							<img src="/uploads/{{product.image_file}}" class="card-img-top" alt="Product Image">
@@ -171,12 +171,11 @@
 							{% endif %}
 						  <div class="card-body d-flex flex-column">
 						  	<div class='pb-4'>
-							  <button type="button" class="btn btn-secondary btn-sm">{{product.type}}</button>
+							  <span class="btn btn-secondary btn-sm pe-none">{{product.type}}</span>
 							</div>
 						  	<h5 class="card-title Montserrat my-3">{{product.title}}</h5>
-
-						</a>
 						  </div>
+						</a>
 						</div>
 					</div>
 				{% endfor %}
@@ -194,7 +193,7 @@
 				<div class="row row-cols-4 row-cols-md-4 g-4 mt-2">
 				{% for badge in badges %}
 					<div class="col d-flex align-items-stretch">
-						  <a href='/badges#{{badge.id}}'><img src="/uploads/{{badge.badge_url}}" class="img-fluid"></a>
+						  <a href='/badges#{{badge.id}}'><img src="/uploads/{{badge.badge_url}}" class="img-fluid" alt="{{ badge.name }} badge" loading="lazy"></a>
 					  </div>
 				{% endfor %}
 				</div>

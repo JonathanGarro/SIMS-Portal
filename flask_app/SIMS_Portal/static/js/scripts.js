@@ -248,7 +248,7 @@ $(document).ready(function() {
 	// dropdown filter for the "Category" column in the table header
 	table.columns(1).every(function() {
 		var column = this;
-		var select = $('<select><option value="">Category</option></select>') // Add the default option
+		var select = $('<select class="form-select form-select-sm" aria-label="Filter by category"><option value="">Category</option></select>') // Add the default option
 			.appendTo($(column.header()).empty())
 			.on('change', function() {
 				var val = DataTable.util.escapeRegex(

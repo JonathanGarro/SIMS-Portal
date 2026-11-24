@@ -69,17 +69,16 @@
 							{% endif %}
 				  		<div class="card-body d-flex flex-column">
 					  		<div>
-								  <button type="button" class="btn btn-secondary btn-sm mb-3">{{product.type}}</button>
+								  <span class="btn btn-secondary btn-sm mb-3 pe-none">{{product.type}}</span>
 							  </div>
 							<h5 class="card-title text-primary">{{product.title}}</h5>
 						</div>
 						<div class="card-footer bg-transparent text-secondary mt-auto">
 							<small class="text-muted">{{product.product_status}}</small>
-							</a>
+						</div>
+						</div>
+						</a>
 					</div>
-			</div>
-			
-		</div>
 		{% endfor %}
 		</div>
 		{% endif %}

@@ -16,8 +16,10 @@
 	--sims-red-rgb: 220, 53, 69;
 	--sims-red-hover: #bb2d3b;
 	--sims-red-active: #b02a37;
-	--sims-red-link: #df4759;              /* links and small accents */
-	--sims-red-link-rgb: 223, 71, 89;
+	--sims-red-link: #d32f3f;              /* links: #df4759 was 4.05:1 on white */
+	--sims-red-link-rgb: 211, 47, 63;
+	--sims-red-text: #d32f3f;              /* red text: 4.9:1 on white, 4.7:1 on #f8f9fa */
+	--sims-red-on-dark: #f27a87;           /* red text on the dark cards (dashboard counters) */
 	--sims-red-dark: #890000;              /* top bar border, calendar events */
 	--sims-red-deep: #5c0000;              /* second nav bar, dark headings */
 	--sims-blue: #011e41;
@@ -66,6 +68,31 @@
 	--bs-link-hover-color: var(--sims-red-link);
 	--bs-link-hover-color-rgb: var(--sims-red-link-rgb);
 	--bs-focus-ring-color: rgba(var(--sims-red-rgb), 0.25);
+	/* Bootstrap's secondary grey is 4.44:1 on light grey; a shade darker passes */
+	--bs-secondary-rgb: 92, 99, 106;
+}
+
+/* red *text* is a shade deeper than the brand red so it's readable on white and
+   light grey; buttons, the nav bar and backgrounds keep the brand red */
+.text-primary {
+	color: var(--sims-red-text) !important;
+}
+.link-primary:not(:hover):not(:focus) {
+	color: var(--sims-red-text) !important;
+}
+.bg-dark .text-primary,
+.text-bg-dark .text-primary {
+	color: var(--sims-red-on-dark) !important;
+}
+/* the same readable red for danger text and outline buttons */
+.text-danger {
+	color: var(--sims-red-text) !important;
+}
+.btn-outline-primary {
+	--bs-btn-color: var(--sims-red-text);
+}
+.btn-outline-secondary {
+	--bs-btn-color: #5c636a;
 }
 
 /* Bootstrap sets each button's colours as literals, not from --bs-primary */

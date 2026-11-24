@@ -9,7 +9,7 @@
 			<p class='lead'>There are regular badges that are always available for assignment, and badges that are only available for certain periods of time or under special circumstances. Scroll to the "Limited Edition" badges for more information.</p>
 		</div>
 		  <div class="col">
-			<img src='/static/assets/img/badges/SIMS-Badge.png' class='img-fluid mt-3'>
+			<img src='/static/assets/img/badges/SIMS-Badge.png' class='img-fluid mt-3' alt=''>
 		  </div>
 	</div>
 
@@ -19,7 +19,7 @@
 	{% for badge in list_assigned_badges %}
 	<div class="row my-5" id={{badge.id}}>
 		<div class="col-md-2">
-			<img src='/uploads/{{ badge.badge_url }}' class='img-fluid'>
+			<img src='/uploads/{{ badge.badge_url }}' class='img-fluid' alt='{{ badge.name }} badge' loading='lazy'>
 		</div>
 		<div class="col ps-4">
 			<h3 class='text-primary Montserrat mb-2'>{{badge.name}}</h3>
@@ -35,7 +35,7 @@
 			{% endif %}
 	
 			<div class="progress  my-3" style="height: 30px;">
-				<div class="progress-bar bg-secondary" role="progressbar" style="width: {{ ((badge['count'] / count_active_members) * 100)|int }}%;" aria-valuenow="{{ ((badge['count'] / count_active_members) * 100)|int }}" aria-valuemin="0" aria-valuemax="100">{{ ((badge['count'] / count_active_members) * 100)|int }}%</div>
+				<div class="progress-bar bg-secondary" role="progressbar" aria-label="Share of active members who hold this badge" style="width: {{ ((badge['count'] / count_active_members) * 100)|int }}%;" aria-valuenow="{{ ((badge['count'] / count_active_members) * 100)|int }}" aria-valuemin="0" aria-valuemax="100">{{ ((badge['count'] / count_active_members) * 100)|int }}%</div>
 			</div>
 			<p>{{badge.description}}</p>
 		</div>
@@ -47,7 +47,7 @@
 		{% for badge in all_limited_edition_badges %}
 		<div class="row mt-5" id={{badge.id}}>
 			<div class="col-md-2">
-				<img src='/uploads/{{ badge.badge_url }}' class='img-fluid'>
+				<img src='/uploads/{{ badge.badge_url }}' class='img-fluid' alt='{{ badge.name }} badge' loading='lazy'>
 			</div>
 			<div class="col ps-4">
 				<h3 class='text-primary Montserrat mb-2'>{{badge.name}}</h3>

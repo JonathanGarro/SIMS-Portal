@@ -74,14 +74,14 @@
 							<div class="pb-4">
 								{{ form.ns_id.label(class="form-control-label pb-2 text-primary") }}
 								{% if form.ns_id.errors %}
-									{{ form.ns_id(class="form-select form-select-lg is-invalid", **{"data-enhance": ""}) }}
+									{{ form.ns_id(class="form-select form-select-lg is-invalid", **{"data-enhance": "", "aria-label": "National Society"}) }}
 										<div class="invalid-feedback">
 											{% for error in form.ns_id.errors %}
 												<span>{{ error }}</span>
 											{% endfor %}
 										</div>
 								{% else %}
-									{{ form.ns_id(class="form-select form-select-lg", **{"data-enhance": ""}) }}
+									{{ form.ns_id(class="form-select form-select-lg", **{"data-enhance": "", "aria-label": "National Society"}) }}
 								{% endif %}
 							</div>
 						</div>

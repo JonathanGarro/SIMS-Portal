@@ -66,3 +66,54 @@
 .htmx-request.htmx-indicator {
 	display: inline-block;
 }
+
+/* --- accessibility --- */
+/* skip link: hidden until focused with the keyboard, then shown over the top bar */
+.skip-link:focus {
+	position: fixed;
+	top: 0.75rem;
+	left: 0.75rem;
+	z-index: 2000;
+	padding: 0.6rem 1rem;
+	background: var(--bs-body-bg);
+	color: var(--bs-body-color);
+	border: 2px solid var(--sims-red);
+	border-radius: 0.5rem;
+	font-weight: 600;
+}
+#main-content:focus {
+	outline: none;
+}
+/* a clear focus ring for keyboard users (mouse clicks don't show it) */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible {
+	outline: 3px solid rgba(var(--sims-red-rgb), 0.6);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+#navbar_top a:focus-visible,
+#navbar_top button:focus-visible,
+#navbar_top_login a:focus-visible,
+#navbar_top_login button:focus-visible {
+	outline-color: #fff;
+}
+/* anyone who prefers reduced motion gets no hover lifts or smooth transitions */
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* links inside running text are underlined, so they don't rely on colour alone */
+main p a:not(.btn):not(.badge):not(.nav-link),
+main li a:not(.btn):not(.badge):not(.nav-link):not(.dropdown-item):not(.list-group-item) {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.15em;
+}

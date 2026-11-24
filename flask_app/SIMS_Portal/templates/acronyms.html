@@ -6,7 +6,7 @@
             <div class="row mb-3">
                 <div class="col-md-6">
                     <div class="acronym-header">
-                        <h3 class="Montserrat" style="margin-bottom: 0.1rem;">Acronym Index</h3>
+                        <h1 class="h3 Montserrat" style="margin-bottom: 0.1rem;">Acronym Index</h1>
                         <a href="https://learn-sims.org/portal-documentation/acronym-index/" target="_blank" class="small">Learn More</a>
                     </div>
                 </div>
@@ -22,7 +22,7 @@
                 <form method="GET" action="{{ url_for('acronym.search_acronyms') }}" class="mx-auto p-4 bg-body-tertiary text-light rounded-3 border border-3" novalidate>
                     <div class="row">
                         <div class="col-4">
-                            <select name="search_column" class="form-control form-control-lg">
+                            <select name="search_column" class="form-select form-select-lg" aria-label="Search in">
                                 <option value="acronym_eng">Acronym (English)</option>
                                 <option value="def_eng">Definition (English)</option>
                                 <option value="acronym_esp">Acrónimo (Español)</option>

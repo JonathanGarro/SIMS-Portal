@@ -52,12 +52,13 @@
 
 <!-- the login page picks a random background image on load -->
 <body class="d-flex flex-column min-vh-100"{% if request.path == '/login' %} onload="getRandomImage()"{% endif %}>
+<a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
 {%- macro icon_link(href, icon, label, title, current) -%}
 <div class="nav-item nav-icon px-2">
 	{% if current %}
-	<span class="nav-link text-light Montserrat image-with-underline" aria-current="page"><img src="{{ url_for('static', filename='assets/img/' ~ icon) }}" alt="" data-bs-toggle="tooltip" data-bs-placement="auto" title="{{ title }}"><span class="d-lg-none ms-2">{{ label }}</span></span>
+	<span class="nav-link text-light Montserrat image-with-underline" aria-current="page" data-bs-toggle="tooltip" data-bs-placement="auto" title="{{ title }}"><img src="{{ url_for('static', filename='assets/img/' ~ icon) }}" alt=""><span class="d-lg-none ms-2">{{ label }}</span><span class="visually-hidden d-none d-lg-inline">{{ label }}</span></span>
 	{% else %}
-	<a class="nav-link text-light Montserrat" href="{{ href }}"><img src="{{ url_for('static', filename='assets/img/' ~ icon) }}" alt="" data-bs-toggle="tooltip" data-bs-placement="auto" title="{{ title }}"><span class="d-lg-none ms-2">{{ label }}</span></a>
+	<a class="nav-link text-light Montserrat" href="{{ href }}" data-bs-toggle="tooltip" data-bs-placement="auto" title="{{ title }}"><img src="{{ url_for('static', filename='assets/img/' ~ icon) }}" alt=""><span class="d-lg-none ms-2">{{ label }}</span><span class="visually-hidden d-none d-lg-inline">{{ label }}</span></a>
 	{% endif %}
 </div>
 {%- endmacro -%}
@@ -79,7 +80,7 @@
 			    inline in the top bar (Bootstrap's responsive offcanvas navbar) and the
 			    section links sit in the second bar; below lg a single hamburger opens a
 			    side menu with everything (it used to be two stacked hamburgers). #}
-			<nav id="navbar_top" class="navbar navbar-expand-lg navbar-dark bg-primary navbar-static-top py-3">
+			<nav id="navbar_top" aria-label="Site" class="navbar navbar-expand-lg navbar-dark bg-primary navbar-static-top py-3">
 				<div class="container">
 					<img src='/static/assets/img/SIMS-Logo-Dark.png' height='50px' alt="SIMS logo">&nbsp &nbsp
 					{% if current_user.is_authenticated %}
@@ -126,7 +127,7 @@
 			</nav>
 			{% if current_user.is_authenticated %}
 			{# desktop only; on smaller screens these links are in the menu above #}
-			<nav id="navbar_top_login" class="navbar navbar-expand-lg box-shadow shadow-sm navbar-dark sticky-top d-none d-lg-flex{% if '/national_societies/' not in request.path %} mb-2{% endif %}">
+			<nav id="navbar_top_login" aria-label="Sections" class="navbar navbar-expand-lg box-shadow shadow-sm navbar-dark sticky-top d-none d-lg-flex{% if '/national_societies/' not in request.path %} mb-2{% endif %}">
 				<div class="container">
 					<ul class="navbar-nav ms-auto">
 						{% with nav_mode = 'bar' %}{% include 'partials/main_nav_items.html' %}{% endwith %}
@@ -136,7 +137,7 @@
 			{% endif %}
 		</header>
 
-		<main class="flex-grow-1" id="main-content">
+		<main class="flex-grow-1" id="main-content" tabindex="-1">
 			{% include 'partials/flash_toasts.html' %}
 			{% block content %}{% endblock %}
 		</main>

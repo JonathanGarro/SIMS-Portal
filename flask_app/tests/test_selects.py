@@ -5,8 +5,8 @@ the same field names, and the National Society dropdowns are searchable."""
 def test_profile_edit_renders_skill_and_language_pickers(member_client):
 	html = member_client.get('/profile_edit').get_data(as_text=True)
 	assert 'tom-select.complete.min.js' in html and 'js/selects.js' in html
-	assert '<select class="form-select" id="skills" name="skills" multiple data-enhance' in html
-	assert '<select class="form-select" id="languages" name="languages" multiple data-enhance' in html
+	assert '<select class="form-select" id="skills" name="skills" aria-label="Skills" multiple data-enhance' in html
+	assert '<select class="form-select" id="languages" name="languages" aria-label="Languages" multiple data-enhance' in html
 	assert '<option value="QGIS" selected>QGIS</option>' in html      # the member's current skill
 	assert '<option value="English" selected>English</option>' in html
 

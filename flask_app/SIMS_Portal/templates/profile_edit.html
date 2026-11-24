@@ -10,10 +10,10 @@
 		<div class="col col-md-4 rounded rounded-3">
 			<div class="card border border-3 p-4 bg-body-tertiary mb-3">
 				<div class="row">
-					<img src="{{ profile_picture }}" class="img-fluid mb-4">
+					<img src="{{ profile_picture }}" class="img-fluid mb-4" alt="Your current profile photo">
 				</div>
 				<div class="row">
-					<h3 class="text-primary Montserrat">{{ current_user.firstname }} {{ current_user.lastname }}</h3>
+					<h1 class="h3 text-primary Montserrat">{{ current_user.firstname }} {{ current_user.lastname }}</h1>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary mt-4">Role</h5>
@@ -87,14 +87,14 @@
 							{{ form.ns_id.label(class="form-control-label pb-2 text-primary") }}
 							
 							{% if form.ns_id.errors %}
-								{{ form.ns_id(class="form-select form-select-lg is-invalid", **{"data-enhance": ""}) }}
+								{{ form.ns_id(class="form-select form-select-lg is-invalid", **{"data-enhance": "", "aria-label": "National Society"}) }}
 									<div class="invalid-feedback">
 										{% for error in form.ns_id.errors %}
 											<span>{{ error }}</span>
 										{% endfor %}
 									</div>
 							{% else %}
-								{{ form.ns_id(class="form-select form-select-lg", **{"data-enhance": ""}) }}
+								{{ form.ns_id(class="form-select form-select-lg", **{"data-enhance": "", "aria-label": "National Society"}) }}
 							{% endif %}
 						</div>
 					</div>
@@ -253,7 +253,7 @@
 					
 					<div class="col-md-6 mb-3">
 						<label class="form-label fw-bold text-body-emphasis" for="skills">Skills</label>
-						<select class="form-select" id="skills" name="skills" multiple data-enhance data-placeholder="Type a skill, e.g. QGIS">
+						<select class="form-select" id="skills" name="skills" aria-label="Skills" multiple data-enhance data-placeholder="Type a skill, e.g. QGIS">
 							{% for skill in form.skills.choices %}
 							<option value="{{ skill }}"{% if skill in selected_skill_names %} selected{% endif %}>{{ skill }}</option>
 							{% endfor %}
@@ -262,7 +262,7 @@
 
 					<div class="col-md-6 mb-3">
 						<label class="form-label fw-bold text-body-emphasis" for="languages">Languages</label>
-						<select class="form-select" id="languages" name="languages" multiple data-enhance data-placeholder="Type a language">
+						<select class="form-select" id="languages" name="languages" aria-label="Languages" multiple data-enhance data-placeholder="Type a language">
 							{% for language in form.languages.choices %}
 							<option value="{{ language }}"{% if language in selected_language_names %} selected{% endif %}>{{ language }}</option>
 							{% endfor %}
@@ -289,7 +289,7 @@
 
 					<div>
 					  {{ form.picture.label(class="form-control-label pb-2 text-secondary") }}
-					  <input class="form-control" id="{{ form.picture }}" type="file">
+					  {{ form.picture(class="form-control") }}
 					</div>
 				</div>
 				
