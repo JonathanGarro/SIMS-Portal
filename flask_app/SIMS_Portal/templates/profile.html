@@ -39,7 +39,7 @@
 			
 			<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
 				<div class="offcanvas-header">
-					<h4 class="offcanvas-title Montserrat text-danger" id="offcanvasNavbarLabel">Profile Management</h4>
+					<h4 class="offcanvas-title Montserrat text-primary" id="offcanvasNavbarLabel">Profile Management</h4>
 					<button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
 				</div>
 				<div class="offcanvas-body">
@@ -149,7 +149,7 @@
 					<div class="row">
 						<div>
 						<h5 class="text-secondary Montserrat mt-4">Location</h5>
-							<p class="text-danger fw-bold">{{user_info.place_label}}</p>
+							<p class="text-primary fw-bold">{{user_info.place_label}}</p>
 						</div>
 					</div>
 					{% endif %}
@@ -165,7 +165,7 @@
 				</div>
 				{% endif %}
 				<div class='d-flex justify-content-between align-items-start'>
-					<div><h3 class="text-danger profile-section-header">About {{ user_info.firstname }}</h3></div>
+					<div><h3 class="text-primary profile-section-header">About {{ user_info.firstname }}</h3></div>
 					<div>
 						<div class='d-flex justify-content-start align-items-center'>
 							<div class=''>
@@ -202,7 +202,7 @@
 				{% endif %}
 			</div>
 			<div class='mb-5'>
-				<h3 class="mb-3 text-danger profile-section-header">Operations Supported: <span class='text-dark'>{{ deployment_history_count }}</span></h3>
+				<h3 class="mb-3 text-primary profile-section-header">Operations Supported: <span class='text-dark'>{{ deployment_history_count }}</span></h3>
 				{% if deployment_history_count == 0 %}
 					No deployments or remote support provided yet.
 				{% else %}
@@ -216,7 +216,7 @@
 			  	<tbody>
 				  	{% for assignment in assignment_history %}
 				  	<tr>
-						<td class="fw-bold"><a href="/emergency/{{assignment.Emergency.id}}" class="link-danger">{{assignment.Emergency.emergency_name}}</a></td>
+						<td class="fw-bold"><a href="/emergency/{{assignment.Emergency.id}}" class="link-primary">{{assignment.Emergency.emergency_name}}</a></td>
 						<td><a href='/assignment/{{assignment.Assignment.id}}'>{{assignment.Assignment.role}}</a></td> 
 				  	{% endfor %}
 			  	</tbody>
@@ -224,7 +224,7 @@
 				{% endif %}
 			</div>
 			<div class='mb-5'>
-				<h3 class="mb-3 text-danger profile-section-header">Portfolio Highlights: <span class='text-dark'>{{user_portfolio_size}}</h3>
+				<h3 class="mb-3 text-primary profile-section-header">Portfolio Highlights: <span class='text-dark'>{{user_portfolio_size}}</h3>
 				<div class="row row-cols-3 row-cols-md-3 g-4 my-4">
 				{% for product in user_portfolio %}
 					<div class="col d-flex align-items-stretch">
@@ -252,7 +252,7 @@
 			</div>
 			
 			<div class='mb-3'>
-				<h3 class="mb-2 text-danger profile-section-header">Badges: <span class='text-dark'>{{ count_badges }}</span></h3>
+				<h3 class="mb-2 text-primary profile-section-header">Badges: <span class='text-dark'>{{ count_badges }}</span></h3>
 				<div class="row row-cols-4 row-cols-md-4 g-4 mt-2">
 				{% for badge in badges %}
 					<div class="col d-flex align-items-stretch">

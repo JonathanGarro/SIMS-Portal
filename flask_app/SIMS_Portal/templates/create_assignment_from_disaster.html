@@ -15,11 +15,11 @@
 	<div class="row my-5">
 		<div class="col-md-4">
 			<h4 class="text-secondary mb-1 Montserrat">Create New</h4>
-			<h2 class="text-danger Montserrat mb-4">Assignment</h2>
-				<h5 class="text-danger Montserrat">Assign Member</h5>
+			<h2 class="text-primary Montserrat mb-4">Assignment</h2>
+				<h5 class="text-primary Montserrat">Assign Member</h5>
 				<p id="sidebar-guidance">The list contains active members. If you don't see the name you're looking for, they may still be pending.</p>
 
-				<h5 class="text-danger Montserrat">Role Type</h5>
+				<h5 class="text-primary Montserrat">Role Type</h5>
 				<p id="sidebar-guidance">Use "Remote IM Support" for any non-deployed volunteer support being provided (except for SIMS Coordinators, which have their own option).</p>
 				
 				<h5 class="text-secondary Montserrat">Start and End Dates (Conditional)</h5>
@@ -33,10 +33,10 @@
 			<form action="" method="POST" class="mx-auto p-4 bg-light text-light rounded-3 border border-3" novalidate>
 				{{ form.hidden_tag() }}
 				<div class="row">
-					<h4 class="text-danger Montserrat pb-3">{{emergency_info.emergency_name}}</h4>
+					<h4 class="text-primary Montserrat pb-3">{{emergency_info.emergency_name}}</h4>
 						<div class="col-md-6">
 							<div class="pb-4">
-								{{ form.user_id.label(class="form-control-label pb-2 text-danger") }}
+								{{ form.user_id.label(class="form-control-label pb-2 text-primary") }}
 								{% if form.user_id.errors %}
 									{{ form.user_id(class="form-control form-control-lg is-invalid") }}
 										<div class="invalid-feedback">
@@ -51,7 +51,7 @@
 						</div>
 					<div class="col">
 						<div class="pb-4">
-							{{ form.role.label(class="form-control-label pb-2 text-danger") }}
+							{{ form.role.label(class="form-control-label pb-2 text-primary") }}
 							
 							{% if form.role.errors %}
 								{{ form.role(class="form-control form-control-lg is-invalid") }}
@@ -102,7 +102,7 @@
 						</div>
 					</div>
 				</div>
-				{{ form.submit(class="btn btn-outline-danger") }}
+				{{ form.submit(class="btn btn-outline-primary") }}
 			</form>
 		</div>
 	</div>

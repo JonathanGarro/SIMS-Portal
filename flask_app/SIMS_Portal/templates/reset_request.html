@@ -18,7 +18,7 @@
 		<div class="col col-md-4 rounded rounded-3">
 			<div class="card border-3 rounded p-4 bg-light">
 
-				<h3 class="text-danger mb-4 Montserrat">Password Reset</h3>
+				<h3 class="text-primary mb-4 Montserrat">Password Reset</h3>
 				<h5 class="text-secondary Montserrat">Enter Slack ID</h5>
 				<p>Enter the Slack ID that you originally registered with. <a href='/get_slack_id'>How to find your Slack ID.</a></p>
 				<h5 class="text-secondary Montserrat">Click the Link</h5>
@@ -31,7 +31,7 @@
 				{{ form.hidden_tag() }}
 				<div class="row">
 						<div class="pb-4">
-							{{ form.slack_id.label(class="form-control-label pb-2 text-danger") }}
+							{{ form.slack_id.label(class="form-control-label pb-2 text-primary") }}
 							
 							{% if form.slack_id.errors %}
 								{{ form.slack_id(class="form-control form-control-lg is-invalid") }}
@@ -45,7 +45,7 @@
 							{% endif %}
 						</div>
 					  </div>
-				{{ form.submit(class="btn btn-outline-danger") }}
+				{{ form.submit(class="btn btn-outline-primary") }}
 			</form>
 		</div>
 	</div>

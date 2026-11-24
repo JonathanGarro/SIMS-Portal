@@ -39,10 +39,10 @@
 	<div class="row mb-5">
 		<div class="col-md-4">
 			<div class="card border-0 p-4">
-				<h3 class="text-danger pb-2">Assignment Process</h3>
+				<h3 class="text-primary pb-2">Assignment Process</h3>
 				<ul class="timeline">
 					<li>
-						<h5 class="text-danger">Assign Member</h5>
+						<h5 class="text-primary">Assign Member</h5>
 						<p>Use this page to connect the active SIMS member (they need an account on this site) to the disaster they're supporting.</p>
 					</li>
 					<li>
@@ -64,10 +64,10 @@
 			<form action="" method="POST" class="mx-auto p-4 bg-light text-light rounded-3" novalidate>
 				{{ form.hidden_tag() }}
 				<div class="row">
-					<h4 class="text-danger pb-3">Assignment Information</h4>
+					<h4 class="text-primary pb-3">Assignment Information</h4>
 						<div class="col-md-6">
 							<div class="pb-4">
-								{{ form.user_id.label(class="form-control-label pb-2 text-danger") }}
+								{{ form.user_id.label(class="form-control-label pb-2 text-primary") }}
 								{% if form.user_id.errors %}
 									{{ form.user_id(class="form-control form-control-lg is-invalid") }}
 										<div class="invalid-feedback">
@@ -82,7 +82,7 @@
 					    </div>
 					<div class="col">
 						<div class="pb-4">
-							{{ form.emergency_id.label(class="form-control-label pb-2 text-danger") }}
+							{{ form.emergency_id.label(class="form-control-label pb-2 text-primary") }}
 							{% if form.emergency_id.errors %}
 								{{ form.emergency_id(class="form-control form-control-lg is-invalid") }}
 									<div class="invalid-feedback">
@@ -99,7 +99,7 @@
 					<div class="row">
 						<div class="col-md-6">
 							<div class="pb-4">
-								{{ form.role.label(class="form-control-label pb-2 text-danger") }}
+								{{ form.role.label(class="form-control-label pb-2 text-primary") }}
 								
 								{% if form.role.errors %}
 									{{ form.role(class="form-control form-control-lg is-invalid") }}
@@ -115,7 +115,7 @@
 						</div>
 						<div class="col">
 							<div class="pb-4">
-								{{ form.assignment_details.label(class="form-control-label pb-2 text-danger") }}
+								{{ form.assignment_details.label(class="form-control-label pb-2 text-primary") }}
 								
 								{% if form.assignment_details.errors %}
 									{{ form.assignment_details(class="form-control form-control-lg is-invalid") }}
@@ -130,7 +130,7 @@
 							</div>
 						</div>
 						</div>
-				{{ form.submit(class="btn btn-outline-danger") }}
+				{{ form.submit(class="btn btn-outline-primary") }}
 			</form>
 		</div>
 	</div>

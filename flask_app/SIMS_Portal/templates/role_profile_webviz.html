@@ -9,25 +9,25 @@
 						<div class="d-inline-block shadow-primary position-absolute top-0 translate-middle-y">
 							<img src="/static/assets/img/Profile-Badge-Webviz-sm.png" class="d-block m-1" width="100" alt="Icon">
 						</div>
-						<h2 class="d-inline-flex align-items-center text-danger Montserrat mb-2">Web Visualization Profile</h2>
+						<h2 class="d-inline-flex align-items-center text-primary Montserrat mb-2">Web Visualization Profile</h2>
 						<p class="fs-sm text-secondary">Web Visualization experts build and connect to data pipelines to create dashboards and other products that help operations make sense of data.</p><br>
 						<h4 class="Montserrat">Qualified Members: <span class='text-danger fw-bold'>{{unpacked_count}}</span></h4>
 						<button class="btn btn-outline-secondary btn-sm mt-1 mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#qualifiedMembers" aria-expanded="false" aria-controls="qualifiedMembers" id="memberListToggle">Toggle List of Members</button>
 						<div class="collapse" id="qualifiedMembers">
 							<p><small>Click on a member's name to view their profile</small></p>
-							<h5 class='text-danger Montserrat'>Tier 4</h5>
+							<h5 class='text-primary Montserrat'>Tier 4</h5>
 							{% for member in users_with_profile_tier_4%}
 							<a href='/profile/view/{{member.id}}'><button type="button" class="btn btn-secondary btn-sm mb-2">{{member.firstname}} {{member.lastname}}</button></a>
 							{% endfor %}
-							<h5 class='text-danger Montserrat mt-3'>Tier 3</h5>
+							<h5 class='text-primary Montserrat mt-3'>Tier 3</h5>
 							{% for member in users_with_profile_tier_3%}
 							<a href='/profile/view/{{member.id}}'><button type="button" class="btn btn-secondary btn-sm mb-2">{{member.firstname}} {{member.lastname}}</button></a>
 							{% endfor %}
-							<h5 class='text-danger Montserrat mt-3'>Tier 2</h5>
+							<h5 class='text-primary Montserrat mt-3'>Tier 2</h5>
 							{% for member in users_with_profile_tier_2%}
 							<a href='/profile/view/{{member.id}}'><button type="button" class="btn btn-secondary btn-sm mb-2">{{member.firstname}} {{member.lastname}}</button></a>
 							{% endfor %}
-							<h5 class='text-danger Montserrat mt-3'>Tier 1</h5>
+							<h5 class='text-primary Montserrat mt-3'>Tier 1</h5>
 							{% for member in users_with_profile_tier_1%}
 							<a href='/profile/view/{{member.id}}'><button type="button" class="btn btn-secondary btn-sm mb-2">{{member.firstname}} {{member.lastname}}</button></a>
 							{% endfor %}
@@ -68,7 +68,7 @@
 
 
 
-					<h3 class='text-danger Montserrat mt-5'>Data Storage & Management</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Storage & Management</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-storage-1-table'>
 						<thead>
@@ -96,7 +96,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data Dissemination</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Dissemination</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-dissemination-1-table'>
 						<thead>
@@ -139,7 +139,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data for Decision-Making</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data for Decision-Making</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='decision-making-1-table'>
 						<thead>
@@ -178,7 +178,7 @@
 				<div class="tab-pane fade" id="officer" role="tabpanel" aria-labelledby="officer-tab">
 
 
-					<h3 class='text-danger Montserrat mt-5'>Data Storage & Management</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Storage & Management</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-storage-2-table'>
 						<thead>
@@ -206,7 +206,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data Dissemination</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Dissemination</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-dissemination-2-table'>
 						<thead>
@@ -254,7 +254,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data for Decision-Making</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data for Decision-Making</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='decision-making-2-table'>
 						<thead>
@@ -293,7 +293,7 @@
 				<div class="tab-pane fade" id="coordinator" role="tabpanel" aria-labelledby="coordinator-tab">
 
 
-					<h3 class='text-danger Montserrat mt-5'>Data Storage & Management</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Storage & Management</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-storage-3-table'>
 						<thead>
@@ -321,7 +321,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data Dissemination</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Dissemination</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-dissemination-3-table'>
 						<thead>
@@ -369,7 +369,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data for Decision-Making</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data for Decision-Making</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='decision-making-3-table'>
 						<thead>
@@ -408,7 +408,7 @@
 				<div class="tab-pane fade" id="manager" role="tabpanel" aria-labelledby="manager-tab">
 
 
-					<h3 class='text-danger Montserrat mt-5'>Data Storage & Management</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Storage & Management</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-storage-4-table'>
 						<thead>
@@ -436,7 +436,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data Dissemination</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data Dissemination</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='data-dissemination-4-table'>
 						<thead>
@@ -484,7 +484,7 @@
 						</tbody>
 					</table>
 
-					<h3 class='text-danger Montserrat mt-5'>Data for Decision-Making</h3>
+					<h3 class='text-primary Montserrat mt-5'>Data for Decision-Making</h3>
 					<hr>
 					<table class='table table-striped table-hover align-middle' id='decision-making-4-table'>
 						<thead>

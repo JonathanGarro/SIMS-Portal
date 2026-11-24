@@ -43,21 +43,21 @@
 
 a {
 	text-decoration: none;
-	color: #df4759
+	color: var(--sims-red-link)
 }
 
 a:link {
 	text-decoration: none;
-	color: #df4759
+	color: var(--sims-red-link)
 }
 
 a:hover {
 	text-decoration: underline;
-	color: #df4759
+	color: var(--sims-red-link)
 }
 
 .dropdown-item:active {
-	background-color: #df4759;
+	background-color: var(--sims-red-link);
 }
 
 #override-link-color {
@@ -109,28 +109,28 @@ p {
 }
 
 .active-link {
-	color: #dc3545 !important;
+	color: var(--sims-red) !important;
 	font-weight: bold;
 }
 
 .badge-common {
 	color: white;
-	background-color: rgb(69, 146, 0)
+	background-color: var(--sims-common)
 }
 
 .badge-unusual {
 	color: black;
-	background-color: rgb(200, 162, 0)
+	background-color: var(--sims-unusual)
 }
 
 .badge-rare {
 	color: white;
-	background-color: rgb(211, 68, 2)
+	background-color: var(--sims-rare)
 }
 
 .badge-exrare {
 	color: white;
-	background-color: rgb(124, 0, 0)
+	background-color: var(--sims-exrare)
 }
 
 .btn-sm {
@@ -303,7 +303,7 @@ p {
 
 .emergency-status-label {
 	font-family: 'Montserrat';
-	color: #687078;
+	color: var(--sims-muted);
 }
 
 .emergency-title {
@@ -311,8 +311,8 @@ p {
 }
 
 .fc-event-title-container {
-	background-color: #890000;
-	border-color: #890000;
+	background-color: var(--sims-red-dark);
+	border-color: var(--sims-red-dark);
 }
 
 .form-range::-webkit-slider-thumb {
@@ -345,8 +345,8 @@ p {
 }
 
 .d3-map-base {
-	border-color: #dee2e6;
-	background-color: #f8f9fa
+	border-color: var(--sims-map-border);
+	background-color: var(--sims-map-bg)
 }
 
 .image-with-underline {
@@ -425,7 +425,7 @@ p {
 
 .nav-pills .nav-link.active, .nav-pills .show>.nav-link {
 	color: #fff;
-	background-color: #dc3545;
+	background-color: var(--sims-red);
 }
 
 .ns-view-members-table {
@@ -491,31 +491,31 @@ p {
 }
 
 .sims-blue {
-	color: #011E41
+	color: var(--sims-blue)
 }
 
 .star {
-	color: #838080;
+	color: var(--sims-star-1);
 	font-size: 16px;
 }
 
 .star-1 {
-  color: #838080;
+  color: var(--sims-star-1);
   font-size: 16px;
 }
 
 .star-2 {
-  color: #005b08;
+  color: var(--sims-star-2);
   font-size: 16px;
 }
 
 .star-3 {
-  color: #d58d20;
+  color: var(--sims-star-3);
   font-size: 16px;
 }
 
 .star-4 {
-  color: #991622;
+  color: var(--sims-star-4);
   font-size: 16px;
 }
 
@@ -559,7 +559,7 @@ p {
 }
 
 .title-red {
-	color: #5C0000;
+	color: var(--sims-red-deep);
 }
 
 .tweet {
@@ -625,15 +625,15 @@ div.dataTables_wrapper div.dataTables_info, div.dt-container div.dt-info {
 }
 
 table.dataTable tbody>tr:nth-child(even) {
-	background-color: #f8f9fa;
+	background-color: var(--sims-stripe);
 }
 
 table.dataTable tbody>tr:nth-child(odd) {
-	background-color: #ffffff;
+	background-color: var(--sims-row);
 }
 
 a.page-link:hover {
-	color: #dc3545
+	color: var(--sims-red)
 }
 
 #active-disaster-dashboard {
@@ -663,7 +663,7 @@ a.page-link:hover {
 #date-label {
 	font-size:.8em;
 	font-weight: bold;
-	color: #df4759;
+	color: var(--sims-red-link);
 }
 
 #grayscale-img {
@@ -677,7 +677,7 @@ a.page-link:hover {
 }
 
 #navbar_top_login {
-	background: #5c0000 !important;
+	background: var(--sims-red-deep) !important;
 }
 
 #profile-title {
@@ -685,7 +685,7 @@ a.page-link:hover {
 }
 
 #navbar_top {
-  border-bottom: 5px solid #890000;
+  border-bottom: 5px solid var(--sims-red-dark);
 }
 
 #profile-button {
@@ -799,7 +799,7 @@ div.dt-container .dt-layout-table > div {
 
 /* 5.3's .link-danger is !important and Bootstrap red; production shows the site red */
 .link-danger:not(:hover):not(:focus) {
-	color: #df4759 !important;
+	color: var(--sims-red-link) !important;
 }
 
 /* 5.3 tables default to black text on a white cell background (5.1: body text color,
@@ -810,10 +810,10 @@ div.dt-container .dt-layout-table > div {
 	--bs-table-hover-color: var(--bs-body-color);
 	--bs-table-bg: transparent;
 }
-.table td.star, .table td.star-1 { color: #838080; }
-.table td.star-2 { color: #005b08; }
-.table td.star-3 { color: #d58d20; }
-.table td.star-4 { color: #991622; }
+.table td.star, .table td.star-1 { color: var(--sims-star-1); }
+.table td.star-2 { color: var(--sims-star-2); }
+.table td.star-3 { color: var(--sims-star-3); }
+.table td.star-4 { color: var(--sims-star-4); }
 
 /* DataTables 2's Bootstrap rows each get .mt-2; DataTables 1's had no top margin */
 div.dt-container > div.row {
@@ -846,16 +846,27 @@ table.dataTable thead>tr>th.dt-orderable-asc, table.dataTable thead>tr>th.dt-ord
 	padding-right: 26px;
 }
 table.dataTable tr.dtrg-group th, table.dataTable tr.dtrg-group td {
-	background-color: #e0e0e0;
+	background-color: var(--sims-group-row);
 }
 /* pagination: production's DataTables 1 links were 18px, site red, white when disabled */
 div.dt-container div.dt-paging .page-link {
 	font-size: 1.125rem;
 }
 div.dt-container div.dt-paging .page-item:not(.active):not(.disabled) .page-link {
-	color: #df4759;
+	color: var(--sims-red-link);
 }
 div.dt-container div.dt-paging .page-item.disabled .page-link {
 	background-color: #fff;
 	color: #6c757d;
+}
+
+/* --- footer (was inline styles in layout.html) --- */
+.site-footer {
+	background-color: var(--sims-footer-bg);
+}
+.site-footer-band {
+	background-color: var(--sims-footer-band);
+}
+.site-footer .footer-links {
+	text-align: right;
 }

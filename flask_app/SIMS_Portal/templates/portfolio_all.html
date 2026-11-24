@@ -24,7 +24,7 @@
 				<div class="col mt-4">
 					{% for type in type_list %}
 						{% if type == type_search %}
-							<a href='/portfolio_private/filter/{{type}}'><button class='btn btn-danger btn-sm m-1'>{{type}}</button></a>
+							<a href='/portfolio_private/filter/{{type}}'><button class='btn btn-primary btn-sm m-1'>{{type}}</button></a>
 						{% else %}
 							<a href='/portfolio_private/filter/{{type}}'><button class='btn btn-secondary btn-sm m-1'>{{type}}</button></a>
 						{% endif %}
@@ -38,7 +38,7 @@
 							<div class="row row-cols-xxl-6 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 mt-4">
 								{% for product in full_portfolio %}
 						  			<div class="col d-flex align-items-stretch">
-										<a href='/portfolio/view/{{product.Portfolio.id}}' class='text-danger'>
+										<a href='/portfolio/view/{{product.Portfolio.id}}' class='text-primary'>
 										<div class="card portfolio-card">
 											{% if 'user' in product.Portfolio.image_file %}
 											<img src="/uploads/{{product.Portfolio.image_file}}" class="card-img-top" alt="Product Image">
@@ -80,9 +80,9 @@
 				  	{% if 'user' in product.Portfolio.image_file %}
 				  	<td class="fw-bold text-dangeralign-middle"><a href='/portfolio/view/{{product.Portfolio.id}}'><img src="/uploads/{{product.Portfolio.image_file}}" alt="Product Image" height='75px'></a></td>
 				  	{% else %}
-				  	<td class="fw-bold text-danger align-middle"><a href='/portfolio/view/{{product.Portfolio.id}}'><img src="/static/assets/img/portfolio_placeholders/{{product.Portfolio.image_file}}" alt="Product Placeholder Icon" height='75px'></a></td>
+				  	<td class="fw-bold text-primary align-middle"><a href='/portfolio/view/{{product.Portfolio.id}}'><img src="/static/assets/img/portfolio_placeholders/{{product.Portfolio.image_file}}" alt="Product Placeholder Icon" height='75px'></a></td>
 				  	{% endif %}
-					<td class="fw-bold text-danger align-middle"><a href='/portfolio/view/{{product.Portfolio.id}}'>{{product.Portfolio.title}}</a></td>
+					<td class="fw-bold text-primary align-middle"><a href='/portfolio/view/{{product.Portfolio.id}}'>{{product.Portfolio.title}}</a></td>
 					<td class="align-middle"><a href='/emergency/{{product.Emergency.id}}'>{{product.Emergency.emergency_name}}</a></td>
 					<td class="align-middle">{{product.User.firstname}} {{product.User.lastname}}</td>
 					<td class="align-middle">{{product.Portfolio.type}}</td>

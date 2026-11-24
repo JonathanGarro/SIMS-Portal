@@ -14,7 +14,7 @@
     </div>
     <div class="row mt-3 mb-5">
         <div class="col col-md-3 rounded rounded-3 mb-5">
-            <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
+            <div class="card p-4 bg-primary mt-5 position-sticky admin-sidebar">
                 <div class="row">
                     <div>
                         <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
@@ -28,19 +28,19 @@
             <form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light p-4 rounded-3 border border-3" novalidate>
                 {{ message_form.hidden_tag() }}
                 <div class='row'>
-                    <div class='col-md-5'>{{ message_form.user_slack.label(class="form-control-label pb-2 text-danger") }}</div>
+                    <div class='col-md-5'>{{ message_form.user_slack.label(class="form-control-label pb-2 text-primary") }}</div>
                 </div>
                 <div class='row'>
                     <div class='col-md-5'>{{ message_form.user_slack(class="form-control form-control-lg") }} </div>
                 </div>
                 <div class='row mt-3'>
-                    <div class='col'>{{ message_form.message.label(class="form-control-label pb-2 text-danger") }}</div>
+                    <div class='col'>{{ message_form.message.label(class="form-control-label pb-2 text-primary") }}</div>
                 </div>
                 <div class='row'>
                     <div class='col'>{{ message_form.message(class="form-control form-control-lg") }} </div>
                 </div>
                 <div class='row mt-5'>
-                   <div class='col'>{{ message_form.submit(class="btn btn-lg btn-outline-danger") }}</div>
+                   <div class='col'>{{ message_form.submit(class="btn btn-lg btn-outline-primary") }}</div>
                 </div>
             </form>
         </div>

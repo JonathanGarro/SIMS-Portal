@@ -22,7 +22,7 @@
     </div>
     <div class="row mt-5">
       <div class="col-md-5 pe-5">
-        <h2 class="text-danger pb-4 Montserrat mt-3">Post New Acronym</h2>
+        <h2 class="text-primary pb-4 Montserrat mt-3">Post New Acronym</h2>
 
         <h5 class="text-secondary Montserrat mt-4">Add Relevant Data in One or More Languages</h5>
         <p id="assignment-guidance">Fill out the acronym, the definition, and (optionally) the description and relevant URL.</p>
@@ -50,7 +50,7 @@
                   <div class="accordion-body">
                     <div class='row'>
                       <div class="pb-4">
-                        {{ form.acronym_eng.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.acronym_eng.label(class="form-control-label pb-2 text-primary") }}
 
                                 {% if form.acronym_eng.errors %}
                         {{ form.acronym_eng(class="form-control form-control-lg is-invalid") }}
@@ -66,7 +66,7 @@
 
 
                       <div class="pb-4">
-                        {{ form.def_eng.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.def_eng.label(class="form-control-label pb-2 text-primary") }}
 
                                     {% if form.def_eng.errors %}
                         {{ form.def_eng(class="form-control form-control-lg is-invalid") }}
@@ -84,7 +84,7 @@
                     <div class='row'>
                       <div class='col'>
                         <div class="pb-4">
-                          {{ form.expl_eng.label(class="form-control-label pb-2 text-danger") }}
+                          {{ form.expl_eng.label(class="form-control-label pb-2 text-primary") }}
                                     {% if form.expl_eng.errors %}
                           {{ form.expl_eng(class="form-control form-control-lg is-invalid") }}
                           <div class="invalid-feedback">
@@ -113,7 +113,7 @@
                   <div class="accordion-body">
                     <div class='row'>
                       <div class="pb-4">
-                        {{ form.acronym_esp.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.acronym_esp.label(class="form-control-label pb-2 text-primary") }}
 
                                       {% if form.acronym_esp.errors %}
                         {{ form.acronym_esp(class="form-control form-control-lg is-invalid") }}
@@ -128,7 +128,7 @@
                       </div>
 
                       <div class="pb-4">
-                        {{ form.def_esp.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.def_esp.label(class="form-control-label pb-2 text-primary") }}
 
                                       {% if form.def_esp.errors %}
                         {{ form.def_esp(class="form-control form-control-lg is-invalid") }}
@@ -145,7 +145,7 @@
                     <div class='row'>
                       <div class='col'>
                         <div class="pb-4">
-                          {{ form.expl_esp.label(class="form-control-label pb-2 text-danger") }}
+                          {{ form.expl_esp.label(class="form-control-label pb-2 text-primary") }}
                                       {% if form.expl_esp.errors %}
                           {{ form.expl_esp(class="form-control form-control-lg is-invalid") }}
                           <div class="invalid-feedback">
@@ -175,7 +175,7 @@
                   <div class="accordion-body">
                     <div class='row'>
                       <div class="pb-4">
-                        {{ form.acronym_fra.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.acronym_fra.label(class="form-control-label pb-2 text-primary") }}
 
                                       {% if form.acronym_fra.errors %}
                         {{ form.acronym_fra(class="form-control form-control-lg is-invalid") }}
@@ -189,7 +189,7 @@
                                       {% endif %}
                       </div>
                       <div class="pb-4">
-                        {{ form.def_fra.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.def_fra.label(class="form-control-label pb-2 text-primary") }}
 
                                       {% if form.def_fra.errors %}
                         {{ form.def_fra(class="form-control form-control-lg is-invalid") }}
@@ -205,7 +205,7 @@
                     </div>
                     <div class='row'>
                       <div class="pb-4">
-                        {{ form.expl_fra.label(class="form-control-label pb-2 text-danger") }}
+                        {{ form.expl_fra.label(class="form-control-label pb-2 text-primary") }}
                                       {% if form.expl_fra.errors %}
                         {{ form.expl_fra(class="form-control form-control-lg is-invalid") }}
                         <div class="invalid-feedback">
@@ -224,7 +224,7 @@
               <div class="row">
                 <div class="col">
                   <div class="pt-4">
-                    {{ form.scope.label(class="form-control-label pb-2 text-danger") }}
+                    {{ form.scope.label(class="form-control-label pb-2 text-primary") }}
                   
                             {% if form.scope.errors %}
                     {{ form.scope(class="form-control form-control-lg is-invalid") }}
@@ -271,7 +271,7 @@
               </div>
 
 
-              {{ form.submit(class="btn btn-danger w-25 mt-5") }}
+              {{ form.submit(class="btn btn-primary w-25 mt-5") }}
           </fieldset>
         </form>
       </div>

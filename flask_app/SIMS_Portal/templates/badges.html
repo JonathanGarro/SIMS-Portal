@@ -22,7 +22,7 @@
 			<img src='/uploads/{{ badge.badge_url }}' class='img-fluid'>
 		</div>
 		<div class="col ps-4">
-			<h3 class='text-danger Montserrat mb-2'>{{badge.name}}</h3>
+			<h3 class='text-primary Montserrat mb-2'>{{badge.name}}</h3>
 			{% if ((badge['count'] / count_active_members) * 100)|int >= 50%}
 				<button class='btn btn-sm badge-common'>Common</button> &nbsp <span class='fw-bold text-secondary'>{{ ((badge['count'] / count_active_members) * 100)|int }}% of SIMS members have this badge</span>
 			{% elif ((badge['count'] / count_active_members) * 100)|int < 50 and ((badge['count'] / count_active_members) * 100)|int >= 25%}
@@ -50,7 +50,7 @@
 				<img src='/uploads/{{ badge.badge_url }}' class='img-fluid'>
 			</div>
 			<div class="col ps-4">
-				<h3 class='text-danger Montserrat mb-2'>{{badge.name}}</h3>
+				<h3 class='text-primary Montserrat mb-2'>{{badge.name}}</h3>
 				<p>{{badge.description}}</p>
 			</div>
 		</div>

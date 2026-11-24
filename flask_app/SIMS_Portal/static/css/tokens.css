@@ -1,0 +1,108 @@
+/*
+ * SIMS Portal design tokens.
+ *
+ * The brand palette lives here and nowhere else. Bootstrap's "primary" colour is
+ * the SIMS red, so templates use primary for brand (buttons, headings, the nav
+ * bar) and keep "danger" for what it means: deleting, errors and warnings.
+ * main.css and dark.css read these variables instead of repeating hex values.
+ *
+ * Loaded after Bootstrap and before main.css (layout.html).
+ */
+
+:root,
+[data-bs-theme="light"] {
+	/* brand */
+	--sims-red: #dc3545;
+	--sims-red-rgb: 220, 53, 69;
+	--sims-red-hover: #bb2d3b;
+	--sims-red-active: #b02a37;
+	--sims-red-link: #df4759;              /* links and small accents */
+	--sims-red-link-rgb: 223, 71, 89;
+	--sims-red-dark: #890000;              /* top bar border, calendar events */
+	--sims-red-deep: #5c0000;              /* second nav bar, dark headings */
+	--sims-blue: #011e41;
+	--sims-blue-rgb: 1, 30, 65;
+
+	/* neutrals the site uses on top of Bootstrap's */
+	--sims-footer-bg: #404040;
+	--sims-footer-band: rgba(0, 0, 0, 0.2);
+	--sims-muted: #687078;
+	--sims-subtle: #838080;
+	--sims-stripe: #f8f9fa;
+	--sims-row: #ffffff;
+	--sims-group-row: #e0e0e0;
+	--sims-map-bg: #f8f9fa;
+	--sims-map-border: #dee2e6;
+
+	/* badge rarity and star ratings */
+	--sims-common: rgb(69, 146, 0);
+	--sims-unusual: rgb(200, 162, 0);
+	--sims-rare: rgb(211, 68, 2);
+	--sims-exrare: rgb(124, 0, 0);
+	--sims-star-1: #838080;
+	--sims-star-2: #005b08;
+	--sims-star-3: #d58d20;
+	--sims-star-4: #991622;
+
+	/* Bootstrap's primary is the SIMS red */
+	--bs-primary: var(--sims-red);
+	--bs-primary-rgb: var(--sims-red-rgb);
+	--bs-primary-text-emphasis: #58151c;
+	--bs-primary-bg-subtle: #f8d7da;
+	--bs-primary-border-subtle: #f1aeb5;
+	--bs-link-color: var(--sims-red-link);
+	--bs-link-color-rgb: var(--sims-red-link-rgb);
+	--bs-link-hover-color: var(--sims-red-link);
+	--bs-link-hover-color-rgb: var(--sims-red-link-rgb);
+	--bs-focus-ring-color: rgba(var(--sims-red-rgb), 0.25);
+}
+
+/* Bootstrap sets each button's colours as literals, not from --bs-primary */
+.btn-primary {
+	--bs-btn-color: #fff;
+	--bs-btn-bg: var(--sims-red);
+	--bs-btn-border-color: var(--sims-red);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: var(--sims-red-hover);
+	--bs-btn-hover-border-color: var(--sims-red-active);
+	--bs-btn-focus-shadow-rgb: 225, 83, 97;
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: var(--sims-red-active);
+	--bs-btn-active-border-color: #a52834;
+	--bs-btn-disabled-color: #fff;
+	--bs-btn-disabled-bg: var(--sims-red);
+	--bs-btn-disabled-border-color: var(--sims-red);
+}
+
+.btn-outline-primary {
+	--bs-btn-color: var(--sims-red);
+	--bs-btn-border-color: var(--sims-red);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: var(--sims-red);
+	--bs-btn-hover-border-color: var(--sims-red);
+	--bs-btn-focus-shadow-rgb: var(--sims-red-rgb);
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: var(--sims-red);
+	--bs-btn-active-border-color: var(--sims-red);
+	--bs-btn-disabled-color: var(--sims-red);
+	--bs-btn-disabled-border-color: var(--sims-red);
+}
+
+/* form focus and checked states follow the brand instead of Bootstrap blue */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+	border-color: #ea868f;
+	box-shadow: 0 0 0 0.25rem rgba(var(--sims-red-rgb), 0.25);
+}
+.form-check-input:checked {
+	background-color: var(--sims-red);
+	border-color: var(--sims-red);
+}
+.dropdown-menu {
+	--bs-dropdown-link-active-bg: var(--sims-red);
+}
+.progress,
+.progress-stacked {
+	--bs-progress-bar-bg: var(--sims-red);
+}

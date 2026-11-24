@@ -11,7 +11,7 @@
 	  		</td>
 	  		<td class="float-end">		
 		  		{% if current_user.is_admin == 1 %}
-		  		<a href='/emergency/new'><button class='btn btn-danger btn-lg'>New Emergency</button></a>
+		  		<a href='/emergency/new'><button class='btn btn-primary btn-lg'>New Emergency</button></a>
 		  		{% endif %}
 	  		</td>
 			</tr>
@@ -32,7 +32,7 @@
   		<tbody>
 	  		{% for emergency in emergencies %}
 	  		<tr>
-				<td class="align-middle fw-bold Montserrat"><a href="/emergency/{{emergency.Emergency.id}}" class="link-danger"><h5>{{emergency.Emergency.emergency_name}}</h5></a></td>
+				<td class="align-middle fw-bold Montserrat"><a href="/emergency/{{emergency.Emergency.id}}" class="link-primary"><h5>{{emergency.Emergency.emergency_name}}</h5></a></td>
 				<td class="align-middle"><h5>{{emergency.Emergency.emergency_status}}</h5></td>
 				<td class="align-middle"><h5>{{emergency.EmergencyType.emergency_type_name}}</h5></td>  
 				<td class="align-middle"><h5>{{emergency.NationalSociety.country_name}}</h5></td> 

@@ -15,7 +15,7 @@
 	<div class="row my-5">
 		<div class="col-md-4 pe-5">
 			<h4 class="text-secondary Montserrat mb-1">Upload</h4>
-			<h2 class="text-danger mb-4 Montserrat">New Product</h2>
+			<h2 class="text-primary mb-4 Montserrat">New Product</h2>
 
 				<h5 class="text-secondary Montserrat mt-4">Product Title and Description</h5>
 				<p class="sidebar-guidance">Give the product a short but descriptive title. Use the description box to explain what the product was designed for, how it was used, your process for creating it, and any other relevant information.</p>
@@ -33,7 +33,7 @@
 				{{ form.hidden_tag() }}
 					<div class="row">
 						<div class="pb-4">
-							{{ form.title.label(class="form-control-label pb-2 text-danger") }}
+							{{ form.title.label(class="form-control-label pb-2 text-primary") }}
 							{% if form.title.errors %}
 								{{ form.title(class="form-control form-control-lg is-invalid") }}
 									<div class="invalid-feedback">
@@ -48,7 +48,7 @@
 					</div>
 						<div class="row">
 								<div class="pb-4">
-									{{ form.description.label(class="form-control-label pb-2 text-danger") }}
+									{{ form.description.label(class="form-control-label pb-2 text-primary") }}
 									
 									{% if form.description.errors %}
 										{{ form.description(class="form-control form-control-lg is-invalid") }}
@@ -65,7 +65,7 @@
 					<div class='row'>
 						<div class="col">
 							<div class="pb-4">
-								{{ form.type.label(class="form-control-label pb-2 text-danger") }}
+								{{ form.type.label(class="form-control-label pb-2 text-primary") }}
 								{% if form.type.errors %}
 									{{ form.type(class="form-control form-control-lg is-invalid") }}
 										<div class="invalid-feedback">
@@ -80,7 +80,7 @@
 						</div>
 						<div class="col">
 							<div class="pb-4">
-								{{ form.format.label(class="form-control-label pb-2 text-danger") }}
+								{{ form.format.label(class="form-control-label pb-2 text-primary") }}
 								{% if form.format.errors %}
 									{{ form.format(class="form-control form-control-lg is-invalid") }}
 										<div class="invalid-feedback">
@@ -113,7 +113,7 @@
 					
 					<div class='row'>
 						<div class="pb-4">
-							{{ form.file.label(class="form-control-label pb-2 text-danger") }}
+							{{ form.file.label(class="form-control-label pb-2 text-primary") }}
 							
 							{% if form.file.errors %}
 								{{ form.file(class="form-control form-control is-invalid") }}
@@ -130,11 +130,11 @@
 					<div class='row'>
 						<div class="pb-2">
 							{{ form.external(class="form-check-input") }}
-							{{ form.external.label(class="form-check-label text-danger") }}
+							{{ form.external.label(class="form-check-label text-primary") }}
 						</div>
 					</div>
 					<br>
-				{{ form.submit(class="btn btn-outline-danger") }}
+				{{ form.submit(class="btn btn-outline-primary") }}
 
 				<div class="alert alert-warning mt-3" role="alert">When uploading, your file will be sent to the Dropbox account that stores files for the SIMS Portal, which may take a few moments. Do not navigate away from this page or hit "Upload" again until the page changes.</div>
 

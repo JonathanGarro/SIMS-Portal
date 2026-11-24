@@ -21,11 +21,11 @@
                     <div class="row mb-3 py-3">
                         <div class="col-md-4 mb-3">
                             <h5 class="Montserrat text-light">Acronym</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.acronym_eng }}</h2>
+                            <h2 class="Montserrat text-primary">{{ acronym_info.Acronym.acronym_eng }}</h2>
                         </div>
                         <div class="col">
                             <h5 class="Montserrat text-light">Definition</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.def_eng }}</h2>
+                            <h2 class="Montserrat text-primary">{{ acronym_info.Acronym.def_eng }}</h2>
                         </div>
                     </div>
                     {% if acronym_info.Acronym.expl_eng %}
@@ -44,11 +44,11 @@
                     <div class="row mb-3 py-3">
                         <div class="col-md-4 mb-3">
                             <h5 class="Montserrat text-light">Acronym</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.acronym_esp }}</h2>
+                            <h2 class="Montserrat text-primary">{{ acronym_info.Acronym.acronym_esp }}</h2>
                         </div>
                         <div class="col">
                             <h5 class="Montserrat text-light">Definition</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.def_esp }}</h2>
+                            <h2 class="Montserrat text-primary">{{ acronym_info.Acronym.def_esp }}</h2>
                         </div>
                     </div>
                     <div class="row py-3">
@@ -66,11 +66,11 @@
                     <div class="row mb-3 py-3">
                         <div class="col-md-4 mb-3">
                             <h5 class="Montserrat text-light">Acronym</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.acronym_fra }}</h2>
+                            <h2 class="Montserrat text-primary">{{ acronym_info.Acronym.acronym_fra }}</h2>
                         </div>
                         <div class="col">
                             <h5 class="Montserrat text-light">Definition</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.def_fra }}</h2>
+                            <h2 class="Montserrat text-primary">{{ acronym_info.Acronym.def_fra }}</h2>
                         </div>
                     </div>
                     <div class="row py-3">
@@ -83,7 +83,7 @@
         
         {% if similar_matches|length > 0 %}
             <div class="row mt-4">
-                <h4 class="Montserrat text-danger">This Acronym May Also Refer To:</h4>
+                <h4 class="Montserrat text-primary">This Acronym May Also Refer To:</h4>
                 <div class="row row-cols-xxl-6 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 mt-2">
                     {% for possible_match in similar_matches %}
                         <div class="col d-flex">
@@ -116,7 +116,7 @@
             </div>
             <div class="col">
                 <p class="text-dark fw-bold" style="margin-bottom: 3px">Added on</p>
-                <p class="text-danger">{{ acronym_info.Acronym.date_added.strftime('%B %d, %Y') }}</p>
+                <p class="text-primary">{{ acronym_info.Acronym.date_added.strftime('%B %d, %Y') }}</p>
             </div>
         </div>
     </div>

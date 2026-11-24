@@ -14,7 +14,7 @@
     </div>
     <div class="row mt-3 mb-5">
     <div class="col col-md-3 rounded rounded-3 mb-5">
-        <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
+        <div class="card p-4 bg-primary mt-5 position-sticky admin-sidebar">
                 <div class="row">
                     <div>
                         <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
@@ -30,10 +30,10 @@
                     {{ badge_upload_form.hidden_tag() }}
                     <div class='row'>
                         <div class='col'>
-                            <div>{{ badge_upload_form.name.label(class="form-control-label pb-2 text-danger") }}</div>
+                            <div>{{ badge_upload_form.name.label(class="form-control-label pb-2 text-primary") }}</div>
                         </div>
                         <div class='col'>
-                            <div>{{ badge_upload_form.file.label(class="form-control-label pb-2 text-danger") }}</div>
+                            <div>{{ badge_upload_form.file.label(class="form-control-label pb-2 text-primary") }}</div>
                         </div>
                     </div>
                     <div class='row'>
@@ -47,7 +47,7 @@
                 
                     <div class='row'>
                         <div class='col'>
-                            <div>{{ badge_upload_form.description.label(class="form-control-label pb-2 text-danger") }}</div>
+                            <div>{{ badge_upload_form.description.label(class="form-control-label pb-2 text-primary") }}</div>
                         </div>
                     </div>
                     <div class='row'>
@@ -56,14 +56,14 @@
                         </div>
                     </div>
                     <div class='row mt-3'>
-                        <div>{{ badge_upload_form.limited_edition.label(class="form-control-label pb-2 text-danger") }} &nbsp; {{ badge_upload_form.limited_edition(class="form-check-input") }}</div>
+                        <div>{{ badge_upload_form.limited_edition.label(class="form-control-label pb-2 text-primary") }} &nbsp; {{ badge_upload_form.limited_edition(class="form-check-input") }}</div>
                     </div>
                 
-                    <div class='col mt-4'>{{ badge_upload_form.upload_badge(class="btn btn-lg btn-danger w-25") }}</div>
+                    <div class='col mt-4'>{{ badge_upload_form.upload_badge(class="btn btn-lg btn-primary w-25") }}</div>
                 
                 </form>
                 <div class='row my-5'>
-                    <h5 class='text-danger Montserrat'>New Badge Guidelines</h5>
+                    <h5 class='text-primary Montserrat'>New Badge Guidelines</h5>
                     <p class="mb-2">In order to keep a unified style across all of the badges that get posted to the portal, you must create new ones using <a href="/static/assets/img/badges/_Badge Template.ai" download="template">this Adobe Illustrator template</a>. Save the file using <span class='fw-bold'>File > Export > Save for Web (Legacy)</span>, making sure to export it as a transparent PNG at 500x500.</p>
                     <p class='mb-5'>A <a href='https://www.youtube.com/embed/fw3BLKR8bPs'>short walkthrough video</a> is available on the SIMS YouTube channel.</p>
                 </div>

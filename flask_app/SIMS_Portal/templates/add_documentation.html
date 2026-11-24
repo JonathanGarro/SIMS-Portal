@@ -18,7 +18,7 @@
         <div class="row my-5">
             <div class="col-md-4">
                 <div class="card border-0 px-4 ">
-                    <h3 class="Montserrat text-danger mt-4 pb-3">Adding Documentation</h3>
+                    <h3 class="Montserrat text-primary mt-4 pb-3">Adding Documentation</h3>
                     <ul class="timeline" style="list-style: none; padding-left: 0">
                         <li>
                             <h5 class="text-secondary">Draft Documentation in WordPress</h5>
@@ -39,10 +39,10 @@
                 <form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light border border-3 rounded-3" novalidate>
                     {{ form.hidden_tag() }}
                     <div class="row">
-                        <h4 class="Montserrat text-danger pb-3">Product Information</h4>
+                        <h4 class="Montserrat text-primary pb-3">Product Information</h4>
                             <div class="col-md-6">
                                 <div class="pb-4">
-                                    {{ form.article_name.label(class="form-control-label pb-2 text-danger") }}
+                                    {{ form.article_name.label(class="form-control-label pb-2 text-primary") }}
                                     {% if form.article_name.errors %}
                                         {{ form.article_name(class="form-control form-control-lg is-invalid") }}
                                             <div class="invalid-feedback">
@@ -57,7 +57,7 @@
                             </div>
                         <div class="col">
                             <div class="pb-4">
-                                {{ form.category.label(class="form-control-label pb-2 text-danger") }}
+                                {{ form.category.label(class="form-control-label pb-2 text-primary") }}
                                 {% if form.category.errors %}
                                     {{ form.category(class="form-control form-control-lg is-invalid") }}
                                         <div class="invalid-feedback">
@@ -74,7 +74,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="pb-4">
-                                {{ form.author_id.label(class="form-control-label pb-2 text-danger") }}
+                                {{ form.author_id.label(class="form-control-label pb-2 text-primary") }}
                                 
                                 {% if form.author_id.errors %}
                                     {{ form.author_id(class="form-control form-control-lg is-invalid") }}
@@ -90,7 +90,7 @@
                         </div>
                         <div class="col">
                                <div class="pb-4">
-                                   {{ form.url.label(class="form-control-label pb-2 text-danger") }}
+                                   {{ form.url.label(class="form-control-label pb-2 text-primary") }}
                                    {% if form.url.errors %}
                                        {{ form.url(class="form-control form-control-lg is-invalid") }}
                                            <div class="invalid-feedback">
@@ -108,7 +108,7 @@
                         <div class="row">
         
                                 <div class="pb-4">
-                                    {{ form.summary.label(class="form-control-label pb-2 text-danger") }}
+                                    {{ form.summary.label(class="form-control-label pb-2 text-primary") }}
                                     
                                     {% if form.summary.errors %}
                                         {{ form.summary(class="form-control form-control-lg is-invalid") }}
@@ -124,11 +124,11 @@
         
                                 <div class="pb-4">
                                     {{ form.featured(class="form-check-input") }}
-                                    {{ form.featured.label(class="form-check-label text-danger") }}
+                                    {{ form.featured.label(class="form-check-label text-primary") }}
                                 </div>
 
                             </div>
-                    {{ form.submit(class="btn btn-outline-danger") }}
+                    {{ form.submit(class="btn btn-outline-primary") }}
                 </form>
             </div>
         </div>

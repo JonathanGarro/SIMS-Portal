@@ -55,7 +55,7 @@
 							<div class="card bg-dark h-100 border-0 shadow-sm px-sm-3 px-lg-3">
 								<div class="card-body bg-dark d-flex flex-column align-items-center justify-content-center">
 									<h1 class="Montserrat text-white">{{ count_active_emergencies }}</h1>
-									<h6 class="text-danger Montserrat">Active Response{% if count_active_emergencies != 1 %}s{% endif %}</h6>
+									<h6 class="text-primary Montserrat">Active Response{% if count_active_emergencies != 1 %}s{% endif %}</h6>
 								</div>
 							</div>
 						</div>
@@ -63,7 +63,7 @@
 							<div class="card bg-dark h-100 border-0 shadow-sm px-sm-3 px-lg-3">
 								<div class="card-body bg-dark d-flex flex-column align-items-center justify-content-center">
 									<h1 class="Montserrat text-white">{{ count_active_remote_supporters }}</h1>
-									<h6 class="text-danger Montserrat">Active Supporter{% if count_active_remote_supporters != 1 %}s{% endif %}</h6>
+									<h6 class="text-primary Montserrat">Active Supporter{% if count_active_remote_supporters != 1 %}s{% endif %}</h6>
 								</div>
 							</div>
 						</div>
@@ -71,7 +71,7 @@
 							<div class="card bg-dark h-100 border-0 shadow-sm px-sm-3 px-lg-3">
 								<div class="card-body bg-dark d-flex flex-column align-items-center justify-content-center">
 									<h1 class="Montserrat text-white">{{ count_open_IM_alerts }}</h1>
-									<h6 class="text-danger Montserrat">Open IM Alert{% if count_open_IM_alerts != 1 %}s{% endif %}</h6>
+									<h6 class="text-primary Montserrat">Open IM Alert{% if count_open_IM_alerts != 1 %}s{% endif %}</h6>
 								</div>
 							</div>
 						</div>
@@ -143,7 +143,7 @@
 						{% if count_active_emergencies == 0 %}
 						<h3 class="mt-5 Montserrat text-secondary">No SIMS Activations</h3>
 						{% else %}
-						<h3 class="mt-5 Montserrat">Active SIMS Responses: <span class='text-danger'>{{count_active_emergencies}}</span></h3>
+						<h3 class="mt-5 Montserrat">Active SIMS Responses: <span class='text-primary'>{{count_active_emergencies}}</span></h3>
 						<table class='table table-striped table-hover' id='datatable-active-emergencies'>
 							<thead>
 								<tr>
@@ -156,7 +156,7 @@
 							<tbody>
 								{% for emergency in active_emergencies %}
 								<tr>
-									<td class="h5 Montserrat align-middle py-3"><a href="/emergency/{{emergency.Emergency.id}}" class='link-danger'>{{emergency.Emergency.emergency_name}}</a></td>
+									<td class="h5 Montserrat align-middle py-3"><a href="/emergency/{{emergency.Emergency.id}}" class='link-primary'>{{emergency.Emergency.emergency_name}}</a></td>
 									<td class="align-middle">{{emergency.EmergencyType.emergency_type_name}}</td>
 									<td class="align-middle">{{emergency.NationalSociety.country_name}}</td>
 									<td class="align-middle"><a href="https://go.ifrc.org/emergencies/{{emergency.Emergency.emergency_go_id}}">View</a></td>
@@ -167,7 +167,7 @@
 						{% endif %}
 					</div>
 					
-					<div class="border-top border-4 border-danger mt-5"></div>
+					<div class="border-top border-4 border-primary mt-5"></div>
 
 					
 					<div class="row mt-3">
@@ -176,7 +176,7 @@
 					
 
 						{% else %}
-						<h3 class="mt-5 Montserrat">Active Deployments: <span class='text-danger'>{{count_active_assignments}}</span></h3>
+						<h3 class="mt-5 Montserrat">Active Deployments: <span class='text-primary'>{{count_active_assignments}}</span></h3>
 						<table class='table table-striped table-hover' id='datatable-active-assignments'>
 							<thead>
 								<tr>
@@ -190,9 +190,9 @@
 							<tbody>
 								{% for assignment in active_assignments %}
 								<tr>
-									<td class="h5 Montserrat align-middle py-3"><a href="/profile/view/{{assignment.Assignment.user_id}}" class='link-danger'>{{assignment.User.firstname}} {{assignment.User.lastname}}</a></td>
+									<td class="h5 Montserrat align-middle py-3"><a href="/profile/view/{{assignment.Assignment.user_id}}" class='link-primary'>{{assignment.User.firstname}} {{assignment.User.lastname}}</a></td>
 									<td class="align-middle">{{assignment.NationalSociety.ns_name}}</td>
-									<td class="align-middle"><a href="/emergency/{{assignment.Assignment.emergency_id}}" class='link-danger'>{{assignment.Emergency.emergency_name}}</a></td>
+									<td class="align-middle"><a href="/emergency/{{assignment.Assignment.emergency_id}}" class='link-primary'>{{assignment.Emergency.emergency_name}}</a></td>
 									<td class="align-middle"><a href='/assignment/{{assignment.Assignment.id}}'>{{assignment.Assignment.role}}</a></td>
 									<td class="align-middle" data-order="{{assignment.Assignment.end_date.strftime('%Y%m%d')}}">{{assignment.Assignment.end_date.strftime('%B %d, %Y')}}</td>
 								</tr>
@@ -202,7 +202,7 @@
 						{% endif %}
 					</div>
 					
-					<div class="border-top border-4 border-danger mt-5"></div>
+					<div class="border-top border-4 border-primary mt-5"></div>
 
 					<h3 class="mt-5 Montserrat">Regional IM Focal Points</h3>
 					<div class="row row-cols-xxl-5 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 my-4">
@@ -269,7 +269,7 @@
 						<tbody>
 							{% for alert in open_alerts %}
 							<tr data-im="{{ 1 if alert.im_filter else 0 }}">
-								<td class="fw-bold text-danger align-middle">{{ alert.role_profile or 'Role not specified' }}{% if alert.im_filter %} <span class="badge bg-danger ms-1" title="Information Management">IM</span>{% endif %}</td>
+								<td class="fw-bold text-primary align-middle">{{ alert.role_profile or 'Role not specified' }}{% if alert.im_filter %} <span class="badge bg-primary ms-1" title="Information Management">IM</span>{% endif %}</td>
 								<td class="align-middle fw-bold">{% if alert.event %}<a href='https://go.ifrc.org/emergencies/{{alert.disaster_go_id}}'>{{alert.event}}</a>{% endif %}</td>
 								<td class="align-middle">{{ alert.country_name or '' }}</td>
 								<td class="align-middle">{{ alert.ifrc_severity_level_display or '' }}</td>

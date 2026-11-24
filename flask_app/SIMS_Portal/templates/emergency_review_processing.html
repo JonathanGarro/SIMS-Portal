@@ -18,7 +18,7 @@
 			<div class="card border border-3 p-4 bg-light">
 				<div class="row">
 					<h5 class="text-secondary portfolio-title mb-1">Operation Review Record For</h5>
-					<h3 class="text-danger Montserrat mb-5"><a href='/emergency/{{emergency_info.Emergency.id}}'>{{emergency_info.Emergency.emergency_name}}</a></h3>
+					<h3 class="text-primary Montserrat mb-5"><a href='/emergency/{{emergency_info.Emergency.id}}'>{{emergency_info.Emergency.emergency_name}}</a></h3>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary portfolio-title mb-1">Type</h5>
@@ -38,7 +38,7 @@
 			<div class='mb-5'>
 				<div class="row mt-4">
 
-					<h4 class="text-danger Montserrat mb-5">{{record.title}}</h4>
+					<h4 class="text-primary Montserrat mb-5">{{record.title}}</h4>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary portfolio-title mb-1">Description</h5>
@@ -68,7 +68,7 @@
 						{% endif %}
 					</div>
 				</div>
-					{{ form.submit(class="btn btn-danger") }}
+					{{ form.submit(class="btn btn-primary") }}
 					</form>
 					{{ post_button('/operation_review/drop/' ~ record.id, 'Reject', 'btn btn-outline-secondary mx-2') }}
 				

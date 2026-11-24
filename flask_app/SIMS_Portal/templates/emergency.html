@@ -86,7 +86,7 @@
 						{% if (pending_products|length > 0 and user_is_sims_co) or (pending_products|length > 0 and current_user.is_admin == 1) %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/portfolio/review/{{emergency_info.Emergency.id}}" class="text-secondary">Review Products</a>
-							<span class="badge bg-danger rounded-pill"><a href="#" class='text-light'>{{pending_products|length}}</a></span>
+							<span class="badge bg-primary rounded-pill"><a href="#" class='text-light'>{{pending_products|length}}</a></span>
 						</li>
 						{% endif %}
 						{% if user_is_sims_co %}
@@ -151,7 +151,7 @@
 								</div>
 								<div class="modal-footer">
 									<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-									{{ post_button('/emergency/closeout/' ~ emergency_info.Emergency.id, 'Closeout', 'btn btn-danger') }}
+									{{ post_button('/emergency/closeout/' ~ emergency_info.Emergency.id, 'Closeout', 'btn btn-primary') }}
 								</div>
 							</div>
 						</div>
@@ -215,7 +215,7 @@
 				</div>
 				<div class='row mt-5'>
 					<div class='col'>
-						<div class='text-danger'>■ Tool linked</div>
+						<div class='text-primary'>■ Tool linked</div>
 					</div>
 					<div class='col'>
 						<div class='text-secondary'>■ Tool not linked</div>
@@ -228,7 +228,7 @@
 				<div class="d-flex justify-content-between align-items-center">
 					<h5 class="text-secondary py-2 Montserrat mb-0">Checklist</h5>
 					<div class="progress rounded-pill" style="width: 80px; height: 24px;">
-						<div class="progress-bar bg-danger" id="checklist-progress" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+						<div class="progress-bar bg-primary" id="checklist-progress" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
 							<span class="progress-text" style="font-size: 0.875rem; font-weight: 600;">0%</span>
 						</div>
 					</div>
@@ -271,7 +271,7 @@
                   <input type="checkbox" class="form-check-input subtask-checkbox me-2"
                          name="task_completed" value="1"
                          id="subtask-{{ subtask.id }}" {% if subtask.task_completed %}checked disabled{% endif %}>
-				<label for="subtask-{{ subtask.id }}" class="mb-0 text-danger">
+				<label for="subtask-{{ subtask.id }}" class="mb-0 text-primary">
 					<small>
 						{{ subtask.name }}
 						{% if subtask.task_completed and subtask.task_completed_date %}
@@ -445,7 +445,7 @@
 			{% if (pending_products|length > 0 and user_is_sims_co) or (pending_products|length > 0 and current_user.is_admin == 1) %}
 			<div class="alert alert-warning alert-dismissible fade show mb-5" role="alert">
 				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-				There are {{pending_products|length}} products pending approval. <a href="/portfolio/review/{{emergency_info.Emergency.id}}" class="text-danger fw-bold">Review the products here</a>.
+				There are {{pending_products|length}} products pending approval. <a href="/portfolio/review/{{emergency_info.Emergency.id}}" class="text-primary fw-bold">Review the products here</a>.
 			</div>
 			{% endif %}
 			<ul class="nav nav-pills mb-5" id="emergencyNav" role="tablist">
@@ -476,9 +476,9 @@
 					<div class='mb-5'>
 						<h3 class="mb-3 text-dark emergency-title">Operational Support</h3>
 						<div class="d-flex justify-content-between">
-							<h5 class="mb-3 text-danger emergency-title">Remote Coordinators</h5>
+							<h5 class="mb-3 text-primary emergency-title">Remote Coordinators</h5>
 							<div class="d-flex justify-content-end align-items-center">
-								<a href='/emergency/gantt/{{emergency_info.Emergency.id}}' class="me-1"><button class='btn btn-sm btn-outline-danger'>SIMS Co Gantt</button></a>
+								<a href='/emergency/gantt/{{emergency_info.Emergency.id}}' class="me-1"><button class='btn btn-sm btn-outline-primary'>SIMS Co Gantt</button></a>
 								<button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#deployedMembers" aria-expanded="false" aria-controls="deployedMembers" id="deployedMemberListToggle">Field Deployments</button>
 							</div>
 						</div>
@@ -493,7 +493,7 @@
 							<tbody>
 								{% for sims_co in sims_cos %}
 								<tr>
-									<td class="fw-bold"><a href="/assignment/{{sims_co.Assignment.id}}" class="link-danger">{{sims_co.User.firstname}} {{sims_co.User.lastname}}</a></td>
+									<td class="fw-bold"><a href="/assignment/{{sims_co.Assignment.id}}" class="link-primary">{{sims_co.User.firstname}} {{sims_co.User.lastname}}</a></td>
 									<td>{{sims_co.NationalSociety.ns_name}}</td>
 									<td data-order="{{sims_co.Assignment.start_date.strftime('%Y%m%d')}}">{{sims_co.Assignment.start_date.strftime('%B %d, %Y')}}</td>
 								</tr>
@@ -502,7 +502,7 @@
 						</table>
 					</div>
 					<div class="collapse mb-5" id="deployedMembers">
-						<h5 class="mb-3 text-danger emergency-title">Field Deployments</h5>
+						<h5 class="mb-3 text-primary emergency-title">Field Deployments</h5>
 						<table class="table" id="datatable-deployed-im">
 							<thead class="">
 								<tr>
@@ -515,7 +515,7 @@
 							<tbody>
 								{% for deployment in deployed_im %}
 								<tr>
-									<td class="fw-bold"><a href="/assignment/{{deployment.Assignment.id}}" class="link-danger">{{deployment.User.firstname}} {{deployment.User.lastname}}</a></td>
+									<td class="fw-bold"><a href="/assignment/{{deployment.Assignment.id}}" class="link-primary">{{deployment.User.firstname}} {{deployment.User.lastname}}</a></td>
 									<td>{{deployment.NationalSociety.ns_name}}</td>
 									<td>{{deployment.Assignment.role}}</td>
 									<td data-order="{{deployment.Assignment.start_date.strftime('%Y%m%d')}}">{{deployment.Assignment.start_date.strftime('%B %d, %Y')}}</td>
@@ -526,9 +526,9 @@
 					</div>
 					<div class='mb-5'>
 						{% if deployment_history_count == 0 %}
-						<h5 class="mb-3 text-danger emergency-title">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
+						<h5 class="mb-3 text-primary emergency-title">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
 						{% else %}
-						<h5 class="text-danger emergency-title mb-3">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
+						<h5 class="text-primary emergency-title mb-3">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
 						<table class="table" id="datatable-active-assignments">
 							<thead class="">
 								<tr>
@@ -540,7 +540,7 @@
 							<tbody>
 								{% for deployment in deployments %}
 								<tr>
-									<td class="fw-bold"><a href="/assignment/{{deployment.Assignment.id}}" class="link-danger">{{deployment.User.firstname}} {{deployment.User.lastname}}</a></td>
+									<td class="fw-bold"><a href="/assignment/{{deployment.Assignment.id}}" class="link-primary">{{deployment.User.firstname}} {{deployment.User.lastname}}</a></td>
 									<td>{{deployment.NationalSociety.ns_name}}</td>
 									<td data-order="{{ deployment.Assignment.start_date.strftime('%Y%m%d') }}">{{ deployment.Assignment.start_date.strftime('%B %d, %Y') }}</td>
 								</tr>
@@ -549,7 +549,7 @@
 						</table>
 						{% endif %}
 					</div>
-					<h3 class="mb-1 text-dark mb-4 emergency-title">Response Products: <span class='text-danger'>{{ emergency_portfolio_size }}</span></h3>
+					<h3 class="mb-1 text-dark mb-4 emergency-title">Response Products: <span class='text-primary'>{{ emergency_portfolio_size }}</span></h3>
 					<div class="row row-cols-3 row-cols-md-3 g-4 mb-4">
 						{% for product in emergency_portfolio %}
 						<div class="col d-flex align-items-stretch">
@@ -562,7 +562,7 @@
 									{% endif %}
 									<div class="card-body d-flex flex-column">
 										<div class='pb-4'><button type="button" class="btn btn-secondary btn-sm">{{product.Portfolio.type}}</button></div>
-										<h5 class="card-title mt-auto text-danger">{{product.Portfolio.title}}</h5>
+										<h5 class="card-title mt-auto text-primary">{{product.Portfolio.title}}</h5>
 							</a>
 						</div>
 					</div>
@@ -644,7 +644,7 @@
 						</td>
 						<td>
 							<a href='https://slack.com/app_redirect?team=T038EDXPB&channel={{ member.User.slack_id }}'>
-								<button type="button" class="btn btn-danger">
+								<button type="button" class="btn btn-primary">
 								<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-slack" viewBox="0 0 16 16">
 								<path d="M3.362 10.11c0 .926-.756 1.681-1.681 1.681S0 11.036 0 10.111C0 9.186.756 8.43 1.68 8.43h1.682v1.68zm.846 0c0-.924.756-1.68 1.681-1.68s1.681.756 1.681 1.68v4.21c0 .924-.756 1.68-1.68 1.68a1.685 1.685 0 0 1-1.682-1.68v-4.21zM5.89 3.362c-.926 0-1.682-.756-1.682-1.681S4.964 0 5.89 0s1.68.756 1.68 1.68v1.682H5.89zm0 .846c.924 0 1.68.756 1.68 1.681S6.814 7.57 5.89 7.57H1.68C.757 7.57 0 6.814 0 5.89c0-.926.756-1.682 1.68-1.682h4.21zm6.749 1.682c0-.926.755-1.682 1.68-1.682.925 0 1.681.756 1.681 1.681s-.756 1.681-1.68 1.681h-1.681V5.89zm-.848 0c0 .924-.755 1.68-1.68 1.68A1.685 1.685 0 0 1 8.43 5.89V1.68C8.43.757 9.186 0 10.11 0c.926 0 1.681.756 1.681 1.68v4.21zm-1.681 6.748c.926 0 1.682.756 1.682 1.681S11.036 16 10.11 16s-1.681-.756-1.681-1.68v-1.682h1.68zm0-.847c-.924 0-1.68-.755-1.68-1.68 0-.925.756-1.681 1.68-1.681h4.21c.924 0 1.68.756 1.68 1.68 0 .926-.756 1.681-1.68 1.681h-4.21z"></path>
 								</svg>
@@ -704,7 +704,7 @@
 			</div>
 			<div>
 				{% if user_info.is_admin == True or user_is_sims_co %}
-				{{ post_button('/emergency/refresh_github/' ~ emergency_info.Emergency.id, 'Refresh', 'btn btn-danger') }}
+				{{ post_button('/emergency/refresh_github/' ~ emergency_info.Emergency.id, 'Refresh', 'btn btn-primary') }}
 				{% endif %}
 			</div>
 		</div>

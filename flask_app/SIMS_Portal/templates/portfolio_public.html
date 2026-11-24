@@ -6,7 +6,7 @@
 	<div class="col mt-3">
 		{% for type in type_list %}
 		{% if type == type_search %}
-		<a href='/portfolio/filter/{{type}}'><button class='btn btn-danger btn-sm m-1'>{{type}}</button></a>
+		<a href='/portfolio/filter/{{type}}'><button class='btn btn-primary btn-sm m-1'>{{type}}</button></a>
 		{% else %}
 		<a href='/portfolio/filter/{{type}}'><button class='btn btn-secondary btn-sm m-1'>{{type}}</button></a>
 		{% endif %}
@@ -20,7 +20,7 @@
 				<div class="row row-cols-xxl-6 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 mt-4">
 					{% for product in public_portfolio.items %}
 					<div class="col d-flex align-items-stretch">
-						<a href='/portfolio/view/{{product.id}}' class='text-danger'>
+						<a href='/portfolio/view/{{product.id}}' class='text-primary'>
 							<div class="card portfolio-card">
 								{% if 'user' in product.image_file %}
 								<img src="/uploads/{{product.image_file}}" class="card-img-top" alt="Product Image">
@@ -40,10 +40,10 @@
 		<div class="row mt-4">
 			<div class="d-flex justify-content-end">
 				{% if public_portfolio.has_prev %}
-				<a href="{{ url_for('portfolios.portfolio', page=public_portfolio.prev_num) }}"><button type="button" class="btn btn-danger me-1">Previous</button></a>
+				<a href="{{ url_for('portfolios.portfolio', page=public_portfolio.prev_num) }}"><button type="button" class="btn btn-primary me-1">Previous</button></a>
 				{% endif %}
 				{% if public_portfolio.has_next %}
-				<a href="{{ url_for('portfolios.portfolio', page=public_portfolio.next_num) }}"><button type="button" class="btn btn-danger me-1">Next</button></a>
+				<a href="{{ url_for('portfolios.portfolio', page=public_portfolio.next_num) }}"><button type="button" class="btn btn-primary me-1">Next</button></a>
 				{% endif %}
 			</div>
 		</div>
