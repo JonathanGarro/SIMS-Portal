@@ -1,0 +1,85 @@
+/*
+ * Typography: Montserrat for headings and labels (as before, now with every weight
+ * available instead of bold only), Inter for body text (was the system font), and
+ * one type scale. Loaded after main.css.
+ */
+
+:root {
+	--sims-font-heading: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--sims-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--bs-body-font-family: var(--sims-font-body);
+	--bs-body-line-height: 1.6;
+	--bs-heading-color: inherit;
+}
+
+body {
+	font-family: var(--sims-font-body);
+	font-feature-settings: 'cv11', 'ss01';  /* Inter: single-storey a, open digits */
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+/* every heading uses the heading face (before, only those with a .Montserrat class did) */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.Montserrat,
+.navbar-brand, .portal-brand, .dropdown-toggle, .nav-link {
+	font-family: var(--sims-font-heading);
+}
+
+/* Only Montserrat Bold used to be loaded, so everything in it rendered bold. Keep that
+   look as the default; fw-* utilities can now actually lighten it. */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.Montserrat {
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	line-height: 1.25;
+}
+
+/* type scale (fluid between phone and desktop) */
+h1, .h1 { font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem); }
+h2, .h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2.15rem); }
+h3, .h3 { font-size: clamp(1.35rem, 1.2rem + 0.6vw, 1.7rem); }
+h4, .h4 { font-size: 1.35rem; }
+h5, .h5 { font-size: 1.15rem; }
+h6, .h6 { font-size: 1rem; }
+
+/* main.css sets 18px paragraphs and list items; keep the size, drop its invalid
+   `font: Verdana`, and give long text a comfortable line length */
+p, li {
+	line-height: 1.65;
+}
+.lead {
+	font-weight: 400;
+}
+
+small, .small, .form-text {
+	font-size: 0.875rem;
+}
+
+/* table headers and labels read better a little smaller and tracked out */
+.table thead th,
+label.form-label,
+.form-control-label {
+	letter-spacing: 0.01em;
+}
+
+/* tabular numbers line up in tables and counters */
+.table, .counter, .display-1, .display-2, .display-3, .display-4 {
+	font-variant-numeric: tabular-nums;
+}
+
+/* navigation kept its bold look only because Montserrat Bold was the only weight
+   loaded; make that explicit now that lighter weights exist */
+.portal-brand, .navbar-brand, .nav-link, .dropdown-toggle,
+.emergency-status-label, .portfolio-title, .profile-section-header {
+	font-weight: 700;
+}
+.btn {
+	font-weight: 600;
+}
+.dropdown-item {
+	font-family: var(--sims-font-body);
+}
