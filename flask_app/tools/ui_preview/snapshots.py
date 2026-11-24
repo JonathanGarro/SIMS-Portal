@@ -32,6 +32,7 @@ PAGES = [
 	('emergencies', '/emergencies/all', 'member'),
 	('emergency', '/emergency/100', 'member'),
 	('members', '/members', 'member'),
+	('members-table', '/members/all', 'member'),
 	('profile', '/profile', 'member'),
 	('profile-edit', '/profile_edit', 'member'),
 	('member-view', '/profile/view/100', 'member'),

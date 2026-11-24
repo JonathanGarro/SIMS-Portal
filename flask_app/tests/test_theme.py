@@ -40,3 +40,8 @@ def test_templates_use_theme_aware_background_and_text_classes():
 			if {'bg-light', 'bg-white', 'text-dark'} & set(names):
 				offenders.append(f'{path.relative_to(TEMPLATES)}: {classes}')
 	assert offenders == [], 'use bg-body-tertiary / bg-body / text-body-emphasis instead:\n' + '\n'.join(offenders)
+
+
+def test_list_tables_stack_on_phones(member_client):
+	html = member_client.get('/emergencies/all').get_data(as_text=True)
+	assert 'table-stack' in html and 'js/stack-tables.js' in html

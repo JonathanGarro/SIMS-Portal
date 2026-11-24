@@ -184,3 +184,81 @@ table.dataTable td.dt-empty {
 	padding: 1.5rem 0.5rem;
 	font-style: italic;
 }
+
+/* --- phone-friendly tables (static/js/stack-tables.js) ---
+   Below 768px each row of a .table-stack becomes a card and each cell shows its
+   column name. Wider screens are unchanged. */
+@media (max-width: 767.98px) {
+	table.table-stack,
+	table.table-stack tbody {
+		display: block;
+		width: 100% !important;
+		border: 0;
+	}
+	table.table-stack thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+	table.table-stack tbody tr {
+		display: block;
+		margin-bottom: 0.75rem;
+		border: 1px solid var(--bs-border-color);
+		border-radius: 0.75rem;
+		background: var(--bs-body-bg);
+		overflow: hidden;
+	}
+	table.table-stack tbody tr > * {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
+		width: 100% !important;
+		border: 0;
+		border-bottom: 1px solid var(--bs-border-color-translucent);
+		padding: 0.55rem 0.9rem !important;
+		text-align: right !important;
+		background: transparent !important;
+		box-shadow: none !important;
+	}
+	table.table-stack tbody tr > *:last-child {
+		border-bottom: 0;
+	}
+	table.table-stack tbody tr > *[data-label]::before {
+		content: attr(data-label);
+		flex: 0 0 auto;
+		max-width: 45%;
+		text-align: left;
+		font-family: var(--sims-font-heading);
+		font-weight: 700;
+		font-size: 0.85rem;
+		color: var(--bs-secondary-color);
+	}
+	/* the first cell is the row's title: full width, no label */
+	table.table-stack tbody tr > *:first-child {
+		justify-content: flex-start;
+		text-align: left !important;
+		font-weight: 700;
+		background: var(--bs-tertiary-bg) !important;
+	}
+	table.table-stack tbody tr > *:first-child::before {
+		content: none;
+	}
+	table.table-stack tbody td.dt-empty {
+		justify-content: center;
+		text-align: center !important;
+	}
+	table.table-stack tbody td.dt-empty::before {
+		content: none;
+	}
+	/* DataTables' horizontal-scroll box isn't needed once rows stack */
+	div.dt-container .dt-layout-table > div:has(> table.table-stack) {
+		overflow-x: visible;
+	}
+	table.table-stack h5 {
+		font-size: 1rem;
+		margin: 0;
+	}
+}
