@@ -97,7 +97,7 @@ def seed_demo_data():
 		db.session.add(Portfolio(
 			id=n, title=f'{emergencies[n % 4].emergency_name} {["Situation Map", "Dashboard", "Infographic"][n % 3]}',
 			type=['Map', 'Dashboard', 'Infographic'][n % 3], format='PDF', description='A demo product for the UI preview.',
-			product_status='Approved', external=True, local_file='test.pdf', image_file='test.png',
+			product_status='Approved', external=True, local_file='test.pdf', image_file='PDF.png',
 			creator_id=member.id, assignment_id=100 + (n - 100), emergency_id=emergencies[n % 4].id,
 		))
 

@@ -37,7 +37,9 @@ def _local_only(self, address):
 
 socket.socket.connect = _local_only
 
-from flask import redirect, render_template_string, url_for  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from flask import Response, redirect, render_template_string, send_from_directory, url_for  # noqa: E402
 from flask_login import login_user  # noqa: E402
 
 from SIMS_Portal import create_app, db  # noqa: E402
@@ -75,6 +77,23 @@ def build_app():
 	@app.route('/__preview')
 	def preview_picker():
 		return render_template_string(PICKER, admin=ADMIN_ID, member=MEMBER_ID)
+
+	# production serves /uploads from S3; here, answer with local placeholder images
+	assets = Path(app.root_path).parent / 'assets' / 'img'
+
+	def preview_uploads(name):
+		if name.startswith('flags/'):
+			code = Path(name).stem[:3].upper()
+			svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><rect width="60" height="40" fill="#ced4da"/>'
+			       f'<text x="30" y="26" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#495057">{code}</text></svg>')
+			return Response(svg, mimetype='image/svg+xml')
+		if 'banner' in name:
+			return send_from_directory(assets, 'helicoptor-survey.jpg')
+		if name.lower().endswith(('.png', '.jpg', '.jpeg')) and not name.startswith('default'):
+			return send_from_directory(assets / 'portfolio_placeholders', 'PDF.png')
+		return send_from_directory(assets / 'avatars', 'default.png')
+
+	app.view_functions['main.download_file'] = preview_uploads
 
 	@app.route('/__preview/login/<int:user_id>')
 	def preview_login(user_id):
