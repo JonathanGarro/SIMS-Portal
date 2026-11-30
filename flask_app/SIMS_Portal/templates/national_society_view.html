@@ -22,7 +22,13 @@
       </div>
   </div>
 <div class="container">
-  <div class="row my-5"> 
+  <div class="row my-5">
+        <div class="d-flex justify-content-end mb-3">
+            <div class="btn-group" role="group" aria-label="Filter members by status">
+                <a href="{{ url_for('main.view_national_society', ns_id=ns_info.ns_go_id) }}" class="btn btn-sm {{ 'btn-outline-danger' if show_all else 'btn-danger' }}"{% if not show_all %} aria-current="page"{% endif %}>Active members</a>
+                <a href="{{ url_for('main.view_national_society', ns_id=ns_info.ns_go_id, show='all') }}" class="btn btn-sm {{ 'btn-danger' if show_all else 'btn-outline-danger' }}"{% if show_all %} aria-current="page"{% endif %}>All members</a>
+            </div>
+        </div>
         <table class='table grouped-table-rows table-vert-align' id='ns_view_members' width="100%">
         <thead>
             <tr>
@@ -87,6 +93,10 @@
                     <span class="star">⚊</span>
                 {% endif %}
             </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7" class="text-center text-muted py-4">{% if show_all %}No members are linked to this National Society yet.{% else %}No active members right now. <a href="{{ url_for('main.view_national_society', ns_id=ns_info.ns_go_id, show='all') }}">Show all members</a>{% endif %}</td>
         </tr>
         {% endfor %}
         </tbody>

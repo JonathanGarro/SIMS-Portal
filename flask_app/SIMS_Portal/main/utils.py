@@ -39,7 +39,7 @@ def send_error_message(message):
 	except Exception as e:
 		current_app.logger.error('new_acronym_alert Slack message failed: {}'.format(e))
 
-def user_info_by_ns(ns_id):
+def user_info_by_ns(ns_id, active_only=False):
 	"""
 	Retrieve user information for a specific National Society.
 	
@@ -48,6 +48,7 @@ def user_info_by_ns(ns_id):
 	
 	Parameters:
 	ns_id (int): The ID of the National Society for which to retrieve user information.
+	active_only (bool): If True, only return members whose status is 'Active'.
 	
 	Returns:
 	list: A list of dictionaries, each containing the following keys:
@@ -82,12 +83,13 @@ def user_info_by_ns(ns_id):
 		JOIN public.user u ON u.ns_id = ns.ns_go_id
 		LEFT JOIN public.user_profile up ON up.user_id = u.id
 		WHERE ns.ns_go_id = :ns_id AND u.status != 'Other'
+			AND (:active_only = false OR u.status = 'Active')
 		GROUP BY u.id, u.firstname, u.lastname
 		ORDER BY u.firstname
 		"""
 	)
 	
-	results = db.session.execute(query_text, {'ns_id': ns_id})
+	results = db.session.execute(query_text, {'ns_id': ns_id, 'active_only': active_only})
 	processed_results = [dict(row) for row in results.mappings()]
 	
 	return processed_results
