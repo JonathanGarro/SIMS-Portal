@@ -2,7 +2,7 @@ import io
 from datetime import datetime, timedelta
 
 from flask import (
-	abort, render_template, jsonify, Blueprint, current_app, send_file
+	abort, render_template, jsonify, Blueprint, current_app, send_file, request
 )
 from flask_login import (
 	login_required
@@ -180,7 +180,9 @@ def get_ns_member_location_data():
 def view_national_society(ns_id):
 	ns_info = db.session.query(NationalSociety).filter(NationalSociety.ns_go_id == ns_id).first()
 
-	ns_members = user_info_by_ns(ns_id)
+	# Default to active members only; ?show=all includes inactive members too.
+	show_all = request.args.get('show') == 'all'
+	ns_members = user_info_by_ns(ns_id, active_only=not show_all)
 
 	active_ns_member_count = db.session.query(NationalSociety, User) \
 	.join(User, User.ns_id == NationalSociety.ns_go_id) \
@@ -188,7 +190,7 @@ def view_national_society(ns_id):
 	.filter(User.status == 'Active') \
 	.count()
 
-	return render_template('national_society_view.html', ns_members=ns_members, ns_info=ns_info, active_ns_member_count=active_ns_member_count)
+	return render_template('national_society_view.html', ns_members=ns_members, ns_info=ns_info, active_ns_member_count=active_ns_member_count, show_all=show_all)
 
 @main.route('/data/response_history.json')
 @cache.cached(timeout=map_data.CACHE_SECONDS, key_prefix=map_data.RESPONSE_HISTORY_CACHE_KEY)
