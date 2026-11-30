@@ -5,6 +5,12 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.13.3 (Farragut North) - 2026-11-30
+
+## Changes
+
+- **National Society Pages Show Active Members First**: A National Society's page used to list every member who had ever been linked to it, which made it look like more people were engaged than really are. The member table now shows only active members by default. A new **All members** button above the table brings inactive members back into the list, still marked with the grey ✗. A National Society with no active members shows a short message and a link to the full list instead of an empty table ([208](https://github.com/JonathanGarro/SIMS-Portal/issues/208)).
+
 # 1.13.2 (Farragut North) - 2026-11-24
 
 ## Fixes
