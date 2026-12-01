@@ -5,6 +5,13 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.13.4 (Farragut North) - 2026-12-01
+
+## Changes
+
+- **Members Page Shows Active Members First**: The Members page now lists only active members by default, so searching for a skill, language or profile type finds people who are available today. An **All members** button above the search box brings inactive members back into the list, each marked with a grey **Inactive** label.
+- **Tidier National Society Pages**: The Active/All members toggle on National Society pages now sits in the top of the Member column header, so it no longer pushes the table down. Pages with no active members, like the Red Cross Society of China, also no longer show oversized role profile icons.
+
 # 1.13.3 (Farragut North) - 2026-11-30
 
 ## Changes
