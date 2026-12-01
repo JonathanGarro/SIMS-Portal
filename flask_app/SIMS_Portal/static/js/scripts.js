@@ -120,7 +120,8 @@ $(document).ready(function () {
 		order: [[1, 'asc']],
 		// DataTables 2 equivalent of the legacy dom: 'frtipB' (search, table, info,
 		// paging, then the export buttons below; no page-length menu)
-		layout: { topStart: null, topEnd: 'search', bottomStart: 'info', bottomEnd: 'paging', bottom2Start: 'buttons' },
+		// top2End puts the template's Active/All members toggle on its own row above the search box
+		layout: { top2End: () => document.getElementById('members-status-toggle'), topStart: null, topEnd: 'search', bottomStart: 'info', bottomEnd: 'paging', bottom2Start: 'buttons' },
 		buttons: [
 			'copy', 'csv'
 		],
