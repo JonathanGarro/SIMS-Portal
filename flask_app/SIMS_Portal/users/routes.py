@@ -83,8 +83,11 @@ def inactive_members():
 
 @users.route('/members/all') 
 @login_required
-def members_all(): 
-	
+def members_all():
+	# Default to active members only; ?show=all includes inactive members too.
+	show_all = request.args.get('show') == 'all'
+	statuses = ['Active', 'Inactive'] if show_all else ['Active']
+
 	members = db.session.query(
 		User.id,
 		User.firstname,
@@ -106,12 +109,12 @@ def members_all():
 	).outerjoin(Profile, Profile.id == user_profile.c.profile_id
 	).outerjoin(user_skill, user_skill.c.user_id == User.id
 	).outerjoin(Skill, Skill.id == user_skill.c.skill_id
-	).filter(User.status.in_(['Active', 'Inactive'])
+	).filter(User.status.in_(statuses)
 	).group_by(User.id, NationalSociety.ns_name
 	).order_by(User.firstname
 	).all()
 	
-	return render_template('members_all.html', members=members)
+	return render_template('members_all.html', members=members, show_all=show_all)
 
 @users.route('/register', methods=['GET', 'POST'])
 @limiter.limit('10 per hour', methods=['POST'])
