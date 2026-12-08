@@ -5,6 +5,12 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.13.5 (Farragut North) - 2026-12-08
+
+## Fixes
+
+- **IM Surge Alerts Show the Right Role**: Some GO surge alerts are tagged with both a role and the Rapid Response for Readiness programme. The portal sometimes picked the programme tag instead of the role. That meant the December 4 Regional IM Coordinator alert for Kenya was announced in #availability as a "Rapid Response for Readiness" position, so it didn't look like an IM alert. Alerts now show their actual role, such as Information Management Coordinator, in Slack and on the dashboard. Alerts already saved with the wrong role are corrected at the next hourly refresh ([213](https://github.com/JonathanGarro/SIMS-Portal/pull/213)).
+
 # 1.13.4 (Farragut North) - 2026-12-01
 
 ## Changes
