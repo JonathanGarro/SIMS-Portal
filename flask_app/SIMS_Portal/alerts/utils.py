@@ -111,6 +111,12 @@ def _sync_existing_alert(alert, result, notify_new_im=False):
 	return updated_ok, changes
 
 
+# ROLES tags that mark a deployment programme rather than the job itself. GO tags
+# Rapid Response for Readiness alerts with both, e.g. "Information Management
+# Coordinator" and "Rapid Response for Readiness", in no fixed order; these stay in
+# role_tags but never become the alert's role_profile while a real role is tagged.
+PROGRAMME_ROLE_TAGS = {"RDY"}
+
 # GO's region tag descriptions -> the region IDs used across the portal
 REGION_IDS = {
 	"Africa Region": 1,
@@ -137,7 +143,7 @@ def parse_go_alert(result):
 		safe_log(f"[WARNING] molnix_tags is None for molnix_id: {molnix_id}")
 
 	sectors, roles = [], []
-	region_name = role_profile = modality = scope = language_required = rotation = None
+	region_name = role_profile = programme_role = modality = scope = language_required = rotation = None
 	for tag in molnix_tags:
 		groups = tag.get("groups", None)
 		if groups is None:
@@ -148,8 +154,11 @@ def parse_go_alert(result):
 		if "SECTOR" in groups and tag.get("description"):
 			sectors.append(tag["description"])
 		if "ROLES" in groups and tag.get("description"):
-			role_profile = tag["description"]
-			roles.append(role_profile)
+			roles.append(tag["description"])
+			if tag.get("name") in PROGRAMME_ROLE_TAGS:
+				programme_role = programme_role or tag["description"]
+			else:
+				role_profile = tag["description"]
 		if "Modality" in groups:
 			modality = tag.get("name", None)
 		if "ALERT TYPE" in groups and tag.get("name"):
@@ -158,6 +167,9 @@ def parse_go_alert(result):
 			language_required = tag.get("description", None)
 		if rotation is None and "rotation" in groups:
 			rotation = tag.get("name", None)
+
+	# an alert tagged only with a programme (no specific role) still shows that
+	role_profile = role_profile or programme_role
 
 	country = result.get("country", None)
 	if country is None:
