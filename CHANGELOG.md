@@ -9,7 +9,7 @@
 
 ## New Features
 
-- **Upload Archive Products to Any Emergency**: Products could only be uploaded from an assignment, which ruled out older products whose authors aren't known. Admins now have an **Upload Archive Product** link under Coordinator Actions on every emergency page, including closed emergencies. Products uploaded this way have no assignment or author, show as **Unattributed**, and are approved right away: they appear in the emergency's portfolio for logged-in members, and on the public portfolio too if **Share Publicly** is ticked. If you recognise an unattributed product as your work, you can tag yourself as a collaborator from its page.
+- **Upload Archive Products to Any Emergency**: Products could only be uploaded from an assignment, which ruled out older products whose authors aren't known. Admins now have an **Upload Archive Product** link under Record Management on every emergency page, including closed emergencies. Products uploaded this way have no assignment or author, show as **Unattributed**, and are approved right away: they appear in the emergency's portfolio for logged-in members, and on the public portfolio too if **Share Publicly** is ticked. If you recognise an unattributed product as your work, you can tag yourself as a collaborator from its page.
 
 # 1.13.5 (Farragut North) - 2026-12-08
 

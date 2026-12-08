@@ -82,11 +82,6 @@
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/assignment/new/{{emergency_info.Emergency.id}}" class="text-secondary">Log New Assignment</a>
 						</li>
-						{% if current_user.is_admin == 1 %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/portfolio/new_for_emergency/{{emergency_info.Emergency.id}}" class="text-secondary">Upload Archive Product</a>
-						</li>
-						{% endif %}
 						{% endif %}
 						{% if (pending_products|length > 0 and user_is_sims_co) or (pending_products|length > 0 and current_user.is_admin == 1) %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
@@ -133,6 +128,12 @@
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/emergency/edit/{{emergency_info.Emergency.id}}" class="text-secondary">Edit Emergency</a>
 						</li>
+						{# shown for closed emergencies too: archive products mostly belong to past operations #}
+						{% if current_user.is_admin == 1 %}
+						<li class="list-group-item d-flex justify-content-between align-items-center">
+							<a href="/portfolio/new_for_emergency/{{emergency_info.Emergency.id}}" class="text-secondary">Upload Archive Product</a>
+						</li>
+						{% endif %}
 						{% if emergency_info.Emergency.emergency_status == 'Active' %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="#" class="text-secondary" data-bs-toggle="modal" data-bs-target="#confirm-closeout">Closeout Emergency</a>

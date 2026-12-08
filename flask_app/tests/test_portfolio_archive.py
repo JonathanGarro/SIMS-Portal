@@ -90,7 +90,11 @@ def test_products_without_an_author_show_on_every_product_page(admin_client, upl
 	assert b'2019 Flood Extent Map' in admin_client.get('/portfolio/emergency_more/1').data
 
 
-def test_admins_see_the_upload_link_on_the_emergency_page(admin_client):
+@pytest.mark.parametrize('status', ['Active', 'Closed'])
+def test_admins_see_the_upload_link_on_open_and_closed_emergencies(admin_client, status):
+	# on closed emergencies the Coordinator Actions list is hidden, so the link must live elsewhere
+	db.session.get(Emergency, 1).emergency_status = status
+	db.session.commit()
 	assert UPLOAD_URL.encode() in admin_client.get('/emergency/1').data
 
 
