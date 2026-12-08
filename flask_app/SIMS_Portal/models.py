@@ -408,7 +408,8 @@ class Portfolio(db.Model):
 	learning_site_url = db.Column(db.String(1000)) # this has replaced the km_article_id
 
 	assignment_id = db.Column(db.Integer, db.ForeignKey('assignment.id'))
-	creator_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+	# empty for archive products an admin uploaded without a known author
+	creator_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 	emergency_id = db.Column(db.Integer, db.ForeignKey('emergency.id'))
 
 	created_at = db.Column(db.DateTime, server_default=func.now())
