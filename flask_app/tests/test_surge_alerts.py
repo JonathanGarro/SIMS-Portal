@@ -396,6 +396,27 @@ def test_parse_go_alert_handles_alerts_with_no_emergency_or_tags():
 	assert parsed['sectors'] == '' and parsed['im_filter'] is False and parsed['region_id'] is None
 
 
+
+def _role_tag(name, description, *groups):
+	return {'name': name, 'description': description, 'groups': ['ROLES', *groups], 'tag_type': 'regular'}
+
+
+def test_readiness_tag_does_not_replace_the_alerts_actual_role():
+	# GO's own order for alert 24218 (Kenya, Dec 2026): the readiness tag comes last
+	tags = [{'name': 'IM', 'description': 'Information Management', 'groups': ['SECTOR']},
+	        _role_tag('IM-CO', 'Information Management Coordinator', 'IM'),
+	        _role_tag('RDY', 'Rapid Response for Readiness')]
+	for ordered in (tags, list(reversed(tags))):
+		parsed = alert_utils.parse_go_alert({'id': 1, 'molnix_id': 2, 'country': {}, 'molnix_tags': ordered})
+		assert parsed['role_profile'] == 'Information Management Coordinator'
+		assert parsed['role_tags'].count('Rapid Response for Readiness') == 1 and parsed['im_filter'] is True
+
+
+def test_alert_tagged_only_with_readiness_keeps_it_as_its_role():
+	parsed = alert_utils.parse_go_alert({'id': 1, 'molnix_id': 2, 'country': {},
+	                                     'molnix_tags': [_role_tag('RDY', 'Rapid Response for Readiness')]})
+	assert parsed['role_profile'] == 'Rapid Response for Readiness'
+
 # --- GO outages ---------------------------------------------------------------------
 
 @pytest.fixture
