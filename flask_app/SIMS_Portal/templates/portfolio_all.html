@@ -84,7 +84,7 @@
 				  	{% endif %}
 					<td class="fw-bold text-danger align-middle"><a href='/portfolio/view/{{product.Portfolio.id}}'>{{product.Portfolio.title}}</a></td>
 					<td class="align-middle"><a href='/emergency/{{product.Emergency.id}}'>{{product.Emergency.emergency_name}}</a></td>
-					<td class="align-middle">{{product.User.firstname}} {{product.User.lastname}}</td>
+					<td class="align-middle">{% if product.User %}{{product.User.firstname}} {{product.User.lastname}}{% else %}<span class="text-secondary">Unattributed</span>{% endif %}</td>
 					<td class="align-middle">{{product.Portfolio.type}}</td>
 					<td class="align-middle">{{product.Portfolio.format}}</td>
 					<td class="align-middle">{{product.Portfolio.description|truncate(75, True)}}</td>

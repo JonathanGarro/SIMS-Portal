@@ -21,7 +21,11 @@
 				</div>
 				<div class="row">
 					<h5 class="text-secondary Montserrat mt-4">Poster</h5>
+					{% if product.User %}
 					<h4><a href="/profile/view/{{product.Portfolio.creator_id}}" class="text-danger Montserrat">{{ product.User.firstname }} {{ product.User.lastname }}</a></h4>
+					{% else %}
+					<h4 class="text-secondary Montserrat">Unattributed</h4>
+					{% endif %}
 				</div>
 				{% if list_collaborators_user_info %}
 				<div class="row">
@@ -66,7 +70,7 @@
 					<p><a href='{{product.Portfolio.dropbox_file}}' class="btn btn-sm btn-secondary mt-1" id="override-link-color">Access on Dropbox</a></p>
 				</div>
 				{% endif %}
-				{% if current_user.is_admin == 1 or current_user.id == product.User.id %}
+				{% if current_user.is_admin == 1 or (product.User and current_user.id == product.User.id) %}
 
 					  <a href="#" class="pt-5" data-bs-toggle="modal" data-bs-target="#confirm-delete"><button class='btn btn-danger w-100'>Delete Product</button></a>
 					  <!-- Modal -->

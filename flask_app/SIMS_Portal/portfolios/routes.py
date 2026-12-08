@@ -52,7 +52,7 @@ def filter_portfolio(type):
 @login_required
 def all_products():
 	type_search = ''
-	full_portfolio = db.session.query(Portfolio, User, Emergency).join(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.product_status != 'Removed').all()
+	full_portfolio = db.session.query(Portfolio, User, Emergency).outerjoin(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.product_status != 'Removed').all()
 	type_list = current_app.config['PORTFOLIO_TYPES']
 	return render_template('portfolio_all.html', title="SIMS Products", full_portfolio=full_portfolio, type_list=type_list, type_search=type_search)
 
@@ -61,7 +61,7 @@ def all_products():
 def filter_portfolio_private(type):
 	type_list = current_app.config['PORTFOLIO_TYPES']
 	type_search = "{}".format(type)
-	full_portfolio = db.session.query(Portfolio, User, Emergency).join(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.product_status != 'Removed', Portfolio.type == type_search).all()
+	full_portfolio = db.session.query(Portfolio, User, Emergency).outerjoin(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.product_status != 'Removed', Portfolio.type == type_search).all()
 	return render_template('portfolio_all.html', title="SIMS Products", full_portfolio=full_portfolio, type_search=type_search, type_list=type_list)
 
 @portfolios.route('/portfolio/new_from_assignment/<int:assignment_id>/<int:user_id>/<int:emergency_id>', methods=['GET', 'POST'])
@@ -130,6 +130,49 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 		return redirect(redirect_url)
 	return render_template('create_portfolio_from_assignment.html', title='Upload New SIMS Product', form=form)
 
+@portfolios.route('/portfolio/new_for_emergency/<int:emergency_id>', methods=['GET', 'POST'])
+@login_required
+def new_portfolio_for_emergency(emergency_id):
+	"""
+	Admins upload a product straight to an emergency, open or closed, without an
+	assignment or an author: for archive products from past operations whose
+	creators aren't known. The admin is the reviewer, so the product is approved
+	on upload; "Share Publicly" decides whether external visitors see it too.
+	"""
+	if current_user.is_admin != 1:
+		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
+		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	emergency_info = db.session.get(Emergency, emergency_id)
+	if emergency_info is None:
+		abort(404)
+
+	form = PortfolioUploadForm()
+	if form.validate_on_submit():
+		if not form.file.data:
+			flash('Please choose a file to upload.', 'danger')
+			return redirect(url_for('portfolios.new_portfolio_for_emergency', emergency_id=emergency_id))
+		file = save_portfolio_to_dropbox(form.file.data, 'archive', form.type.data)
+		if form.image_file.data:
+			cover_image = save_cover_image(form.image_file.data, 'archive', form.type.data)
+		else:
+			cover_image = form.format.data + '.png'
+		product = Portfolio(
+			title=form.title.data, description=form.description.data, type=form.type.data, format=form.format.data,
+			local_file=file['file_filename'], dropbox_file=file['share_link'], image_file=cover_image,
+			emergency_id=emergency_id, creator_id=None, assignment_id=None,
+			external=bool(form.external.data), product_status='Approved', approver_id=current_user.id,
+		)
+		db.session.add(product)
+		db.session.commit()
+
+		log_message = f"[INFO] User {current_user.id} uploaded archive product {product.id} ({product.title}) to emergency {emergency_id} with no author."
+		db.session.add(Log(message=log_message, user_id=current_user.id))
+		db.session.commit()
+
+		flash(f'{product.title} has been added to {emergency_info.emergency_name}.', 'success')
+		return redirect(url_for('portfolios.view_portfolio', id=product.id))
+	return render_template('create_portfolio_from_assignment.html', title='Upload Archive Product', form=form, archive_emergency=emergency_info)
+
 @portfolios.route('/portfolio/view/<int:id>')
 def view_portfolio(id):
 	record = db.session.get(Portfolio, id)
@@ -137,7 +180,7 @@ def view_portfolio(id):
 		abort(404)
 	if not can_view_product(record, current_user):
 		return deny_product_access()
-	product = db.session.query(Portfolio, User, Emergency).join(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id==id).first()
+	product = db.session.query(Portfolio, User, Emergency).outerjoin(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id==id).first()
 	if product is not None:
 		# check if product already has collaborators assigned
 		if product.Portfolio.collaborator_ids is not None:
@@ -216,7 +259,7 @@ def review_portfolio(dis_id):
 		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
 		return render_template('errors/403.html', list_of_admins=list_of_admins, disaster_coordinator_query=disaster_coordinator_query, event_name=event_name), 403
 	# get pending products for this emergency	
-	pending_list = db.session.query(Portfolio, Emergency, User).join(Emergency, Emergency.id == Portfolio.emergency_id).join(User, User.id == Portfolio.creator_id).filter(Portfolio.emergency_id == dis_id, Portfolio.product_status == 'Pending Approval').all()
+	pending_list = db.session.query(Portfolio, Emergency, User).join(Emergency, Emergency.id == Portfolio.emergency_id).outerjoin(User, User.id == Portfolio.creator_id).filter(Portfolio.emergency_id == dis_id, Portfolio.product_status == 'Pending Approval').all()
 
 	return render_template('portfolio_approve.html', pending_list=pending_list, emergency_info=emergency_info)
 	
