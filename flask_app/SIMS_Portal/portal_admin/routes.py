@@ -356,7 +356,7 @@ MANUAL_REFRESH_MAINTENANCE_TASKS = [
 	('bulk_slack_photo_update', 'Update Missing Avatars',
 	 'For every member still using the default avatar, copies their Slack profile photo onto their Portal profile.', False),
 	('refresh_all_active_githubs', 'Refresh GitHub Issues for Active Emergencies',
-	 'Pulls the latest issues from the GitHub repository of every active emergency so their task lists are up to date.', False),
+	 'Pulls the latest issues from the GitHub repository of every active emergency so their task lists are up to date. Runs automatically at 6 AM and 6 PM Eastern.', False),
 ]
 
 MANUAL_REFRESH_TITLES = {name: title for name, title, _, _ in MANUAL_REFRESH_BADGE_TASKS + MANUAL_REFRESH_MAINTENANCE_TASKS}

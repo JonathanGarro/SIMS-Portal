@@ -3,8 +3,8 @@ Background jobs (APScheduler), run in production only.
 
 Production runs gunicorn with several worker processes, and each one builds its
 own app. Without coordination every worker started its own scheduler, so every
-job (surge alert refresh, badge assignment, inactive-member Slack alerts) ran once
-per worker. A non-blocking lock on SCHEDULER_LOCK_FILE makes sure exactly one
+job (surge alert refresh, badge assignment, inactive-member Slack alerts, GitHub
+issue sync) ran once per worker. A non-blocking lock on SCHEDULER_LOCK_FILE makes sure exactly one
 process per host runs the scheduler. When that worker exits (e.g. gunicorn's
 --max-requests recycling), the lock is released and its replacement takes over.
 """
@@ -70,12 +70,18 @@ def run_process_inactive_members():
 	process_inactive_members()
 
 
+def run_github_issue_sync():
+	from SIMS_Portal.tasks.utils import refresh_all_active_githubs
+	refresh_all_active_githubs()
+
+
 # (job id, function, trigger arguments). Times use SCHEDULER_TIMEZONE unless set.
 JOBS = [
 	('run_surge_alert_refresh', run_surge_alert_refresh, {'trigger': 'cron', 'hour': '1,4,7,10,13,16'}),
 	('run_auto_badge_assigners', run_auto_badge_assigners, {'trigger': 'cron', 'hour': '17'}),
 	('run_set_user_inactive', run_alert_inactive_members, {'trigger': 'cron', 'day_of_week': 'thu', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_process_inactive_members', run_process_inactive_members, {'trigger': 'cron', 'day_of_week': 'tue', 'hour': 9, 'timezone': 'America/New_York'}),
+	('run_github_issue_sync', run_github_issue_sync, {'trigger': 'cron', 'hour': '6,18'}),
 ]
 
 
