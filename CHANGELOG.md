@@ -5,6 +5,17 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.15.0 (Gallery Place) - 2026-12-11
+
+## New Features
+
+- **Scheduled Jobs Page**: A new **Scheduled Jobs** page in Admin Controls lists every job the Portal runs on its own: surge alert refresh, badge assignment, the two inactive-member jobs and GitHub issue sync. For each one it shows the schedule, when it last ran, whether that run worked (with the error if it didn't), how long it took, and when it runs next. Below that, **Recent Runs** lists the last 50 runs, including ones started from Manual Refresh and who started them. Run history starts with this release, so each job shows "Not run since run history began" until its next run.
+
+## Changes
+
+- **Manual Refresh Reports Failures**: If a job run from Manual Refresh fails, the page now shows what went wrong instead of an error page.
+- **Failed Runs Are Marked as Failed**: A surge alert refresh that can't reach GO, or a GitHub sync where any emergency couldn't be synced, is now recorded as failed. Before, these looked like they had worked. The other emergencies are still synced.
+
 # 1.14.2 (Metro Center) - 2026-12-11
 
 ## Changes

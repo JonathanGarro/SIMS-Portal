@@ -152,7 +152,8 @@ def github_issues_for_repo(repo_name):
 def refresh_all_active_githubs():
     """
     Sync GitHub issues for every active emergency that has a repository set.
-    A failure for one emergency is logged and doesn't stop the others.
+    A failure for one emergency is logged and doesn't stop the others; once all
+    have been tried, GitHubSyncError is raised naming the ones that failed.
     """
     active_emergencies = db.session.query(Emergency).filter(
         Emergency.emergency_status == 'Active',
@@ -172,4 +173,7 @@ def refresh_all_active_githubs():
 
     _log(f'[INFO] refresh_all_active_githubs() synced {len(succeeded)} active emergencies'
          + (f'; {len(failed)} failed: {", ".join(failed)}.' if failed else '.'))
+    if failed:
+        # the others were synced; raising marks the run as failed on the Scheduled Jobs page
+        raise GitHubSyncError(f'{len(failed)} of {len(active_emergencies)} emergencies could not be synced: {", ".join(failed)}.')
     return None

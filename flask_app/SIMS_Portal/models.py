@@ -62,6 +62,23 @@ class Task(db.Model):
 	def __repr__(self):
 		return f"Task({self.id}, {self.name}, {self.state})"
 
+class JobRun(db.Model):
+	"""One run of a background job, scheduled or started from the manual refresh page."""
+	__tablename__ = 'job_run'
+	__table_args__ = (db.Index('ix_job_run_job_id_started_at', 'job_id', 'started_at'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	job_id = db.Column(db.String(100), nullable=False)  # scheduler job id, or manual refresh name
+	trigger = db.Column(db.String(20), nullable=False)  # 'scheduled' or 'manual'
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)  # who ran it, for manual runs
+	started_at = db.Column(db.DateTime, nullable=False)  # UTC
+	finished_at = db.Column(db.DateTime)  # UTC; empty while running, or if the process died mid-run
+	status = db.Column(db.String(20), nullable=False)  # 'running', 'success' or 'failed'
+	error = db.Column(db.Text)
+
+	def __repr__(self):
+		return f"JobRun({self.job_id}, {self.trigger}, {self.status})"
+
 class Log(db.Model):
 	__tablename__ = 'log'
 

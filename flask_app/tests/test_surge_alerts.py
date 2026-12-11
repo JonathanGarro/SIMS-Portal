@@ -513,6 +513,11 @@ def test_surge_heartbeat_is_only_sent_when_go_was_read(monkeypatch, heartbeat_ca
 	monkeypatch.setattr(alert_utils, 'refresh_surge_alerts_latest', lambda: latest_ok)
 	monkeypatch.setattr(alert_utils, 'refresh_open_alert_statuses', lambda: recheck_ok)
 
-	run_surge_alert_refresh()
+	if pinged:
+		run_surge_alert_refresh()
+	else:
+		# raised so the Scheduled Jobs page records the run as failed
+		with pytest.raises(RuntimeError, match='Could not reach GO'):
+			run_surge_alert_refresh()
 
 	assert heartbeat_calls == (['run_surge_alert_refresh'] if pinged else [])
