@@ -1,180 +1,175 @@
 from SIMS_Portal import db
 from flask import current_app
-from SIMS_Portal.models import Task, Log, Emergency
+from SIMS_Portal.models import Task, Log, Emergency, User
+from sqlalchemy import func
 from datetime import datetime
 import requests
 
-    
+GITHUB_ORGANIZATION = 'Surge-Information-Management-Support'
+GITHUB_API = 'https://api.github.com'
+ISSUES_PER_PAGE = 100  # GitHub's maximum; its default is 30
+MAX_PAGES = 50  # 5,000 issues: far more than any response repo, and a stop if pagination misbehaves
+
+
 class GitHubSyncError(Exception):
     """Raised when an emergency's GitHub issues can't be fetched."""
 
 
+def _log(message):
+    db.session.add(Log(message=message, user_id=0))
+    db.session.commit()
+
+
+def fetch_repo_issues(repo_name):
+    """
+    Return every issue (open and closed) in a SIMS GitHub repository, following
+    GitHub's pagination to the last page. Pull requests, which GitHub's issues
+    endpoint also returns, are left out.
+
+    Raises GitHubSyncError if any page can't be fetched, so a caller never acts on
+    a partial list.
+    """
+    headers = {
+        'Authorization': f"Bearer {current_app.config['GITHUB_TOKEN']}",
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    }
+    url = f'{GITHUB_API}/repos/{GITHUB_ORGANIZATION}/{repo_name}/issues'
+    params = {'state': 'all', 'per_page': ISSUES_PER_PAGE}
+
+    issues = []
+    for _ in range(MAX_PAGES):
+        try:
+            response = requests.get(url, headers=headers, params=params, timeout=30)
+        except requests.RequestException as e:
+            _log(f'[ERROR] GitHub sync could not reach GitHub for {repo_name}: {e}')
+            raise GitHubSyncError(f'Could not reach GitHub: {e}') from e
+
+        if response.status_code != 200:
+            _log(f'[ERROR] GitHub sync failed for {repo_name}. Status code: {response.status_code}. '
+                 f'Response: {response.text[:500]}. URL: {url}')
+            if response.status_code in (403, 429) and response.headers.get('X-RateLimit-Remaining') == '0':
+                raise GitHubSyncError('GitHub rate limit reached. Try again later.')
+            if response.status_code == 404:
+                raise GitHubSyncError(f'GitHub repository "{repo_name}" was not found, or the Portal has no access to it.')
+            raise GitHubSyncError(f'GitHub returned status {response.status_code}.')
+
+        issues.extend(item for item in response.json() if 'pull_request' not in item)
+
+        next_page = response.links.get('next', {}).get('url')
+        if not next_page:
+            return issues
+        url, params = next_page, None  # the next link already carries the query string
+
+    _log(f'[ERROR] GitHub sync for {repo_name} stopped after {MAX_PAGES} pages.')
+    raise GitHubSyncError(f'Repository has more than {MAX_PAGES * ISSUES_PER_PAGE} issues; sync stopped.')
+
+
+def _task_fields(issue):
+    return {
+        'name': issue['title'],
+        'state': issue['state'],
+        'created_by_gh': issue['user']['login'] if issue.get('user') else None,
+        'url': issue['html_url'],
+        'assignees_gh': ','.join(assignee['login'] for assignee in issue.get('assignees') or []),
+        'created_at': datetime.strptime(issue['created_at'], '%Y-%m-%dT%H:%M:%SZ'),
+    }
+
+
 def get_issues(repo_name):
     """
-    Fetches issues from the specified SIMS GitHub repository and updates or inserts them into the database.
-    Deletes issues from the database if they no longer exist in the GitHub repository.
-    
-    Args:
-        repo_name (str): The name of the repository to fetch issues from.
-    
+    Sync an emergency's GitHub issues into the Task table: add new issues, update
+    changed ones, and delete tasks whose issue no longer exists on GitHub.
+
+    Nothing in the database changes unless every page of issues was fetched.
+
     Returns:
-        list: A list of dictionaries representing the issues that were added, updated, or deleted.
-    
+        dict: counts of tasks added, updated and deleted.
+
     Raises:
-        GitHubSyncError: if no repo is set, GitHub is unreachable, or it returns a non-200 response.
+        GitHubSyncError: if no repo is set, GitHub is unreachable, or it returns an error.
     """
-    
     if not repo_name:
         raise GitHubSyncError('No GitHub repository is set for this emergency.')
-    
-    ACCESS_TOKEN = current_app.config['GITHUB_TOKEN']
-    ORGANIZATION = 'Surge-Information-Management-Support'
-    REPO = repo_name
-    
-    headers = {
-        'Authorization': f'token {ACCESS_TOKEN}',
-        'Accept': 'application/vnd.github.v3+json'
-    }
-    
-    url = f'https://api.github.com/repos/{ORGANIZATION}/{REPO}/issues?state=all'
-    
-    try:
-        response = requests.get(url, headers=headers, timeout=30)
-    except requests.RequestException as e:
-        log_message = f"[ERROR] The get_issues() function could not reach GitHub for {repo_name}: {e}"
-        db.session.add(Log(message=log_message, user_id=0))
-        db.session.commit()
-        raise GitHubSyncError(f'Could not reach GitHub: {e}') from e
-    
-    issues_processed = []
-    
-    if response.status_code == 200:
-        issues = response.json()
-        new_count = 0
-        updated_count = 0
-        deleted_count = 0
-        
-        existing_task_ids = set(task.task_id for task in Task.query.filter(Task.repo == repo_name).all())
-        github_task_ids = set(issue['number'] for issue in issues)
-        
-        # Process each issue from GitHub
-        for issue in issues:
-            task = Task.query.filter(Task.repo == repo_name, Task.task_id == issue['number']).first()
-            if task is None:
-                task = Task(
-                    task_id=issue['number'],
-                    repo=repo_name,
-                    name=issue['title'],
-                    state=issue['state'],
-                    created_by_gh=issue['user']['login'],
-                    url=issue['html_url'],
-                    assignees_gh=','.join([assignee['login'] for assignee in issue['assignees']]),
-                    created_at=datetime.strptime(issue['created_at'], '%Y-%m-%dT%H:%M:%SZ')
-                )
-                db.session.add(task)
-                new_count += 1
-                issues_processed.append({
-                    'task_id': task.task_id,
-                    'repo': task.repo,
-                    'name': task.name,
-                    'state': task.state,
-                    'created_by_gh': task.created_by_gh,
-                    'url': task.url,
-                    'assignees_gh': task.assignees_gh,
-                    'created_at': task.created_at
-                })
-            else:
-                fields_to_check = {
-                    'repo': repo_name,
-                    'name': issue['title'],
-                    'state': issue['state'],
-                    'created_by_gh': issue['user']['login'],
-                    'url': issue['html_url'],
-                    'assignees_gh': ','.join([assignee['login'] for assignee in issue['assignees']]),
-                    'created_at': datetime.strptime(issue['created_at'], '%Y-%m-%dT%H:%M:%SZ')
-                }
-                
-                updated = False
-                for field, new_value in fields_to_check.items():
-                    if getattr(task, field) != new_value:
-                        setattr(task, field, new_value)
-                        updated = True
-                
-                if updated:
-                    task.date_modified = datetime.utcnow()
-                    updated_count += 1
-                    issues_processed.append({
-                        'task_id': task.task_id,
-                        'repo': task.repo,
-                        'name': task.name,
-                        'state': task.state,
-                        'created_by_gh': task.created_by_gh,
-                        'url': task.url,
-                        'assignees_gh': task.assignees_gh,
-                        'created_at': task.created_at,
-                        'date_modified': task.date_modified
-                    })
-        
-        # delete issues from the database that are no longer on GitHub
-        for task_id in existing_task_ids - github_task_ids:
-            task_to_delete = Task.query.filter(Task.repo == repo_name, Task.task_id == task_id).first()
-            db.session.delete(task_to_delete)
-            deleted_count += 1
-            issues_processed.append({
-                'task_id': task_to_delete.task_id,
-                'repo': task_to_delete.repo,
-                'name': task_to_delete.name,
-                'state': 'deleted',
-                'created_by_gh': task_to_delete.created_by_gh,
-                'url': task_to_delete.url,
-                'assignees_gh': task_to_delete.assignees_gh,
-                'created_at': task_to_delete.created_at
-            })
-        
-        db.session.commit()
-        
-        log_message = f"[INFO] The get_issues() function ran successfully. New records added: {new_count}. Records updated: {updated_count}. Records deleted: {deleted_count}."
-        new_log = Log(message=log_message, user_id=0)
-        db.session.add(new_log)
-        db.session.commit()
-    else:
-        log_message = f"[ERROR] The get_issues() function failed. Status code: {response.status_code}. Response: {response.text[:500]}. URL: {url}"
-        new_log = Log(message=log_message, user_id=0)
-        db.session.add(new_log)
-        db.session.commit()
-        raise GitHubSyncError(f'GitHub returned status {response.status_code}.')
-    
-    return issues_processed
-    
+
+    issues = fetch_repo_issues(repo_name)
+
+    existing = {task.task_id: task for task in Task.query.filter(Task.repo == repo_name)}
+    added = updated = 0
+
+    for issue in issues:
+        fields = _task_fields(issue)
+        task = existing.pop(issue['number'], None)
+        if task is None:
+            db.session.add(Task(task_id=issue['number'], repo=repo_name, **fields))
+            added += 1
+            continue
+        changed = False
+        for field, value in fields.items():
+            if getattr(task, field) != value:
+                setattr(task, field, value)
+                changed = True
+        if changed:
+            task.date_modified = datetime.utcnow()
+            updated += 1
+
+    # whatever is left in `existing` was not on GitHub: the issue was deleted or transferred
+    for task in existing.values():
+        db.session.delete(task)
+    deleted = len(existing)
+
+    db.session.commit()
+    _log(f'[INFO] GitHub sync for {repo_name} succeeded. {len(issues)} issues on GitHub. '
+         f'Added: {added}. Updated: {updated}. Deleted: {deleted}.')
+
+    return {'issues': len(issues), 'added': added, 'updated': updated, 'deleted': deleted}
+
+
+def github_issues_for_repo(repo_name):
+    """
+    The synced issues of one repository, for display, oldest issue number first.
+    Each carries `assignees`: a list of (login, User or None), so an assignee who
+    isn't matched to a Portal member can still be shown by GitHub username.
+    """
+    if not repo_name:
+        return []
+    tasks = Task.query.filter(Task.repo == repo_name).order_by(Task.task_id.asc()).all()
+
+    logins = {login.strip() for task in tasks for login in (task.assignees_gh or '').split(',') if login.strip()}
+    members = {}
+    if logins:
+        for user in User.query.filter(func.lower(User.github).in_([login.lower() for login in logins])):
+            members.setdefault(user.github.lower(), user)
+
+    for task in tasks:
+        task.assignees = [
+            (login.strip(), members.get(login.strip().lower()))
+            for login in (task.assignees_gh or '').split(',') if login.strip()
+        ]
+    return tasks
+
+
 def refresh_all_active_githubs():
     """
-    Refreshes GitHub issues for all active emergencies and logs the process.
-    
-    Queries the database for all emergencies with a status of 'Active'.
-    For each active emergency, it attempts to refresh the GitHub issues by calling the
-    `get_issues` function with the emergency's GitHub repository. It logs the success
-    or failure of each refresh attempt.
-    
-    If an exception occurs during the refresh of a specific emergency's GitHub issues,
-    the exception is caught, and an error message is logged.
-    
-    Returns:
-        None
+    Sync GitHub issues for every active emergency that has a repository set.
+    A failure for one emergency is logged and doesn't stop the others.
     """
-    
-    active_emergencies = db.session.query(Emergency).filter(Emergency.emergency_status == 'Active').all()
-    
-    for active_emergency in active_emergencies:
+    active_emergencies = db.session.query(Emergency).filter(
+        Emergency.emergency_status == 'Active',
+        Emergency.github_repo.isnot(None),
+        Emergency.github_repo != '',
+    ).all()
+
+    succeeded, failed = [], []
+    for emergency in active_emergencies:
         try:
-            get_issues(active_emergency.github_repo)
-            log_message = f"[INFO] The refresh_all_active_githubs() ran get_issues() and was successful for {active_emergency.emergency_name}"
-            new_log = Log(message=log_message, user_id=0)
-            db.session.add(new_log)
-            db.session.commit()
+            get_issues(emergency.github_repo)
+            succeeded.append(emergency.emergency_name)
         except Exception as e:
-            log_message = f"[ERROR] The refresh_all_active_githubs() ran get_issues() and failed successful for {active_emergency.emergency_name}: {e}"
-            new_log = Log(message=log_message, user_id=0)
-            db.session.add(new_log)
-            db.session.commit()
-    
+            db.session.rollback()
+            failed.append(emergency.emergency_name)
+            _log(f'[ERROR] refresh_all_active_githubs() could not sync {emergency.emergency_name}: {e}')
+
+    _log(f'[INFO] refresh_all_active_githubs() synced {len(succeeded)} active emergencies'
+         + (f'; {len(failed)} failed: {", ".join(failed)}.' if failed else '.'))
     return None

@@ -14,7 +14,7 @@ from SIMS_Portal import db
 from SIMS_Portal.models import (
 	User, Assignment, Emergency, NationalSociety,
 	EmergencyType, Portfolio, Story,
-	Learning, Review, Availability, Log, Task,
+	Learning, Review, Availability, Log,
 	AssignmentChecklist
 )
 from SIMS_Portal.emergencies.forms import (
@@ -26,7 +26,7 @@ from SIMS_Portal.emergencies.utils import (
 )
 from SIMS_Portal.main.utils import check_sims_co
 from SIMS_Portal.learnings.utils import request_learnings
-from SIMS_Portal.tasks.utils import GitHubSyncError, get_issues
+from SIMS_Portal.tasks.utils import GitHubSyncError, get_issues, github_issues_for_repo
 
 
 emergencies = Blueprint('emergencies', __name__)
@@ -284,38 +284,9 @@ def view_emergency(id):
 	# convert the string 'True' or 'False' to boolean
 	show_slack_modal = show_slack_modal == 'True'
 
-	# get issues from github
-	repo_name = emergency_info.Emergency.github_repo
-	user_alias = aliased(User)
-
-	issues_list = (
-		db.session.query(
-			Task.id.label("task_id"),
-			Task.name.label("task_name"),
-			Task.state.label("task_state"),
-			Task.url.label("task_url"),
-			Task.created_at.label("task_created_at"),
-			func.coalesce(user_alias.firstname, "No User Assigned").label("user_firstname"),
-			func.coalesce(user_alias.lastname, "").label("user_lastname"),
-			user_alias.id.label("user_id")
-		)
-		.outerjoin(user_alias, and_(user_alias.github == Task.assignees_gh, Task.assignees_gh != None, Task.assignees_gh != ''))
-		.filter(Task.repo == repo_name)
-		.distinct(Task.id, user_alias.github)
-		.all()
-	)
-
-	# count issues from github
-	task_counts = (
-		db.session.query(User.github, func.count(Task.id).label('task_count'))
-		.join(Task, User.github == Task.assignees_gh)
-		.filter(Task.repo == repo_name)
-		.group_by(User.github)
-		.all()
-	)
-
-	# convert task_counts to dict
-	task_counts_dict = {github: count for github, count in task_counts}
+	# GitHub issues synced for this emergency, each with its assignees matched to
+	# Portal members by GitHub username (GitHub usernames ignore case)
+	issues_list = github_issues_for_repo(emergency_info.Emergency.github_repo)
 
 	# Build assignment checklist with sub-tasks for template
 	from SIMS_Portal.models import AssignmentChecklist, AssignmentSubTask, Checklist, SubTask
@@ -382,7 +353,6 @@ def view_emergency(id):
 		available_supporter_current_week_list=available_supporter_current_week_list,
 		available_supporter_next_week_list=available_supporter_next_week_list,
 		show_slack_modal=show_slack_modal,
-		task_counts_dict=task_counts_dict,
 		issues_list=issues_list,
 		assignmet_checklist=assignment_checklist_data,
 		tasks=tasks,

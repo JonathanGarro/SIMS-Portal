@@ -5,7 +5,7 @@ import pytest
 import requests
 
 from SIMS_Portal import db
-from SIMS_Portal.models import Emergency, Task
+from SIMS_Portal.models import Emergency, Task, User
 from SIMS_Portal.tasks import utils as task_utils
 from SIMS_Portal.tasks.utils import GitHubSyncError, get_issues
 
@@ -19,10 +19,12 @@ def _issue(number, title='Issue'):
 
 
 class _Response:
-	def __init__(self, status_code=200, issues=()):
+	def __init__(self, status_code=200, issues=(), next_url=None, headers=None):
 		self.status_code = status_code
 		self._issues = list(issues)
 		self.text = 'error body'
+		self.links = {'next': {'url': next_url}} if next_url else {}
+		self.headers = headers or {}
 
 	def json(self):
 		return self._issues
@@ -30,15 +32,21 @@ class _Response:
 
 @pytest.fixture
 def github(monkeypatch):
-	"""Replace the GitHub API call; set github.response or github.error per test."""
+	"""Replace the GitHub API call. Set github.response for a one-page repo,
+	github.pages (url -> response) for a paginated one, or github.error."""
 	class Fake:
 		response = _Response()
+		pages = None
 		error = None
+		calls = []
 	fake = Fake()
 
-	def fake_get(url, headers=None, timeout=None):
+	def fake_get(url, headers=None, params=None, timeout=None):
+		fake.calls.append((url, params))
 		if fake.error:
 			raise fake.error
+		if fake.pages is not None:
+			return fake.pages[url]
 		return fake.response
 	monkeypatch.setattr(task_utils.requests, 'get', fake_get)
 	return fake
@@ -100,3 +108,71 @@ def test_refresh_route_syncs(admin_client, github):
 	response = admin_client.post('/emergency/refresh_github/1', follow_redirects=True)
 	assert 'Sync with GitHub issues for this emergency successful' in response.get_data(as_text=True)
 	assert _tasks('repo-a') == {1: 'First'}
+
+
+FIRST_PAGE = 'https://api.github.com/repos/Surge-Information-Management-Support/repo-a/issues'
+
+
+def test_reads_every_page_of_issues(app, github):
+	"""Regression: only GitHub's first page (30 issues) was read, and tasks past it were deleted."""
+	with app.app_context():
+		db.session.add(Task(task_id=37, repo='repo-a', name='Old 37', state='open', created_at=datetime(2026, 1, 1)))
+		db.session.commit()
+
+		github.pages = {
+			FIRST_PAGE: _Response(issues=[_issue(n) for n in range(1, 31)], next_url='https://api.github.com/page2'),
+			'https://api.github.com/page2': _Response(issues=[_issue(n, f'Issue {n}') for n in range(31, 38)]),
+		}
+		result = get_issues('repo-a')
+
+		assert set(_tasks('repo-a')) == set(range(1, 38))
+		assert _tasks('repo-a')[37] == 'Issue 37'  # updated, not deleted
+		assert result == {'issues': 37, 'added': 36, 'updated': 1, 'deleted': 0}
+		assert github.calls[0][1] == {'state': 'all', 'per_page': 100}
+		assert github.calls[1][1] is None  # the next link carries its own query string
+
+
+def test_a_failed_later_page_changes_nothing(app, github):
+	with app.app_context():
+		db.session.add(Task(task_id=5, repo='repo-a', name='Keep me', state='open', created_at=datetime(2026, 1, 1)))
+		db.session.commit()
+
+		github.pages = {
+			FIRST_PAGE: _Response(issues=[_issue(1)], next_url='https://api.github.com/page2'),
+			'https://api.github.com/page2': _Response(status_code=502),
+		}
+		with pytest.raises(GitHubSyncError):
+			get_issues('repo-a')
+
+		assert _tasks('repo-a') == {5: 'Keep me'}
+
+
+def test_pull_requests_are_not_tasks(app, github):
+	with app.app_context():
+		pull = {**_issue(2, 'A pull request'), 'pull_request': {'url': 'x'}}
+		github.response = _Response(issues=[_issue(1, 'Real issue'), pull])
+		get_issues('repo-a')
+		assert _tasks('repo-a') == {1: 'Real issue'}
+
+
+def test_rate_limit_is_reported(app, github):
+	github.response = _Response(status_code=403, headers={'X-RateLimit-Remaining': '0'})
+	with app.app_context(), pytest.raises(GitHubSyncError, match='rate limit'):
+		get_issues('repo-a')
+
+
+def test_issues_show_every_assignee(admin_client, github):
+	"""Regression: an issue with two or more assignees showed "No User Assigned"."""
+	admin = db.session.query(User).filter(User.is_admin == True).first()  # noqa: E712
+	admin.github = 'MixedCaseLogin'
+	db.session.query(Emergency).filter(Emergency.id == 1).update({'github_repo': 'repo-a'})
+	db.session.commit()
+
+	shared = {**_issue(1, 'Shared issue'), 'assignees': [{'login': 'mixedcaselogin'}, {'login': 'outsider'}]}
+	github.response = _Response(issues=[shared, _issue(2, 'Nobody on it')])
+	get_issues('repo-a')
+
+	page = admin_client.get('/emergency/1').get_data(as_text=True)
+	assert f'href="/profile/view/{admin.id}">{admin.firstname} {admin.lastname}</a>' in page
+	assert '@outsider' in page
+	assert 'No User Assigned' in page  # issue 2
