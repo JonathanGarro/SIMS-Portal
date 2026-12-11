@@ -16,7 +16,7 @@ from SIMS_Portal.models import (
 )
 from SIMS_Portal.portfolios.forms import PortfolioUploadForm, NewDocumentationForm
 from SIMS_Portal.users.utils import send_slack_dm
-from SIMS_Portal.main.utils import send_error_message
+from SIMS_Portal.main.utils import send_error_message, check_sims_co
 from SIMS_Portal.portfolios.utils import (
 	get_full_portfolio, save_portfolio_to_dropbox, save_cover_image,
 	can_view_product, deny_product_access
@@ -67,8 +67,18 @@ def filter_portfolio_private(type):
 @portfolios.route('/portfolio/new_from_assignment/<int:assignment_id>/<int:user_id>/<int:emergency_id>', methods=['GET', 'POST'])
 @login_required
 def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
-	emergency_info = db.session.query(Emergency).filter(Emergency.id == emergency_id).first()
-	
+	# The URL's user and emergency must match the assignment: the product is credited
+	# to the assignment's member, so they can't come from the address bar.
+	assignment = db.session.get(Assignment, assignment_id)
+	if assignment is None or assignment.user_id != user_id or assignment.emergency_id != emergency_id:
+		abort(404)
+	# only the member on the assignment, that emergency's SIMS Remote Coordinators and admins
+	if not (current_user.is_admin == 1 or current_user.id == assignment.user_id or check_sims_co(assignment.emergency_id)):
+		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
+		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+
+	emergency_info = db.session.get(Emergency, assignment.emergency_id)
+	latest_emergency_simsco = None
 	try:
 		# get SIMS Cos from this emergency, return the row with the latest end_date on the assignment
 		latest_emergency_simsco = db.session.query(Assignment, Emergency, User).join(Emergency, Emergency.id == Assignment.emergency_id).join(User, User.id == Assignment.user_id).filter(Emergency.id == emergency_id).filter(Assignment.role == 'SIMS Remote Coordinator').order_by(desc(Assignment.end_date)).first()
@@ -78,9 +88,9 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 		db.session.add(new_log)
 		db.session.commit()
 		send_error_message(log_message)
-	
-	user_info = db.session.query(User).filter(User.id == user_id).first()
-	
+
+	user_info = db.session.get(User, assignment.user_id)
+
 	form = PortfolioUploadForm()
 	if form.validate_on_submit():
 		if form.file.data:
@@ -100,13 +110,13 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 			form.external.data = 0
 			status = 'Personal'
 		product = Portfolio(
-			local_file = file['file_filename'], title = form.title.data, creator_id = user_id, description = form.description.data, type = form.type.data, emergency_id = emergency_id, external = form.external.data, assignment_id = assignment_id, dropbox_file = file['share_link'], product_status = status, image_file = cover_image, format = form.format.data,
+			local_file = file['file_filename'], title = form.title.data, creator_id = assignment.user_id, description = form.description.data, type = form.type.data, emergency_id = emergency_id, external = form.external.data, assignment_id = assignment_id, dropbox_file = file['share_link'], product_status = status, image_file = cover_image, format = form.format.data,
 		)
 		
 		db.session.add(product)
 		db.session.commit()
 		
-		log_message = f"[INFO] User {current_user.id} uploaded product {product.id} ({product.title})."
+		log_message = f"[INFO] User {current_user.id} uploaded product {product.id} ({product.title}) for user {assignment.user_id}'s assignment {assignment.id}."
 		new_log = Log(message=log_message, user_id=current_user.id)
 		db.session.add(new_log)
 		db.session.commit()
@@ -120,7 +130,7 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 			user = user_info.slack_id
 			send_slack_dm(message, user)
 		
-		if latest_emergency_simsco.User.slack_id is not None and form.external.data == True:
+		if latest_emergency_simsco and latest_emergency_simsco.User.slack_id is not None and form.external.data == True:
 			message = 'A remote supporter for {} has posted a product that they have requested to be made publicly available. As a SIMS Remote Coordinator for this emergency, you are asked to review it and either approve or reject it. <https://rcrcsims.org/portfolio/review/{}|Click here to review the product.>'.format(emergency_info.emergency_name, emergency_id)
 			user = latest_emergency_simsco.User.slack_id
 			send_slack_dm(message, user)
