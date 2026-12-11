@@ -26,7 +26,7 @@
 
 ## Fixes
 
-- **GitHub Issues Sync Reads Every Issue**: The sync read only GitHub's first page of 30 issues. Any task past the 30th was treated as deleted on GitHub and removed. For example, the 2025 Myanmar earthquake repository has 37 issues, but its emergency page showed only 30. The sync now reads every page, and it changes nothing unless every page was fetched. Pull requests are no longer counted as issues. Click **Refresh** on the GitHub Issues tab to bring back the missing tasks.
+- **GitHub Issues Sync Reads Every Issue**: The sync read only GitHub's first page of 30 issues. Any task past the 30th was treated as deleted on GitHub and removed. For example, the 2025 Myanmar earthquake repository has 37 issues, but its emergency page showed only 30. The sync now reads every page, and it changes nothing unless every page was fetched. Pull requests are no longer counted as issues. Click **Refresh** on the GitHub Issues tab to bring back the missing tasks. Thank you to Eero Sario for finding and reporting this bug ([217](https://github.com/JonathanGarro/SIMS-Portal/pull/217)).
 - **Every Assignee Shows on GitHub Issues**: An issue with more than one assignee showed "No User Assigned". The tab now lists every assignee and links each one to their Portal profile. Matching on GitHub username ignores case. Assignees who aren't on the Portal are shown by their GitHub username.
 
 # 1.14.0 (Metro Center) - 2026-12-08
