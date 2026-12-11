@@ -5,6 +5,12 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.15.2 (Gallery Place) - 2026-12-11
+
+## Fixes
+
+- **GitHub Sync Errors Say Why**: When **Refresh GitHub Issues for Active Emergencies** failed, the message only named the emergencies that couldn't be synced. It now gives the reason for each one, both on Manual Refresh and on the Scheduled Jobs page. For example: the repository name wasn't found on GitHub, or GitHub rejected the Portal's access token because it expired or was revoked.
+
 # 1.15.1 (Gallery Place) - 2026-12-11
 
 ## Security Fixes

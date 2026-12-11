@@ -176,3 +176,14 @@ def test_issues_show_every_assignee(admin_client, github):
 	assert f'href="/profile/view/{admin.id}">{admin.firstname} {admin.lastname}</a>' in page
 	assert '@outsider' in page
 	assert 'No User Assigned' in page  # issue 2
+
+
+@pytest.mark.parametrize('status, reason', [
+	(401, 'access token'),
+	(404, 'was not found'),
+	(500, 'status 500'),
+])
+def test_failures_say_why(app, github, status, reason):
+	github.response = _Response(status_code=status)
+	with app.app_context(), pytest.raises(GitHubSyncError, match=reason):
+		get_issues('repo-a')
