@@ -50,6 +50,8 @@ def fetch_repo_issues(repo_name):
                  f'Response: {response.text[:500]}. URL: {url}')
             if response.status_code in (403, 429) and response.headers.get('X-RateLimit-Remaining') == '0':
                 raise GitHubSyncError('GitHub rate limit reached. Try again later.')
+            if response.status_code == 401:
+                raise GitHubSyncError("GitHub rejected the Portal's access token (status 401). It may have expired or been revoked.")
             if response.status_code == 404:
                 raise GitHubSyncError(f'GitHub repository "{repo_name}" was not found, or the Portal has no access to it.')
             raise GitHubSyncError(f'GitHub returned status {response.status_code}.')
@@ -168,12 +170,12 @@ def refresh_all_active_githubs():
             succeeded.append(emergency.emergency_name)
         except Exception as e:
             db.session.rollback()
-            failed.append(emergency.emergency_name)
+            failed.append(f'{emergency.emergency_name}: {e}')
             _log(f'[ERROR] refresh_all_active_githubs() could not sync {emergency.emergency_name}: {e}')
 
     _log(f'[INFO] refresh_all_active_githubs() synced {len(succeeded)} active emergencies'
-         + (f'; {len(failed)} failed: {", ".join(failed)}.' if failed else '.'))
+         + (f'; {len(failed)} failed. {" ".join(failed)}' if failed else '.'))
     if failed:
         # the others were synced; raising marks the run as failed on the Scheduled Jobs page
-        raise GitHubSyncError(f'{len(failed)} of {len(active_emergencies)} emergencies could not be synced: {", ".join(failed)}.')
+        raise GitHubSyncError(f'{len(failed)} of {len(active_emergencies)} emergencies could not be synced. {" ".join(failed)}')
     return None

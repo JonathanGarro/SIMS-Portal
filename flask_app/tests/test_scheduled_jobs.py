@@ -114,8 +114,9 @@ def test_github_refresh_all_reports_failures_after_trying_every_emergency(app, m
 		])
 		db.session.commit()
 
-		with pytest.raises(GitHubSyncError, match='1 of 2'):
+		with pytest.raises(GitHubSyncError) as raised:
 			task_utils.refresh_all_active_githubs()
+		assert str(raised.value) == '1 of 2 emergencies could not be synced. Broken: not found'
 		assert sorted(tried) == ['broken-repo', 'good-repo']
 
 
