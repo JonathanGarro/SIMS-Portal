@@ -5,6 +5,16 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.15.1 (Gallery Place) - 2026-12-11
+
+## Security Fixes
+
+- **Product Uploads Check Who's Uploading**: The **Upload Product** link on an assignment is only shown to the member on the assignment, that emergency's SIMS Remote Coordinators and admins. But the upload page itself didn't check, and it took the product's author from the page address. A logged-in member who edited the address could have posted a product to someone else's assignment, or under someone else's name. The upload page now allows only those three groups. Products are always credited to the member on the assignment. Nothing suggests this was ever misused.
+
+## Fixes
+
+- **Public Uploads on Emergencies Without a Coordinator**: Asking for a product to be shared publicly on an emergency with no SIMS Remote Coordinator no longer causes an error after the upload.
+
 # 1.15.0 (Gallery Place) - 2026-12-11
 
 ## New Features
