@@ -7,7 +7,7 @@ from tests.conftest import TestConfig
 
 EXPECTED_JOBS = {
 	'run_surge_alert_refresh', 'run_auto_badge_assigners', 'run_set_user_inactive',
-	'run_process_inactive_members',
+	'run_process_inactive_members', 'run_github_issue_sync',
 }
 
 

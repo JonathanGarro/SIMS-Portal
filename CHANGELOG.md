@@ -5,11 +5,17 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.14.2 (Metro Center) - 2026-12-11
+
+## Changes
+
+- **GitHub Issues Sync Automatically**: GitHub issues used to sync only when someone clicked **Refresh** on an emergency's GitHub Issues tab, so task lists could fall behind their repositories. Every active emergency with a GitHub repository now syncs at 6 AM and 6 PM Eastern. **Refresh** still syncs an emergency right away.
+
 # 1.14.1 (Metro Center) - 2026-12-11
 
 ## Fixes
 
-- **GitHub Issues Sync Reads Every Issue**: The sync read only GitHub's first page of 30 issues. Any task past the 30th was treated as deleted on GitHub and removed. For example, the 2025 Myanmar earthquake repository has 37 issues, but its emergency page showed only 30. The sync now reads every page, and it changes nothing unless every page was fetched. Pull requests are no longer counted as issues. Click **Refresh** on the GitHub Issues tab, or wait for the next refresh, to bring back the missing tasks.
+- **GitHub Issues Sync Reads Every Issue**: The sync read only GitHub's first page of 30 issues. Any task past the 30th was treated as deleted on GitHub and removed. For example, the 2025 Myanmar earthquake repository has 37 issues, but its emergency page showed only 30. The sync now reads every page, and it changes nothing unless every page was fetched. Pull requests are no longer counted as issues. Click **Refresh** on the GitHub Issues tab to bring back the missing tasks.
 - **Every Assignee Shows on GitHub Issues**: An issue with more than one assignee showed "No User Assigned". The tab now lists every assignee and links each one to their Portal profile. Matching on GitHub username ignores case. Assignees who aren't on the Portal are shown by their GitHub username.
 
 # 1.14.0 (Metro Center) - 2026-12-08
