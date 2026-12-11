@@ -8,6 +8,10 @@ issue sync) ran once per worker. A non-blocking lock on SCHEDULER_LOCK_FILE make
 process per host runs the scheduler. When that worker exits (e.g. gunicorn's
 --max-requests recycling), the lock is released and its replacement takes over.
 """
+import traceback
+from datetime import datetime, timezone
+
+from apscheduler.triggers.cron import CronTrigger
 from flask_apscheduler import APScheduler
 
 try:
@@ -46,6 +50,8 @@ def run_surge_alert_refresh():
 		heartbeats('run_surge_alert_refresh', current_app.config['HEARTBEAT_URL_SURGE_ALERTS'])
 	else:
 		current_app.logger.warning('Surge alert refresh could not reach GO; skipping its heartbeat.')
+		# raise so the run is recorded as failed on the Scheduled Jobs page
+		raise RuntimeError('Could not reach GO for the surge alert refresh.')
 
 
 def run_auto_badge_assigners():
@@ -85,6 +91,57 @@ JOBS = [
 ]
 
 
+# What the admin Scheduled Jobs page shows for each job in JOBS: (title, schedule in words)
+JOB_DESCRIPTIONS = {
+	'run_surge_alert_refresh': ('Surge Alert Refresh', 'Every three hours, 1 AM to 4 PM Eastern'),
+	'run_auto_badge_assigners': ('Automatic Badge Assigners', 'Every day at 5 PM Eastern'),
+	'run_set_user_inactive': ('Alert Inactive Members', 'Thursdays at 9 AM Eastern'),
+	'run_process_inactive_members': ('Mark Inactive Members', 'Tuesdays at 9 AM Eastern'),
+	'run_github_issue_sync': ('GitHub Issue Sync', '6 AM and 6 PM Eastern'),
+}
+
+
+def next_run_time(trigger_args, default_timezone, now=None):
+	"""When a job with these JOBS trigger arguments next runs (an aware datetime).
+
+	Worked out from the schedule itself rather than asked of the scheduler, which
+	only runs in one worker process: the page may be served by another."""
+	args = {k: v for k, v in trigger_args.items() if k != 'trigger'}
+	args.setdefault('timezone', default_timezone)
+	now = now or datetime.now(timezone.utc)
+	return CronTrigger(**args).get_next_fire_time(None, now)
+
+
+def run_and_record(job_id, func, trigger, user_id=None):
+	"""Run a job, recording its start, finish and result in the job_run table.
+	Needs an app context. A job's exception is recorded and then re-raised."""
+	from SIMS_Portal import db
+	from SIMS_Portal.models import JobRun
+
+	run = JobRun(job_id=job_id, trigger=trigger, user_id=user_id,
+	             started_at=datetime.utcnow(), status='running')
+	db.session.add(run)
+	db.session.commit()
+	run_id = run.id
+
+	try:
+		func()
+	except Exception as e:
+		db.session.rollback()
+		_finish_run(run_id, 'failed', ''.join(traceback.format_exception_only(type(e), e)).strip()[:2000])
+		raise
+	_finish_run(run_id, 'success')
+
+
+def _finish_run(run_id, status, error=None):
+	from SIMS_Portal import db
+	from SIMS_Portal.models import JobRun
+
+	run = db.session.get(JobRun, run_id)
+	run.status, run.error, run.finished_at = status, error, datetime.utcnow()
+	db.session.commit()
+
+
 def init_scheduler(app):
 	"""Start the scheduler if enabled and this process wins the lock. Returns it, or None."""
 	if not app.config.get('SCHEDULER_ENABLED', not app.config['DEBUG']):
@@ -96,15 +153,15 @@ def init_scheduler(app):
 	scheduler = APScheduler()
 	scheduler.init_app(app)
 
-	def in_app_context(func):
+	def recorded(job_id, func):
 		def job():
 			with app.app_context():
-				func()
+				run_and_record(job_id, func, 'scheduled')
 		job.__name__ = func.__name__
 		return job
 
 	for job_id, func, trigger_args in JOBS:
-		scheduler.add_job(id=job_id, func=in_app_context(func), **trigger_args)
+		scheduler.add_job(id=job_id, func=recorded(job_id, func), **trigger_args)
 
 	scheduler.start()
 	app.logger.info('Scheduler started in this worker process.')

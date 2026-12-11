@@ -1,4 +1,6 @@
 import re
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from flask import (
 	abort, request, render_template, url_for, flash, redirect,
@@ -13,7 +15,7 @@ from SIMS_Portal.users.utils import assign_profile
 from SIMS_Portal.badges.utils import award_badge
 from SIMS_Portal import db
 from SIMS_Portal.models import (
-	User, Emergency, Skill, NationalSociety, Badge, Review, Log, Acronym, RegionalFocalPoint, Region
+	User, Emergency, Skill, NationalSociety, Badge, Review, Log, Acronym, RegionalFocalPoint, Region, JobRun
 )
 from SIMS_Portal.main.forms import (
 	BadgeAssignmentForm, SkillCreatorForm, NewBadgeUploadForm, ManualSlackMessage
@@ -38,6 +40,7 @@ from SIMS_Portal.availability.utils import (
 )
 
 from SIMS_Portal.tasks.utils import refresh_all_active_githubs
+from SIMS_Portal.scheduler import JOBS as SCHEDULED_JOBS, JOB_DESCRIPTIONS, next_run_time, run_and_record
 
 portal_admin = Blueprint('portal_admin', __name__)
 
@@ -388,7 +391,79 @@ def manual_refresh(func):
 	job = MANUAL_REFRESH_JOBS.get(func)
 	if job is None:
 		abort(404)
-	job()
+	title = MANUAL_REFRESH_TITLES.get(func, func)
+	try:
+		run_and_record(func, job, 'manual', user_id=current_user.id)
+	except Exception as e:
+		current_app.logger.exception('User-{} ran the {} function manually and it failed.'.format(current_user.id, func))
+		flash('{} failed: {}'.format(title, e), 'danger')
+		return redirect(url_for('portal_admin.manual_refresh_landing'))
 	current_app.logger.info('User-{} ran the {} function manually.'.format(current_user.id, func))
-	flash('{} ran successfully.'.format(MANUAL_REFRESH_TITLES.get(func, func)), 'success')
+	flash('{} ran successfully.'.format(title), 'success')
 	return redirect(url_for('portal_admin.manual_refresh_landing'))
+
+
+EASTERN = ZoneInfo('America/New_York')
+STALE_RUN_AFTER = timedelta(hours=2)
+
+
+def _eastern(utc_naive):
+	"""A naive UTC datetime from the database, shown in Eastern time."""
+	if utc_naive is None:
+		return None
+	return utc_naive.replace(tzinfo=timezone.utc).astimezone(EASTERN)
+
+
+def _run_view(run, titles, names):
+	"""A JobRun as the Scheduled Jobs page shows it."""
+	status = run.status
+	if status == 'running' and datetime.utcnow() - run.started_at > STALE_RUN_AFTER:
+		status = 'unfinished'  # the process stopped (a deploy or restart) before the job finished
+	duration = None
+	if run.finished_at:
+		seconds = int((run.finished_at - run.started_at).total_seconds())
+		duration = f'{seconds // 60}m {seconds % 60}s' if seconds >= 60 else f'{seconds}s'
+	return {
+		'job_id': run.job_id,
+		'title': titles.get(run.job_id, run.job_id),
+		'trigger': run.trigger,
+		'user': names.get(run.user_id),
+		'user_id': run.user_id,
+		'started': _eastern(run.started_at),
+		'duration': duration,
+		'status': status,
+		'error': run.error,
+	}
+
+
+@portal_admin.route('/admin/scheduled_jobs')
+@login_required
+def scheduled_jobs():
+	if current_user.is_admin != 1:
+		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
+		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+
+	recent = db.session.query(JobRun).order_by(JobRun.started_at.desc()).limit(50).all()
+	user_ids = {run.user_id for run in recent if run.user_id}
+	names = {u.id: u.fullname for u in db.session.query(User).filter(User.id.in_(user_ids))} if user_ids else {}
+	titles = {**MANUAL_REFRESH_TITLES, **{job_id: title for job_id, (title, _) in JOB_DESCRIPTIONS.items()}}
+
+	default_tz = current_app.config.get('SCHEDULER_TIMEZONE', 'America/New_York')
+	jobs = []
+	for job_id, _, trigger_args in SCHEDULED_JOBS:
+		title, schedule = JOB_DESCRIPTIONS[job_id]
+		last = (db.session.query(JobRun)
+		        .filter(JobRun.job_id == job_id, JobRun.trigger == 'scheduled')
+		        .order_by(JobRun.started_at.desc()).first())
+		jobs.append({
+			'title': title,
+			'schedule': schedule,
+			'next_run': next_run_time(trigger_args, default_tz).astimezone(EASTERN),
+			'last': _run_view(last, titles, names) if last else None,
+		})
+
+	return render_template(
+		'admin_scheduled_jobs.html',
+		jobs=jobs,
+		recent=[_run_view(run, titles, names) for run in recent],
+	)
