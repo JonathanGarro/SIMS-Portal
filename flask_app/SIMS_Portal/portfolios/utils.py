@@ -183,6 +183,27 @@ def is_public_product(product):
 	return product.product_status == 'Approved' and bool(product.external)
 
 
+# label shown on a product card: (text, Bootstrap badge classes, tooltip)
+PRODUCT_VISIBILITY_LABELS = {
+	'public': ('Public', 'text-bg-success', 'Shared publicly: anyone can see this product.'),
+	'pending': ('Awaiting review', 'text-bg-warning', 'Public sharing requested: members only until a SIMS Remote Coordinator approves it.'),
+	'members': ('Members only', 'text-bg-light border', 'Only logged-in SIMS members can see this product.'),
+}
+
+
+def product_visibility(product):
+	"""Who can see a product, for its card: 'public', 'pending' (asked to be public) or 'members'."""
+	if is_public_product(product):
+		return 'public'
+	if product.product_status == 'Pending Approval':
+		return 'pending'
+	return 'members'
+
+
+def product_visibility_label(product):
+	return PRODUCT_VISIBILITY_LABELS[product_visibility(product)]
+
+
 def can_view_product(product, user):
 	if product.product_status == 'Removed':
 		return bool(user.is_authenticated and user.is_admin == 1)

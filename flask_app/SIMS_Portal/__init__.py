@@ -97,6 +97,10 @@ def _init_templating(app):
 	def inject_ns_list():
 		return {'ns_list': get_ns_list()}
 
+	# "Public", "Awaiting review" or "Members only" on product cards
+	from SIMS_Portal.portfolios.utils import product_visibility_label
+	app.add_template_global(product_visibility_label)
+
 	# replaces Flask-Markdown, which is incompatible with Flask 3
 	@app.template_filter('markdown')
 	def markdown_filter(text):

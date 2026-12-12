@@ -865,3 +865,28 @@ div.dt-container div.dt-paging .page-item.disabled .page-link {
 	background-color: #fff;
 	color: #6c757d;
 }
+
+
+/* product cards on an emergency's pages: every card in a row is the same height,
+   and titles line up whether or not the labels above them wrap */
+.product-card-link {
+  display: flex;
+  width: 100%;
+  text-decoration: none;
+}
+
+.product-card {
+  width: 100%;
+  height: 100%;
+}
+
+.product-card-image {
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+/* room for two rows of labels on every card: a badge is 0.75rem text, 0.35em
+   padding above and below and a 1px border; the rows are 0.5rem apart */
+.product-card-labels {
+  min-height: calc(2 * (0.75rem * 1.7 + 2px) + 0.5rem);
+}
