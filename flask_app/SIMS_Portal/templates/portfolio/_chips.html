@@ -1,0 +1,11 @@
+{#- Type chips with counts. Rendered in the filter form, and again out of band after each
+    htmx filter change (see _results.html) so the counts follow the other filters. -#}
+{% import "v2/components.html" as c %}
+<fieldset class="pf-chips" id="pf-chips"{% if oob %} hx-swap-oob="true"{% endif %}>
+	<legend class="sr-only">Product type</legend>
+	<label class="ui-chip pf-chip"><input class="sr-only" type="radio" name="type" value="" id="pf-type-all"{% if not filters.type %} checked{% endif %}>All types</label>
+	{%- for t in type_list %}
+	{%- set n = type_counts.get(t, 0) %}
+	<label class="ui-chip pf-chip{% if not n and filters.type != t %} is-empty{% endif %}"><input class="sr-only" type="radio" name="type" value="{{ t }}" id="pf-type-{{ loop.index }}"{% if filters.type == t %} checked{% endif %}>{{ t }}{{ c.count(n) }}</label>
+	{%- endfor %}
+</fieldset>

@@ -1,0 +1,49 @@
+{#- Preview drawer body for a gallery card (routes.preview_portfolio). product: (Portfolio, User, Emergency). -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+{%- set p = product.Portfolio %}
+{%- set size = product_file_size(p) %}
+{%- set page_url = url_for('portfolios.view_portfolio', id=p.id) %}
+<div class="pf-preview">
+	<a class="pf-preview__cover" href="{{ page_url }}" aria-label="Open the product page for {{ p.title }}">{{ pf.cover(p, size='hero', eager=true) }}</a>
+	<div class="pf-preview__head">
+		<span class="u-overline">{{ p.type }}{% set fw = pf.format_word(p) %}{% if fw %} · {{ fw }}{% endif %}</span>
+		<h3 class="pf-preview__title">{{ p.title }}</h3>
+		{%- if current_user.is_authenticated %}<div>{{ c.visibility_pill(product_visibility(p)) }}</div>{% endif %}
+	</div>
+
+	<div class="u-cluster pf-preview__actions">
+		{%- if size %}
+		{{ c.button('Download (' ~ size ~ ')', href=url_for('portfolios.download_portfolio', id=p.id), variant='primary', icon_name='download') }}
+		{%- elif p.dropbox_file and current_user.is_authenticated %}
+		{{ c.button('Open in Dropbox', href=p.dropbox_file, variant='primary', icon_name='external', attrs={'target': '_blank', 'rel': 'noopener'}) }}
+		{%- endif %}
+		{{ c.button('Product page', href=page_url, icon_name='arrow') }}
+		{{ c.button('Copy link', icon_name='link', attrs={'data-pf-copy': url_for('portfolios.view_portfolio', id=p.id, _external=true)}) }}
+	</div>
+
+	<dl class="ui-dl pf-preview__dl">
+		<dt>Emergency</dt>
+		<dd>{% if current_user.is_authenticated %}<a href="{{ url_for('emergencies.view_emergency', id=p.emergency_id) }}">{{ product.Emergency.emergency_name }}</a>{% else %}{{ product.Emergency.emergency_name }}{% endif %}</dd>
+		{%- if current_user.is_authenticated %}
+		<dt>Made by</dt>
+		<dd>{% if product.User %}{{ c.person(product.User.firstname ~ ' ' ~ product.User.lastname, href='/profile/view/' ~ product.User.id) }}{% else %}<span class="u-muted">Unattributed</span>{% endif %}</dd>
+		{%- if collaborators %}
+		<dt>With</dt>
+		<dd class="u-stack u-stack--xs">{% for u in collaborators %}{{ c.person(u.firstname ~ ' ' ~ u.lastname, href='/profile/view/' ~ u.id) }}{% endfor %}</dd>
+		{%- endif %}
+		{%- endif %}
+		{%- if p.created_at %}
+		<dt>Uploaded</dt>
+		<dd><time datetime="{{ p.created_at.strftime('%Y-%m-%d') }}">{{ p.created_at.strftime('%-d %B %Y') }}</time></dd>
+		{%- endif %}
+		{%- if size %}<dt>File size</dt><dd class="u-num">{{ size }}</dd>{% endif %}
+	</dl>
+
+	{%- if p.description %}
+	<div class="pf-preview__desc">
+		<h4 class="u-overline u-m-0">About this product</h4>
+		<p class="pf-prose">{{ p.description }}</p>
+	</div>
+	{%- endif %}
+</div>

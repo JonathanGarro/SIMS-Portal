@@ -1,0 +1,49 @@
+{#- Gallery results. The whole block is swapped by the filter form (htmx); the type chips
+    come along out of band so their counts follow the other filters. -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+<div id="pf-results" class="pf-results" aria-live="polite" aria-busy="false">
+	<div class="pf-results__summary">
+		<p class="u-m-0 u-muted u-text-sm">
+			{%- if results.total == 0 %}No products match.
+			{%- elif results.total == total and not active_filters %}{{ results.total }} product{{ 's' if results.total != 1 }}
+			{%- else %}{{ results.total }} of {{ total }} product{{ 's' if total != 1 }} match{{ 'es' if results.total == 1 }}{% endif %}
+		</p>
+		{%- if active_filters %}
+		<a class="pf-clear" href="{{ url_for(gallery_endpoint, view=filters.view if filters.view != 'grid' else none) }}" hx-get="{{ url_for(gallery_endpoint, view=filters.view if filters.view != 'grid' else none) }}" hx-target="#pf-results" hx-swap="outerHTML" hx-push-url="true" data-pf-clear>{{ c.icon('x', size='sm') }}Clear filters</a>
+		{%- endif %}
+	</div>
+
+	{%- if results.total == 0 %}
+		{% call c.empty_state('No products match these filters.', body='Try a different word, another type, or clear the filters to see every product.', icon_name='search', page=true) %}
+			{%- if active_filters %}{{ c.button('Clear filters', href=url_for(gallery_endpoint), variant='secondary') }}{% endif %}
+		{% endcall %}
+	{%- elif filters.view == 'list' %}
+		{% call c.data_table(caption='Products', stack=true, cls='pf-list') %}
+			<thead>
+				<tr>
+					<th scope="col"><span class="sr-only">Cover</span></th>
+					<th scope="col">Product</th>
+					<th scope="col">Type</th>
+					<th scope="col">Emergency</th>
+					{%- if not public %}<th scope="col">Author</th>{% endif %}
+					<th scope="col" class="is-num">Date</th>
+					{%- if not public %}<th scope="col">Visibility</th>{% endif %}
+				</tr>
+			</thead>
+			<tbody>
+				{%- for r in results.items %}{{ pf.row(r, public) }}{% endfor %}
+			</tbody>
+		{% endcall %}
+		{%- if results.pages > 1 %}
+		<nav class="pf-pager" aria-label="Pages">
+			{%- if results.has_prev %}{{ c.button('Previous', href=gallery_url(page=results.prev_num), size='sm', icon_name='chev', cls='pf-pager__prev') }}{% endif %}
+			<span class="u-muted u-text-sm">Page {{ results.page }} of {{ results.pages }}</span>
+			{%- if results.has_next %}{{ c.button('Next', href=gallery_url(page=results.next_num), size='sm') }}{% endif %}
+		</nav>
+		{%- endif %}
+	{%- else %}
+		{% include "portfolio/_grid.html" %}
+	{%- endif %}
+</div>
+{%- if request.headers.get('HX-Request') %}{% with oob = true %}{% include "portfolio/_chips.html" %}{% endwith %}{% endif %}

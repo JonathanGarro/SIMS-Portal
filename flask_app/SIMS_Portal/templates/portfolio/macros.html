@@ -1,0 +1,66 @@
+{#- Portfolio macros (pf- prefix). Import with {% import "portfolio/macros.html" as pf %}.
+    Products come from the routes as Portfolio rows; `user` and `emergency` from the same row. -#}
+{% import "v2/components.html" as c %}
+
+{%- set TYPE_ICONS = {'Map': 'map', 'Infographic': 'chart', 'Dashboard': 'dashboard', 'Mobile Data Collection': 'phone', 'Assessment': 'file', 'Internal Analysis': 'chart', 'External Report': 'book', 'Code Snippet': 'code'} -%}
+{%- set TYPE_TONES = {'Map': 'blue', 'Infographic': 'amber', 'Dashboard': 'green', 'Mobile Data Collection': 'violet', 'Assessment': 'teal', 'Internal Analysis': 'blue', 'External Report': 'teal', 'Code Snippet': 'graphite'} -%}
+
+{%- macro type_icon(type) -%}{{ TYPE_ICONS.get(type, 'file') }}{%- endmacro -%}
+
+{#- Format word for display: 'PDF', or none for the catch-all OTHER. -#}
+{%- macro format_word(p) -%}{% if p.format and p.format|upper != 'OTHER' %}{{ p.format|upper }}{% endif %}{%- endmacro -%}
+
+{#- A product cover. Always draws the typographic type tile (type icon, type and format, title),
+    and lays the stored cover image over it when there is one. If the image can't load (an
+    unreachable store, an old broken upload), it removes itself and the tile shows. -#}
+{%- macro cover(p, size='card', eager=false) -%}
+{%- set url = product_cover_url(p) -%}
+<div class="pf-cover pf-cover--{{ size }}" data-tone="{{ TYPE_TONES.get(p.type, 'graphite') }}">
+	<div class="pf-cover__tile" aria-hidden="true">
+		<span class="pf-cover__icon">{{ c.icon(type_icon(p.type)) }}</span>
+		<span class="pf-cover__over">{{ p.type or 'Product' }}{% set fw = format_word(p) %}{% if fw %} · {{ fw }}{% endif %}</span>
+		<span class="pf-cover__title">{{ p.title }}</span>
+	</div>
+	{%- if url %}
+	<img class="pf-cover__img" src="{{ url }}" alt="" {% if not eager %}loading="lazy" {% endif %}decoding="async" onerror="this.remove()">
+	{%- endif %}
+</div>
+{%- endmacro -%}
+
+{#- Gallery card. row: (Portfolio, User, Emergency). public hides visibility and author. -#}
+{%- macro card(row, public=false, level=3) -%}
+{%- set p = row.Portfolio -%}
+<article class="ui-card ui-card--link ui-product-card pf-card">
+	<div class="ui-product-card__thumb pf-card__thumb">{{ cover(p) }}</div>
+	<div class="ui-product-card__body">
+		<span class="u-overline u-truncate">{{ p.type }}{% if row.Emergency %} · {{ row.Emergency.emergency_name }}{% endif %}</span>
+		<h{{ level }} class="ui-product-card__title"><a class="ui-stretched" href="{{ url_for('portfolios.view_portfolio', id=p.id) }}" data-pf-preview="{{ url_for('portfolios.preview_portfolio', id=p.id) }}">{{ p.title }}</a></h{{ level }}>
+		{%- set fw = format_word(p) %}
+		{%- if not public or fw %}
+		<div class="ui-product-card__meta">{% if not public %}{{ c.visibility_pill(product_visibility(p), size='sm') }}{% else %}<span></span>{% endif %}{% if fw %}<span class="u-mono">{{ fw }}</span>{% endif %}</div>
+		{%- endif %}
+		<div class="ui-product-card__meta ui-product-card__meta--start">
+			{%- if not public %}{% if row.User %}{{ c.avatar(row.User.firstname ~ ' ' ~ row.User.lastname, none, 20) }}<span class="u-truncate">{{ row.User.firstname }} {{ row.User.lastname }}</span>{% else %}<span class="u-truncate">Unattributed</span>{% endif %}<span aria-hidden="true">·</span>{% endif %}
+			{%- if p.created_at %}<time class="u-nowrap" datetime="{{ p.created_at.strftime('%Y-%m-%d') }}">{{ p.created_at.strftime('%-d %b %Y') }}</time>{% endif %}
+		</div>
+	</div>
+</article>
+{%- endmacro -%}
+
+{#- List view row (a table row with a 40px thumbnail). -#}
+{%- macro row(r, public=false) -%}
+{%- set p = r.Portfolio -%}
+<tr>
+	<td class="pf-list__thumb">{{ cover(p, size='mini') }}</td>
+	<td class="is-entity pf-list__title" data-label="Product"><a href="{{ url_for('portfolios.view_portfolio', id=p.id) }}" data-pf-preview="{{ url_for('portfolios.preview_portfolio', id=p.id) }}">{{ p.title }}</a></td>
+	<td data-label="Type">{{ p.type }}</td>
+	<td data-label="Emergency">{{ r.Emergency.emergency_name if r.Emergency else '' }}</td>
+	{%- if not public %}
+	<td data-label="Author">{% if r.User %}{{ r.User.firstname }} {{ r.User.lastname }}{% else %}<span class="u-muted">Unattributed</span>{% endif %}</td>
+	{%- endif %}
+	<td class="is-num" data-label="Date">{% if p.created_at %}<time datetime="{{ p.created_at.strftime('%Y-%m-%d') }}">{{ p.created_at.strftime('%-d %b %Y') }}</time>{% endif %}</td>
+	{%- if not public %}
+	<td data-label="Visibility">{{ c.visibility_pill(product_visibility(p), size='sm') }}</td>
+	{%- endif %}
+</tr>
+{%- endmacro -%}

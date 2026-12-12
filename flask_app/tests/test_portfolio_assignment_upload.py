@@ -7,6 +7,7 @@ import pytest
 from SIMS_Portal import db
 from SIMS_Portal.models import Assignment, Portfolio, User
 from SIMS_Portal.portfolios import routes as portfolio_routes
+from SIMS_Portal.portfolios import utils as portfolio_utils
 from tests.conftest import _login
 from tests.seed import ADMIN_ID, MEMBER_ID
 
@@ -28,6 +29,7 @@ def uploads(monkeypatch):
 	monkeypatch.setattr(portfolio_routes, 'save_portfolio_to_dropbox', fake_dropbox)
 	monkeypatch.setattr(portfolio_routes, 'save_cover_image', lambda form_file, user_id, type: 'x.png')
 	monkeypatch.setattr(portfolio_routes, 'send_slack_dm', lambda message, user: None)
+	monkeypatch.setattr(portfolio_utils, '_upload_to_s3', lambda local_path, key, content_type=None: None)
 	return saved
 
 

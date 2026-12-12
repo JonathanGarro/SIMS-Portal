@@ -1,0 +1,29 @@
+{#- Cards for one page of results, grouped by month when sorted by date, then the
+    "Load more" control. prev_month: the last month shown on the page before, so a month
+    that runs across pages isn't headed twice. -#}
+{% import "portfolio/macros.html" as pf %}
+{%- set by_date = filters.sort != 'title' -%}
+{%- set groups = results.items|groupby_month if by_date else [('', results.items)] -%}
+{%- for month, items in groups %}
+<section class="pf-month"{% if month %} aria-label="{{ month }}"{% endif %}>
+	{%- if month and month != prev_month %}<h2 class="pf-month__head">{{ month }}</h2>{% endif %}
+	<div class="pf-grid">
+		{%- for r in items %}{{ pf.card(r, public, level=3 if month else 2) }}{% endfor %}
+	</div>
+</section>
+{%- if loop.last %}
+<div class="pf-more" id="pf-more">
+	{%- if results.has_next %}
+	{%- set remaining = results.total - results.page * results.per_page %}
+	<a class="ui-btn ui-btn--secondary" href="{{ gallery_url(page=results.next_num) }}"
+	   hx-get="{{ gallery_url(page=results.next_num, more=1, after=month or none) }}" hx-target="#pf-more" hx-swap="outerHTML" hx-push-url="false" hx-indicator="#pf-more-busy">
+		Load {{ [remaining, results.per_page]|min }} more
+	</a>
+	<span class="ui-spinner ui-indicator" id="pf-more-busy" aria-hidden="true"></span>
+	<span class="u-muted u-text-sm">Showing {{ results.page * results.per_page if results.has_next else results.total }} of {{ results.total }}</span>
+	{%- elif results.pages > 1 %}
+	<span class="u-muted u-text-sm">All {{ results.total }} products shown.</span>
+	{%- endif %}
+</div>
+{%- endif %}
+{%- endfor %}

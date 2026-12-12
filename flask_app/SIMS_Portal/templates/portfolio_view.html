@@ -1,109 +1,124 @@
 {% extends "layout.html" %}
-{% from 'partials/forms.html' import post_button %}
+{#- Product page: the cover large, with details and actions in the rail. -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}">
+{%- if product.Portfolio.product_status != 'Approved' or not product.Portfolio.external %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Portfolio', url_for('portfolios.all_products') if current_user.is_authenticated else url_for('portfolios.portfolio')), (product.Portfolio.title, none)]) }}{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script>{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-	{% with messages = get_flashed_messages(with_categories=true) %}
-		   {% if messages %}
-			   {% for category, message in messages %}
-				   <div class="py-3 alert alert-{{ category }}">
-					   {{ message }} 
-				   </div>
-			   {% endfor %}
-		   {% endif %}
-	   {% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border-3 p-4 bg-light">
-				<div class="row">
-					<h2 class="sims-blue mb-5 portfolio-title">{{ product.Portfolio.title }}</h2>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Poster</h5>
-					{% if product.User %}
-					<h4><a href="/profile/view/{{product.Portfolio.creator_id}}" class="text-danger Montserrat">{{ product.User.firstname }} {{ product.User.lastname }}</a></h4>
-					{% else %}
-					<h4 class="text-secondary Montserrat">Unattributed</h4>
-					{% endif %}
-				</div>
-				{% if list_collaborators_user_info %}
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Collaborators</h5>
-					{% for collaborator in list_collaborators_user_info %}
-					<h4><a href="/profile/view/{{collaborator.id}}" class="text-danger Montserrat">{{collaborator.firstname}} {{collaborator.lastname}}</a></h4>
-					{% endfor %}
-				</div>
-				{% endif %}
-				{% if current_user.is_authenticated %}
-				<br>
-				<div class="btn-group" role="group" aria-label="Basic example">
-					{{ post_button('/portfolio/add_supporter/' ~ product.Portfolio.id, 'Add to Profile', 'btn btn-sm btn-success') }}&nbsp;
-					{{ post_button('/portfolio/remove_supporter/' ~ product.Portfolio.id, 'Remove from Profile', 'btn btn-sm btn-danger') }}&nbsp;
-					<a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership"><button type="button" class="btn btn-sm btn-secondary">?</button></a>
-				</div>
-				{% endif %}
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Product Visibility</h5>
-					<h4 class="text-danger Montserrat"><a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals">{{product.Portfolio.product_status}}</a></h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Emergency Response</h5>
-					<h4><a href={{url_for('emergencies.view_emergency', id=product.Portfolio.emergency_id)}} class='text-danger Montserrat'> {{ product.Emergency.emergency_name}}</a></h4>
-				</div>
+{%- set p = product.Portfolio %}
+{%- set visibility = product_visibility(p) %}
+{%- set size = product_file_size(p) %}
+{%- set fw = pf.format_word(p) %}
+{%- set is_owner = current_user.is_authenticated and (current_user.is_admin == 1 or (product.User and current_user.id == product.User.id)) %}
+<div class="ui-page pf-page">
+	{% call c.page_header(p.title, eyebrow=p.type ~ (' · ' ~ fw if fw else ''),
+	                      meta=[('siren', product.Emergency.emergency_name)] + ([('clock', 'Uploaded ' ~ p.created_at.strftime('%-d %B %Y'))] if p.created_at else []),
+	                      badge=c.visibility_pill(visibility) if current_user.is_authenticated else none) %}{% endcall %}
 
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Description</h5>
-					<p class='text-secondary'>{{ product.Portfolio.description}}</p>
-				</div>
-				
-				{% if product.Portfolio.learning_site_url %}
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Walkthrough</h5>
-					<p><a href='{{ product.Portfolio.learning_site_url}}' class="btn btn-sm btn-secondary mt-1" id="override-link-color">View Article</a></p>
-				</div>
-				{% endif %}
-				
-				{% if product.Portfolio.dropbox_file and current_user.is_authenticated %}
-				<div class="row">
-					<h5 class="text-secondary Montserrat mt-4">Source Files</h5>
-					<p><a href='{{product.Portfolio.dropbox_file}}' class="btn btn-sm btn-secondary mt-1" id="override-link-color">Access on Dropbox</a></p>
-				</div>
-				{% endif %}
-				{% if current_user.is_admin == 1 or (product.User and current_user.id == product.User.id) %}
+	{%- if current_user.is_authenticated and p.product_status == 'Removed' %}
+	{{ c.alert('Members no longer see it. Only administrators can open this page.', title='This product has been deleted.', tone='danger', icon_name='trash') }}
+	{%- elif current_user.is_authenticated and visibility == 'pending' %}
+	{% call c.alert(title='This product is awaiting review.', tone='warning', icon_name='clock') %}
+		Members can see it now. It will appear on the public portfolio once a SIMS Remote Coordinator approves it.
+		{%- if can_review %}<div class="pf-alert-action">{{ c.button('Review products for this emergency', href=url_for('portfolios.review_portfolio', dis_id=p.emergency_id), size='sm') }}</div>{% endif %}
+	{% endcall %}
+	{%- endif %}
 
-					  <a href="#" class="pt-5" data-bs-toggle="modal" data-bs-target="#confirm-delete"><button class='btn btn-danger w-100'>Delete Product</button></a>
-					  <!-- Modal -->
-						<div class="modal fade" id="confirm-delete" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-							<div class="modal-dialog modal-dialog-centered" role="document">
-							  <div class="modal-content">
-								<div class="modal-header">
-								  <h5 class="modal-title" id="exampleModalLongTitle">Delete This Product?</h5>
-								  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-								</div>
-								<div class="modal-body">
-								  <span>Are you sure you want to delete this product? It will be removed from the portfolio but remain accessible to administrators.</span>
-								</div>
-								<div class="modal-footer">
-								  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Nevermind</button>
-								  {{ post_button('/portfolio/delete/' ~ product.Portfolio.id, 'Delete', 'btn btn-danger') }}
-								</div>
-							  </div>
-							</div>
-						  </div>
-
-				{% endif %}
-			</div>
+	<div class="pf-product">
+		<div class="pf-product__cover">
+			<figure class="u-m-0">
+				{{ pf.cover(p, size='hero', eager=true) }}
+				<figcaption class="sr-only">Cover of {{ p.title }}</figcaption>
+			</figure>
 		</div>
-		<div class="col mx-4">
-			<div class='mb-5'>
-				{% if product.Portfolio.image_file and 'user' in product.Portfolio.image_file %}
-				<img src="/uploads/{{product.Portfolio.image_file}}" class="img img-fluid border border-1" alt="Product Image">
-				{% else %}
-				<img src="/static/assets/img/portfolio_placeholders/{{product.Portfolio.image_file}}" class="img img-fluid" alt="Product Placeholder Icon">
-				{% endif %}
+		<aside class="pf-product__rail" aria-label="Product details">
+			{% call c.card() %}
+			<div class="u-stack">
+				<div class="pf-product__actions">
+					{%- if size %}
+					{{ c.button('Download ' ~ (fw or 'file') ~ ' (' ~ size ~ ')', href=url_for('portfolios.download_portfolio', id=p.id), variant='primary', icon_name='download') }}
+					{%- elif not p.dropbox_file or not current_user.is_authenticated %}
+					{{ c.button('Download ' ~ (fw or 'file'), href=url_for('portfolios.download_portfolio', id=p.id), variant='primary', icon_name='download') }}
+					{%- endif %}
+					{%- if p.dropbox_file and current_user.is_authenticated %}
+					{{ c.button('Source files on Dropbox', href=p.dropbox_file, variant='primary' if not size else 'secondary', icon_name='external', attrs={'target': '_blank', 'rel': 'noopener'}) }}
+					{%- endif %}
+					<div class="pf-product__row">
+						{{ c.button('Copy link', icon_name='link', attrs={'data-pf-copy': url_for('portfolios.view_portfolio', id=p.id, _external=true)}) }}
+						{%- if p.learning_site_url %}{{ c.button('Walkthrough', href=p.learning_site_url, icon_name='book') }}{% endif %}
+					</div>
+				</div>
+
+				<dl class="ui-dl">
+					<dt>Emergency</dt>
+					<dd>{% if current_user.is_authenticated %}<a href="{{ url_for('emergencies.view_emergency', id=p.emergency_id) }}">{{ product.Emergency.emergency_name }}</a>{% else %}{{ product.Emergency.emergency_name }}{% endif %}</dd>
+					<dt>Made by</dt>
+					<dd>{% if product.User %}{{ c.person(product.User.firstname ~ ' ' ~ product.User.lastname, href='/profile/view/' ~ product.User.id) }}{% else %}<span class="u-muted">Unattributed</span>{% endif %}</dd>
+					{%- if collaborators %}
+					<dt>With</dt>
+					<dd class="u-stack u-stack--xs">{% for u in collaborators %}{{ c.person(u.firstname ~ ' ' ~ u.lastname, href='/profile/view/' ~ u.id) }}{% endfor %}</dd>
+					{%- endif %}
+					<dt>Type</dt>
+					<dd>{{ p.type }}</dd>
+					{%- if fw %}<dt>Format</dt><dd class="u-mono">{{ fw }}</dd>{% endif %}
+					{%- if size %}<dt>File size</dt><dd class="u-num">{{ size }}</dd>{% endif %}
+					{%- if current_user.is_authenticated %}
+					<dt>Visibility</dt>
+					<dd><a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals">{{ {'public': 'Shared publicly', 'pending': 'Members only, awaiting review', 'members': 'Members only'}[visibility] }}</a></dd>
+					{%- endif %}
+				</dl>
+
+				{%- if current_user.is_authenticated %}
+				<div class="pf-product__secondary">
+					{%- if not (product.User and current_user.id == product.User.id) %}
+					{%- if is_collaborator %}
+					<form method="POST" action="{{ url_for('portfolios.remove_supporter_from_product', product_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pf-linkbtn" type="submit">{{ c.icon('minus', size='sm') }}Remove from my profile</button></form>
+					{%- else %}
+					<form method="POST" action="{{ url_for('portfolios.add_supporter_to_product', product_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pf-linkbtn" type="submit">{{ c.icon('plus', size='sm') }}I worked on this: add to my profile</button></form>
+					{%- endif %}
+					{%- endif %}
+					<a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership">{{ c.icon('help', size='sm') }} About sharing products</a>
+					{%- if is_owner and p.product_status != 'Removed' %}
+					<button class="pf-linkbtn pf-linkbtn--danger" type="button" data-pf-dialog="pf-delete">{{ c.icon('trash', size='sm') }}Delete product</button>
+					{%- endif %}
+				</div>
+				{%- endif %}
 			</div>
+			{% endcall %}
+		</aside>
+		<div class="pf-product__main">
+
+			{%- if p.description %}
+			<section class="u-stack u-stack--sm" aria-labelledby="pf-about">
+				<h2 class="u-overline u-m-0" id="pf-about">About this product</h2>
+				<p class="pf-prose">{{ p.description }}</p>
+			</section>
+			{%- endif %}
+
+			{%- if related %}
+			<section class="u-stack" aria-labelledby="pf-related">
+				{{ c.section_head('More from ' ~ product.Emergency.emergency_name, href=url_for('portfolios.all_emergency_products', id=p.emergency_id) if current_user.is_authenticated else url_for('portfolios.portfolio', emergency=p.emergency_id), id='pf-related') }}
+				<div class="pf-related">{% for r in related %}{{ pf.card(r, public=not current_user.is_authenticated) }}{% endfor %}</div>
+			</section>
+			{%- endif %}
 		</div>
 	</div>
 </div>
-{% endblock content %}
+
+{%- if is_owner and p.product_status != 'Removed' %}
+<dialog class="pf-dialog" id="pf-delete" aria-labelledby="pf-delete-title">
+	<div class="pf-dialog__body">
+		<h2 class="pf-dialog__title" id="pf-delete-title">Delete {{ p.title }}?</h2>
+		<p class="u-m-0 u-muted">It will be removed from the portfolio, the emergency and every profile. Administrators can still see it.</p>
+	</div>
+	<div class="pf-dialog__foot">
+		<button class="ui-btn ui-btn--secondary" type="button" data-pf-dialog-close>Keep it</button>
+		<form method="POST" action="{{ url_for('portfolios.delete_portfolio', id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ui-btn ui-btn--danger" type="submit">{{ c.icon('trash') }}<span>Delete product</span></button></form>
+	</div>
+</dialog>
+{%- endif %}
+{% endblock %}
