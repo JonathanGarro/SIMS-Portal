@@ -7,20 +7,20 @@
 		<p class='text-secondary'>These are the products posted for this emergency response. Only logged-in SIMS members can see this list; products also shared publicly appear on the public portfolio once a SIMS Remote Coordinator approves them. Each product's label shows whether it is <span class='fw-bold'>Public</span>, <span class='fw-bold'>Awaiting review</span> for public sharing, or <span class='fw-bold'>Members only</span>. </p>
 		<div class="row row-cols-xxl-5 row-cols-lg-4 row-cols-md-3 row-cols-sm-2 row-cols-2 g-4 mt-4">
 			{% for product in emergency_portfolio %}
-			  	<div class="col d-flex align-items-stretch">
-					<a href="/portfolio/view/{{product.id}}">
-					<div class="card" id='portfolio-card'>
+			  	<div class="col d-flex">
+					<a href="/portfolio/view/{{product.id}}" class="product-card-link">
+					<div class="card product-card">
 						{% if 'portfolio_cover_images' in product.image_file %}
-						<img src="/uploads/{{product.image_file}}" class="card-img-top" alt="preview of product image">
+						<img src="/uploads/{{product.image_file}}" class="card-img-top product-card-image" alt="preview of product image">
 						{% else %}
-						<img src="/static/assets/img/portfolio_placeholders/{{product.image_file}}" class="card-img-top" alt="preview of product image">
+						<img src="/static/assets/img/portfolio_placeholders/{{product.image_file}}" class="card-img-top product-card-image" alt="preview of product image">
 						{% endif %}
-						<div class="card-body d-flex flex-column">
+						<div class="card-body">
 							{% include '_product_card_labels.html' %}
-							<h5 class="card-title mt-auto text-danger">{{product.title}}</h5>
-				    	</div>
-						</a>
+							<h5 class="card-title text-danger">{{product.title}}</h5>
+						</div>
 					</div>
+					</a>
 			  	</div>
 			{% endfor %}
 	</div>
