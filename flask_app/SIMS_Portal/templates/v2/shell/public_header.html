@@ -1,0 +1,24 @@
+{#- Header for visitors who are not signed in (public pages). -#}
+{%- import 'v2/components.html' as c -%}
+<header class="site-header" x-data="{ open: false }" x-on:keydown.escape="open = false">
+	<div class="site-header__inner">
+		<a class="site-brand" href="/">
+			<span class="app-mark app-mark--lg" aria-hidden="true"><img src="{{ url_for('static', filename='assets/img/SIMS-Logo-Dark.png') }}" alt="" width="24" height="24"></span>
+			<span class="site-brand__text"><span class="site-brand__name">SIMS</span><span class="site-brand__sub">Surge Information Management Support</span></span>
+		</a>
+		<nav class="site-nav" id="site-nav" aria-label="Main" x-bind:class="open && 'is-open'">
+			<ul>
+				{%- for href, label in [('/about', 'About'), ('/portfolio', 'Portfolio'), ('/members', 'Members'), ('/acronyms', 'Acronyms')] %}
+				<li><a href="{{ href }}"{% if request.path.startswith(href) %} aria-current="page"{% endif %}>{{ label }}</a></li>
+				{%- endfor %}
+				<li><a class="ui-btn ui-btn--primary ui-btn--sm" href="/login"{% if request.path == '/login' %} aria-current="page"{% endif %}>Log in</a></li>
+			</ul>
+		</nav>
+		<div class="site-header__tools">
+			<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" x-data x-on:click="$store.prefs.cycleTheme()" x-bind:aria-label="'Theme: ' + $store.prefs.theme + '. Change theme'" aria-label="Change theme" title="Change theme">
+				<span x-show="$store.prefs.theme === 'light'" x-cloak>{{ c.icon('sun') }}</span><span x-show="$store.prefs.theme === 'dark'" x-cloak>{{ c.icon('moon') }}</span><span x-show="$store.prefs.theme === 'system'">{{ c.icon('monitor') }}</span>
+			</button>
+			<button class="ui-btn ui-btn--ghost ui-btn--icon site-menu-btn" type="button" aria-controls="site-nav" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false" x-on:click="open = !open" aria-label="Menu">{{ c.icon('menu') }}</button>
+		</div>
+	</div>
+</header>

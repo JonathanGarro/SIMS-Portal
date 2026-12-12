@@ -1,0 +1,44 @@
+{#- Command palette (Ctrl/Cmd+K or "/"). Behaviour: Alpine.data('palette') in static/js/v2/app.js.
+    Built-in entries come from palette_base(); emergencies, members and national societies
+    are fetched once from /search/palette.json on first open. -#}
+{%- import 'v2/components.html' as c -%}
+<script type="application/json" id="palette-data">{{ palette_base()|tojson }}</script>
+<div x-data="palette" x-on:palette-open.window="show($event.detail && $event.detail.scope)">
+	<div class="app-palette" x-cloak x-show="open" x-bind:data-open="open ? 'true' : 'false'" x-on:keydown.escape.prevent.stop="hide()">
+		<div class="app-palette__backdrop" x-on:click="hide()"></div>
+		<div class="app-palette__dialog" role="dialog" aria-modal="true" aria-label="Command palette" x-trap.noscroll="open" x-show="open" x-transition.opacity.duration.150ms>
+			<div class="app-palette__input-row">
+				{{ c.icon('search') }}
+				<input class="app-palette__input" x-ref="input" type="text" role="combobox" aria-label="Search or run a command" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+					x-model="q" x-bind:placeholder="placeholder" x-bind:aria-activedescendant="flat.length ? 'palette-opt-' + sel : ''"
+					x-on:input="sel = 0" x-on:keydown.down.prevent="move(1)" x-on:keydown.up.prevent="move(-1)" x-on:keydown.enter.prevent="run()">
+				<button class="ui-btn ui-btn--ghost ui-btn--sm u-phone-only" type="button" x-on:click="hide()">Cancel</button>
+				<kbd class="ui-kbd u-hide-phone">Esc</kbd>
+			</div>
+			<ul class="app-palette__list" id="palette-list" role="listbox" aria-label="Results">
+				<template x-for="g in groups" x-bind:key="g.name">
+					<li role="presentation">
+						<div class="app-palette__group" role="presentation" x-text="g.name"></div>
+						<ul role="group" x-bind:aria-label="g.name">
+							<template x-for="it in g.items" x-bind:key="it.i">
+								<li class="app-palette__opt" role="option" x-bind:id="'palette-opt-' + it.i" x-bind:aria-selected="it.i === sel ? 'true' : 'false'" x-on:mousemove="sel = it.i" x-on:click="run(it)">
+									<svg class="ui-icon" aria-hidden="true" focusable="false"><use x-bind:href="'#i-' + (it.icon || 'arrow')"></use></svg>
+									<span class="app-palette__opt-label" x-text="it.label"></span>
+									<span class="app-palette__hint" x-text="it.hint"></span>
+								</li>
+							</template>
+						</ul>
+					</li>
+				</template>
+				<li class="app-palette__empty" role="presentation" x-show="!flat.length && !loading">No matches. Try an emergency, a member or a national society.</li>
+				<li class="app-palette__empty" role="presentation" x-show="failed && !q">Could not load emergencies and members. Pages and actions still work.</li>
+			</ul>
+			<div class="app-palette__foot">
+				<span class="u-hide-phone"><kbd class="ui-kbd">↑</kbd> <kbd class="ui-kbd">↓</kbd> move</span>
+				<span class="u-hide-phone"><kbd class="ui-kbd">↵</kbd> open</span>
+				<span class="u-hide-phone"><kbd class="ui-kbd">Esc</kbd> close</span>
+				<span class="app-palette__count" aria-live="polite" x-text="status"></span>
+			</div>
+		</div>
+	</div>
+</div>

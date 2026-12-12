@@ -90,16 +90,15 @@ def create_app(config_class=Config):
 
 
 def _init_templating(app):
-	from SIMS_Portal.main.utils import get_ns_list
-
-	# national society list for the nav dropdown in layout.html
-	@app.context_processor
-	def inject_ns_list():
-		return {'ns_list': get_ns_list()}
-
-	# "Public", "Awaiting review" or "Members only" on product cards
-	from SIMS_Portal.portfolios.utils import product_visibility_label
+	# "Public", "Awaiting review" or "Members only" on product cards: the label tuple
+	# (legacy Bootstrap cards) and the key ('public' | 'pending' | 'members') that the
+	# 2.0 visibility_pill macro takes
+	from SIMS_Portal.portfolios.utils import product_visibility, product_visibility_label
 	app.add_template_global(product_visibility_label)
+	app.add_template_global(product_visibility)
+
+	from SIMS_Portal.v2_shell import init_shell_templating
+	init_shell_templating(app)
 
 	# replaces Flask-Markdown, which is incompatible with Flask 3
 	@app.template_filter('markdown')

@@ -93,7 +93,7 @@ def test_page_lists_every_job_and_recent_runs(admin_client):
 	assert "Didn&#39;t finish" in page or "Didn't finish" in page  # a run cut off by a restart
 	assert 'Big Wig' in page and 'Manual' in page
 	assert 'Not run since run history began' in page  # e.g. the surge alert refresh
-	assert 'href="/admin/scheduled_jobs"' not in page  # the current page isn't linked in the sidebar
+	assert 'href="/admin/scheduled_jobs" aria-current="page"' in page  # the sidebar marks the current page
 
 
 def test_github_refresh_all_reports_failures_after_trying_every_emergency(app, monkeypatch):

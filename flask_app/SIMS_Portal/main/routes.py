@@ -62,6 +62,15 @@ def resources_slack_channels():
 	output = fetch_slack_channels()
 	return render_template('resources/slack_channels.html', output=output)
 
+@main.route('/search/palette.json')
+@login_required
+def palette_data():
+	"""Lookup data for the 2.0 command palette (Ctrl/Cmd+K): emergencies, active members
+	and national societies. Members only; removed emergencies only for admins."""
+	from flask_login import current_user
+	from SIMS_Portal.v2_shell import palette_data_for
+	return jsonify(palette_data_for(current_user))
+
 @main.route('/dashboard')
 @login_required
 def dashboard():

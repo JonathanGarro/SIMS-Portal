@@ -1,0 +1,377 @@
+{% extends "layout.html" %}
+{#- The SIMS 2.0 design system, rendered from the real tokens and macros. Served by the
+    preview runner at /__preview/styleguide. All data on this page is fictional. -#}
+{% import 'v2/components.html' as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/styleguide.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Preview', '/__preview/users'), ('Design system', none)]) }}{% endblock %}
+
+{% set swatch_groups = [
+	('Brand red', ['red-50', 'red-100', 'red-200', 'red-300', 'red-400', 'red-500', 'red-600', 'red-700', 'red-800', 'red-900']),
+	('Graphite neutrals', ['n-0', 'n-25', 'n-50', 'n-100', 'n-200', 'n-300', 'n-400', 'n-500', 'n-600', 'n-700', 'n-800', 'n-850', 'n-900', 'n-950']),
+	('Semantic (switch with the theme)', ['color-bg', 'color-surface', 'color-surface-sunken', 'color-surface-raised', 'color-surface-hover', 'color-border', 'color-border-strong', 'color-text', 'color-text-muted', 'color-text-subtle', 'color-brand', 'color-focus', 'color-shell']),
+	('Status solids', ['st-active-solid', 'st-alert-solid', 'st-closed-solid', 'st-success-solid', 'st-warning-solid', 'st-info-solid', 'st-danger-solid', 'st-neutral-solid']),
+	('Data-viz: categorical, then sequential', ['viz-1', 'viz-2', 'viz-3', 'viz-4', 'viz-5', 'viz-6', 'seq-1', 'seq-2', 'seq-3', 'seq-4', 'seq-5']),
+] %}
+
+{% block content %}
+<div class="ui-page" x-data="{ dir: document.documentElement.dir || 'ltr', setDir(d) { this.dir = d; document.documentElement.dir = d; document.documentElement.lang = d === 'rtl' ? 'ar' : 'en'; } }">
+
+	{% call c.page_header('Design system', eyebrow='SIMS Portal 2.0', lead='Tokens, components and patterns for every 2.0 page, rendered from static/css/v2 and templates/v2/components.html. Use the toggles to check light, dark, density and right-to-left. All data on this page is fictional.') %}
+		<div class="sg-toggles">
+			<div class="ui-seg" role="group" aria-label="Theme">
+				<button type="button" x-bind:aria-pressed="$store.prefs.theme === 'light' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('light')">{{ c.icon('sun') }}Light</button>
+				<button type="button" x-bind:aria-pressed="$store.prefs.theme === 'dark' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('dark')">{{ c.icon('moon') }}Dark</button>
+				<button type="button" x-bind:aria-pressed="$store.prefs.theme === 'system' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('system')">{{ c.icon('monitor') }}System</button>
+			</div>
+			<div class="ui-seg" role="group" aria-label="Density">
+				<button type="button" x-bind:aria-pressed="$store.prefs.density !== 'compact' ? 'true' : 'false'" x-on:click="$store.prefs.setDensity('comfortable')">Comfortable</button>
+				<button type="button" x-bind:aria-pressed="$store.prefs.density === 'compact' ? 'true' : 'false'" x-on:click="$store.prefs.setDensity('compact')">Compact</button>
+			</div>
+			<div class="ui-seg" role="group" aria-label="Direction">
+				<button type="button" x-bind:aria-pressed="dir === 'ltr' ? 'true' : 'false'" x-on:click="setDir('ltr')">LTR</button>
+				<button type="button" x-bind:aria-pressed="dir === 'rtl' ? 'true' : 'false'" x-on:click="setDir('rtl')">RTL</button>
+			</div>
+		</div>
+	{% endcall %}
+
+	<nav aria-label="On this page"><ul class="sg-nav">
+		{% for id, label in [('sg-example', 'Page header'), ('sg-colour', 'Colour'), ('sg-type', 'Type'), ('sg-space', 'Space, radius, elevation'), ('sg-buttons', 'Buttons'), ('sg-status', 'Status'), ('sg-tags', 'Tags and chips'), ('sg-cards', 'Cards and KPIs'), ('sg-people', 'People'), ('sg-tabs', 'Tabs'), ('sg-table', 'Table and filters'), ('sg-forms', 'Forms'), ('sg-feedback', 'Feedback'), ('sg-timeline', 'Timeline'), ('sg-overlays', 'Drawer and menu'), ('sg-legacy', 'Bootstrap bridge')] %}
+		<li><a href="#{{ id }}">{{ label }}</a></li>
+		{% endfor %}
+	</ul></nav>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-example" aria-labelledby="sg-example-h">
+		<h2 class="sg-h" id="sg-example-h">Page header</h2>
+		<p class="sg-lead"><code>c.page_header()</code>: eyebrow, title with a status badge, meta row, actions (one primary), tabs. No box around it. This is how the emergency operations room opens.</p>
+		<div class="sg-specimen">
+			{% call c.page_header('Cyclone Ilse 2026', eyebrow='Emergency · Tropical cyclone', badge=c.status_pill('Active', suffix='day 12', size='lg'), hero=true,
+				meta=[('pin', 'Coastal Region, Fictionland'), ('globe', 'GO 0000'), ('cal', 'Activated 30 Nov 2026'), ('user', 'Coordinator: N. Example')],
+				tab_items=[('overview', 'Overview', '#sg-example'), ('products', 'Products', '#sg-example', 18), ('people', 'People', '#sg-example', 9), ('availability', 'Availability', '#sg-example'), ('timeline', 'Timeline', '#sg-example'), ('learning', 'Learning', '#sg-example')],
+				current_tab='overview', tabs_label='Emergency sections', cls='u-mb-0') %}
+				{{ c.button('Report availability', icon_name='cal') }}
+				{{ c.button('Upload product', variant='primary', icon_name='upload', cls='ui-btn--keep') }}
+				{% call c.menu() %}
+					<a class="ui-menu__item" href="#sg-example">{{ c.icon('edit') }}Edit emergency</a>
+					<a class="ui-menu__item" href="#sg-example">{{ c.icon('link') }}Copy link</a>
+					<div class="ui-menu__sep"></div>
+					<button class="ui-menu__item" type="button">{{ c.icon('checkc') }}Close out</button>
+				{% endcall %}
+			{% endcall %}
+		</div>
+		<h3 class="sg-sub">KPI strip</h3>
+		<div class="ui-kpis">
+			{{ c.kpi('People', 9, delta='+2 this week', delta_tone='up', href='#sg-example', spark=[2, 3, 3, 5, 6, 8, 9]) }}
+			{{ c.kpi('Products', 18, delta='3 awaiting review', href='#sg-example', spark=[1, 4, 3, 8, 7, 12, 18]) }}
+			{{ c.kpi('Coverage this week', '71%', delta='-9 points', delta_tone='down') }}
+			{{ c.kpi('Open requests', 4, delta='1 due tomorrow') }}
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-colour" aria-labelledby="sg-colour-h">
+		<h2 class="sg-h" id="sg-colour-h">Colour</h2>
+		<p class="sg-lead">Red is a signal: the logo, the one primary action, and live emergency status. Links, headings and counts are neutral. Components use semantic tokens (<code>--color-*</code>, <code>--st-*</code>), never primitives. Hex values are read from the live CSS, so they change with the theme.</p>
+		{% for name, tokens in swatch_groups %}
+		<h3 class="sg-sub">{{ name }}</h3>
+		<div class="sg-swatches">
+			{% for t in tokens %}
+			<div class="sg-swatch"><div class="sg-swatch__chip sg-c--{{ t }}"></div><div class="sg-swatch__meta"><code>--{{ t }}</code><code data-token="--{{ t }}">&nbsp;</code></div></div>
+			{% endfor %}
+		</div>
+		{% endfor %}
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-type" aria-labelledby="sg-type-h">
+		<h2 class="sg-h" id="sg-type-h">Typography</h2>
+		<p class="sg-lead">IBM Plex Sans (400, 500, 600), Plex Sans Arabic and Plex Mono. Bold only for headings and key numbers; names and links 500; body 400. Numbers in tables and KPIs use <code>.u-num</code> (tabular).</p>
+		<div class="sg-specimen">
+			<div class="sg-type-row"><code>--fs-4xl 48/56</code><span class="sg-fs-4xl">Remote IM support</span></div>
+			<div class="sg-type-row"><code>--fs-3xl 36/44</code><span class="sg-fs-3xl">Cyclone Ilse 2026</span></div>
+			<div class="sg-type-row"><code>--fs-2xl 28/36</code><span class="sg-fs-2xl">Portfolio</span></div>
+			<div class="sg-type-row"><code>--fs-xl 22/28</code><span class="sg-fs-xl">Latest products</span></div>
+			<div class="sg-type-row"><code>--fs-lg 18/28</code><span class="sg-fs-lg">Affected districts, situation map</span></div>
+			<div class="sg-type-row"><code>--fs-md 16/24</code><span class="sg-fs-md">Body text sits at 16px for field readability; prose is capped near 68 characters with .u-measure.</span></div>
+			<div class="sg-type-row"><code>--fs-sm 14/20</code><span class="sg-fs-sm">Compact table cells, secondary text and form help.</span></div>
+			<div class="sg-type-row"><code>--fs-xs 12/16</code><span class="sg-fs-xs">Badges · metadata · 3 days ago</span></div>
+			<div class="sg-type-row"><code>.u-overline</code><span class="u-overline">Emergency · Flood</span></div>
+			<div class="sg-type-row"><code>.u-mono</code><span class="u-mono">GO 0000 · -12.4521, 48.2210 · shelter_map_v3.pdf</span></div>
+			<div class="sg-type-row"><code>.u-num</code><span class="u-num sg-fs-xl">1,284 · 0,071 · 19.8%</span></div>
+			<div class="sg-type-row"><code>Arabic (RTL)</code><span class="sg-arabic" lang="ar" dir="rtl">دعم إدارة المعلومات عن بُعد {{ c.badge('نشطة', 'active', dot=true) }}</span></div>
+			<div class="sg-type-row"><code>.u-prose</code><span class="u-prose">In prose, links carry the accent and an underline: <a href="#sg-type">read the response guide</a>.</span></div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-space" aria-labelledby="sg-space-h">
+		<h2 class="sg-h" id="sg-space-h">Space, radius, elevation</h2>
+		<p class="sg-lead">4px grid. Light mode uses borders first and shadows only for things that float; dark mode uses lighter surfaces.</p>
+		<div class="sg-two">
+			<div class="sg-specimen sg-spaces">
+				{% for n, px in [('1', 4), ('2', 8), ('3', 12), ('4', 16), ('5', 20), ('6', 24), ('8', 32), ('10', 40), ('12', 48), ('16', 64)] %}
+				<div class="sg-space"><i class="sg-w--{{ n }}"></i>--space-{{ n }} · {{ px }}px</div>
+				{% endfor %}
+			</div>
+			<div class="sg-specimen u-stack u-stack--lg">
+				<div class="sg-shapes"><div class="sg-shape sg-r-xs">xs 3</div><div class="sg-shape sg-r-sm">sm 6</div><div class="sg-shape sg-r-md">md 8</div><div class="sg-shape sg-r-lg">lg 12</div><div class="sg-shape sg-r-full">full</div></div>
+				<div class="sg-shapes"><div class="sg-shape sg-r-md">elev-0</div><div class="sg-shape sg-e-1">elev-1</div><div class="sg-shape sg-e-2">elev-2</div><div class="sg-shape sg-e-3">elev-3</div></div>
+			</div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-buttons" aria-labelledby="sg-buttons-h">
+		<h2 class="sg-h" id="sg-buttons-h">Buttons</h2>
+		<p class="sg-lead"><code>c.button(label, href=none, variant='secondary', size=none, icon_name=none, icon_only=false)</code>. One primary per view. Danger only for destructive confirms, labelled with the verb.</p>
+		<div class="sg-specimen sg-row">
+			{{ c.button('Upload product', variant='primary', size='lg', icon_name='upload') }}
+			{{ c.button('Primary', variant='primary') }}
+			{{ c.button('Secondary') }}
+			{{ c.button('Ghost', variant='ghost') }}
+			{{ c.button('Remove product', variant='danger') }}
+			{{ c.button('Read the guide', href='#sg-buttons', variant='link') }}
+			{{ c.button('Disabled', attrs={'disabled': true}) }}
+			{{ c.button('Small', size='sm') }}
+			{{ c.button('More actions', icon_name='more', icon_only=true) }}
+			{{ c.button('Download', href='#sg-buttons', icon_name='download', size='sm') }}
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-status" aria-labelledby="sg-status-h">
+		<h2 class="sg-h" id="sg-status-h">Status badges</h2>
+		<p class="sg-lead">Always colour + shape or icon + word. <code>c.status_pill(emergency.emergency_status)</code>, <code>c.visibility_pill(product_visibility(product))</code>, <code>c.availability_pill(state)</code>, <code>c.badge(label, tone)</code>.</p>
+		<div class="ui-grid ui-grid--2">
+			<div class="sg-specimen u-stack u-stack--sm"><span class="u-overline">Emergency status</span><div class="sg-row">{{ c.status_pill('Active') }}{{ c.status_pill('Alert') }}{{ c.status_pill('Closed') }}{{ c.status_pill('Removed') }}</div></div>
+			<div class="sg-specimen u-stack u-stack--sm"><span class="u-overline">Product visibility</span><div class="sg-row">{{ c.visibility_pill('public') }}{{ c.visibility_pill('pending') }}{{ c.visibility_pill('members') }}</div></div>
+			<div class="sg-specimen u-stack u-stack--sm"><span class="u-overline">Availability</span><div class="sg-row">{{ c.availability_pill('available') }}{{ c.availability_pill('partial', 'Partly') }}{{ c.availability_pill('deployed') }}{{ c.availability_pill('none') }}</div></div>
+			<div class="sg-specimen u-stack u-stack--sm"><span class="u-overline">Feedback tones</span><div class="sg-row">{{ c.badge('Saved', 'success', icon_name='checkc') }}{{ c.badge('Check dates', 'warning', icon_name='alert') }}{{ c.badge('Info', 'info') }}{{ c.badge('Upload failed', 'danger', icon_name='alert') }}{{ c.badge('Neutral') }}</div></div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-tags" aria-labelledby="sg-tags-h">
+		<h2 class="sg-h" id="sg-tags-h">Tags, filter chips, counts, keys</h2>
+		<div class="sg-specimen u-stack">
+			<div class="sg-row">{{ c.tag('QGIS') }}{{ c.tag('Kobo') }}{{ c.tag('Python') }}{{ c.tag('+4') }}</div>
+			<div class="sg-row" x-data="{ type: 'all' }">
+				{% for key, label, n in [('all', 'All', '1,284'), ('map', 'Map', 512), ('info', 'Infographic', 233), ('dash', 'Dashboard', 61)] %}
+				{{ c.chip(label, pressed=(key == 'all'), n=n, attrs={'x-on:click': "type = '" ~ key ~ "'", 'x-bind:aria-pressed': "type === '" ~ key ~ "' ? 'true' : 'false'"}) }}
+				{% endfor %}
+			</div>
+			<div class="sg-row">{{ c.kbd('Ctrl') }}{{ c.kbd('K') }}<span class="u-muted u-text-sm">opens the command palette;</span>{{ c.kbd('g') }}{{ c.kbd('e') }}<span class="u-muted u-text-sm">jumps to Emergencies</span>{{ c.count(18) }}</div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-cards" aria-labelledby="sg-cards-h">
+		<h2 class="sg-h" id="sg-cards-h">Cards</h2>
+		<p class="sg-lead">Surface, 1px border, 8px radius. Clickable cards use the stretched-link pattern: one link, the whole card is the target, hover raises the border.</p>
+		<h3 class="sg-sub">Product cards</h3>
+		<div class="ui-grid ui-grid--auto">
+			{{ c.product_card('Shelter sites, Port Vela district', '#sg-cards', type='Map', emergency='Cyclone Ilse 2026', visibility='pending', author='K. Example', date='2 h ago', size='PDF 18.4 MB') }}
+			{{ c.product_card('Situation overview #3', '#sg-cards', type='Infographic', emergency='Cyclone Ilse 2026', visibility='public', author='T. Sample', date='Yesterday', size='PNG 1.2 MB') }}
+			{{ c.product_card('3W: who does what where', '#sg-cards', type='Dashboard', emergency='River Basin Floods 2026', visibility='members', author='L. Demo', date='2 days ago', size='Link') }}
+			{{ c.product_card('Rapid needs assessment summary', '#sg-cards', type='Assessment', emergency='Highland Earthquake', visibility='members', author='M. Placeholder', date='3 days ago') }}
+		</div>
+		<h3 class="sg-sub">Emergency and member cards</h3>
+		<div class="ui-grid ui-grid--cards">
+			{{ c.emergency_card('Cyclone Ilse 2026', '#sg-cards', status='Active', type='Cyclone', place='Coastal Region, Fictionland', go_id='0000', stats=[(9, 'people'), (18, 'products'), (4, 'requests')], since='Day 12') }}
+			{{ c.emergency_card('Valley Drought Response 2026', '#sg-cards', status='Closed', type='Drought', place='Interior Province, Fictionland', go_id='0001', stats=[(14, 'people'), (41, 'products')], since='Mar to May 2026') }}
+			{{ c.member_card('Kofi Example', '#sg-cards', role='GIS Officer', org='Fictionland Red Cross', tags=['QGIS', 'ArcGIS', 'Kobo', 'Python', 'R'], availability='available', languages='EN FR') }}
+		</div>
+		<h3 class="sg-sub">Generic card, attention card, sunken card</h3>
+		<div class="ui-grid ui-grid--3">
+			{% call c.card('Open requests', head_end=c.button('All 4', href='#sg-cards', variant='ghost', size='sm')) %}
+				<ul class="ui-list">
+					<li><span class="u-grow">Affected area basemap<br><span class="u-text-xs u-muted">K. Example · due Thu 17 Dec</span></span></li>
+					<li><span class="u-grow">3W dashboard update<br><span class="u-text-xs u-muted">L. Demo · in progress</span></span></li>
+					<li><span class="u-grow">Kobo form: shelter assessment</span>{{ c.badge('Unassigned', 'warning') }}</li>
+				</ul>
+			{% endcall %}
+			{% call c.card('Needs your attention', overline_title=true, attention=true) %}
+				<div class="u-stack u-stack--sm u-text-sm">
+					<div class="u-cluster">{{ c.badge('3', 'warning', icon_name='clock') }}<span>products await your review</span></div>
+					<div class="u-cluster">{{ c.badge('40%', 'danger', icon_name='alert') }}<span>coverage next week</span></div>
+				</div>
+			{% endcall %}
+			{% call c.card('Links and tools', overline_title=true, sunken=true) %}
+				<ul class="ui-list">
+					<li><a href="#sg-cards">IFRC GO</a><span class="ui-list__end">{{ c.icon('external', cls='u-subtle') }}</span></li>
+					<li><span>Slack channel</span><span class="ui-list__end">{{ c.badge('Linked', 'success', icon_name='check') }}</span></li>
+					<li><span>GitHub repo</span><span class="ui-list__end">{{ c.badge('Not linked', icon_name='x') }}</span></li>
+				</ul>
+			{% endcall %}
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-people" aria-labelledby="sg-people-h">
+		<h2 class="sg-h" id="sg-people-h">Avatars and people</h2>
+		<p class="sg-lead"><code>c.avatar(name, src=none, size=32)</code>: initials on a neutral disc, never a red silhouette; a photo that fails to load falls back to the initials. <code>c.person(name, href, src, size, sub)</code> for table cells and team lists.</p>
+		<div class="sg-specimen u-stack">
+			<div class="sg-row">{% for s in [20, 24, 32, 40, 56, 96] %}{{ c.avatar('Noor Example', size=s) }}{% endfor %}{{ c.avatar('Broken Photo', src='/static/does-not-exist.png', size=56) }}</div>
+			<div class="sg-row">{{ c.person('K. Example', href='#sg-people', sub='GIS Officer') }}{{ c.person('L. Demo', sub='Data analyst') }}{{ c.person('Single', size=32) }}</div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-tabs" aria-labelledby="sg-tabs-h">
+		<h2 class="sg-h" id="sg-tabs-h">Tabs</h2>
+		<p class="sg-lead">Underline tabs, never pills. Link tabs for real URLs (<code>?tab=</code> or routes, lazy-loaded with htmx); client tabs with <code>alpine='tab'</code> for content already on the page. They scroll sideways with a fade on phones.</p>
+		<div class="sg-specimen u-stack">
+			{{ c.tabs([('overview', 'Overview', '#sg-tabs'), ('products', 'Products', '#sg-tabs', 18), ('people', 'People', '#sg-tabs', 9), ('learning', 'Learning', '#sg-tabs')], current='products', label='Link tabs example') }}
+			<div x-data="{ tab: 'cards' }" class="u-stack">
+				{{ c.tabs([('cards', 'Cards'), ('table', 'Table'), ('map', 'Map')], current='cards', label='Client tabs example', alpine='tab') }}
+				<p class="u-m-0 u-muted u-text-sm" x-text="'Showing the ' + tab + ' view.'">Showing the cards view.</p>
+			</div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-table" aria-labelledby="sg-table-h">
+		<h2 class="sg-h" id="sg-table-h">Table and filter bar</h2>
+		<p class="sg-lead">Compact rows (44px, 32px in compact density), no zebra stripes, the entity is the link, numbers and dates aligned to the end. With <code>stack=true</code> rows become list items on phones.</p>
+		{% call c.filter_bar(placeholder='Filter deployments', search_label='Filter deployments', id='sg-filters') %}
+			<div class="ui-filterbar__chips">{{ c.chip('Active', pressed=true) }}{{ c.chip('Ending this week') }}{{ c.chip('Remote') }}</div>
+			<div class="ui-filterbar__end">
+				<label class="sr-only" for="sg-sort">Sort</label>
+				<select class="ui-select ui-select--sm" id="sg-sort"><option>Newest first</option><option>Ending soonest</option></select>
+				{{ c.button('Export CSV', size='sm', icon_name='download') }}
+			</div>
+		{% endcall %}
+		{% call c.data_table(caption='Active deployments (fictional)', stack=true) %}
+			<thead><tr><th scope="col" aria-sort="ascending"><button type="button">Member {{ c.icon('chev-down', size='sm') }}</button></th><th scope="col">Emergency</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="is-end">Ends</th></tr></thead>
+			<tbody>
+				{% for name, em, role, state, ends in [('K. Example', 'Cyclone Ilse 2026', 'GIS Officer', 'deployed', '28 Dec 2026'), ('L. Demo', 'Cyclone Ilse 2026', 'Data Analyst', 'partial', '19 Dec 2026'), ('M. Placeholder', 'River Basin Floods 2026', 'Remote IM Supporter', 'deployed', '04 Jan 2027'), ('T. Sample', 'River Basin Floods 2026', 'Information Designer', 'available', '15 Dec 2026')] %}
+				<tr><td class="is-entity" data-label="Member">{{ c.person(name, href='#sg-table', size=20) }}</td><td data-label="Emergency">{{ em }}</td><td data-label="Role">{{ role }}</td><td data-label="Status">{{ c.availability_pill(state) }}</td><td class="is-num" data-label="Ends">{{ ends }}</td></tr>
+				{% endfor %}
+			</tbody>
+		{% endcall %}
+		<h3 class="sg-sub">Empty table</h3>
+		<div class="ui-table-wrap">
+			{% call c.empty_state('No remote coordinators yet.', body='Coordinators assigned to this emergency show here.') %}{{ c.button('Assign a coordinator', size='sm', icon_name='plus') }}{% endcall %}
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-forms" aria-labelledby="sg-forms-h">
+		<h2 class="sg-h" id="sg-forms-h">Forms</h2>
+		<p class="sg-lead">Labels above, help below, errors in words with an icon. Required fields say "(required)". Inputs are 16px so iOS does not zoom.</p>
+		<div class="sg-two">
+			<div class="u-stack">
+				{% call c.field('Product title', 'sg-f1', help='Shown on the card and in search. Keep it under 80 characters.') %}<input class="ui-input" id="sg-f1" value="Shelter sites, Port Vela district" aria-describedby="sg-f1-help">{% endcall %}
+				{% call c.field('Date of data', 'sg-f2', error='That date does not exist. Use DD/MM/YYYY.', required=true) %}<input class="ui-input" id="sg-f2" value="31/02/2026" aria-invalid="true" aria-describedby="sg-f2-error">{% endcall %}
+				{% call c.field('Product type', 'sg-f3') %}<select class="ui-select" id="sg-f3"><option>Map</option><option>Infographic</option><option>Dashboard</option></select>{% endcall %}
+			</div>
+			<div class="u-stack">
+				{% call c.field('Description', 'sg-f4', help='Markdown is supported.') %}<textarea class="ui-textarea" id="sg-f4" aria-describedby="sg-f4-help">Shelter locations from the 14 Dec assessment.</textarea>{% endcall %}
+				<div class="ui-field" x-data="{ vis: 'members' }">
+					<span class="ui-label" id="sg-vis">Who can see it</span>
+					<div class="ui-seg" role="group" aria-labelledby="sg-vis">
+						<button type="button" x-on:click="vis = 'members'" x-bind:aria-pressed="vis === 'members' ? 'true' : 'false'" aria-pressed="true">{{ c.icon('lock') }}Members only</button>
+						<button type="button" x-on:click="vis = 'public'" x-bind:aria-pressed="vis === 'public' ? 'true' : 'false'" aria-pressed="false">{{ c.icon('globe') }}Request public</button>
+					</div>
+					<span class="ui-help">Public requests are reviewed by a SIMS Remote Coordinator.</span>
+				</div>
+				<div class="ui-search">{{ c.icon('search') }}<label class="sr-only" for="sg-f5">Search</label><input class="ui-input" id="sg-f5" type="search" placeholder="Search products, emergencies, people"></div>
+			</div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-feedback" aria-labelledby="sg-feedback-h">
+		<h2 class="sg-h" id="sg-feedback-h">Alerts, toasts, empty states</h2>
+		<p class="sg-lead">Flashed messages render as toasts automatically (layout.html). From JS: <code>SIMS.toast('Saved', 'success')</code>; from an htmx response: <code>HX-Trigger: {"toast": {"message": "Saved", "tone": "success"}}</code>.</p>
+		<div class="u-stack">
+			{{ c.alert('Members can see it now; it appears on the public portfolio once a coordinator approves it.', title='This product is awaiting review.', tone='warning', icon_name='clock') }}
+			{{ c.alert('Products and lessons learned remain available.', title='This emergency is closed.', tone='neutral', icon_name='checkc') }}
+			{{ c.alert('Your availability for next week was saved.', tone='success') }}
+			{{ c.alert('The upload failed because the connection dropped. Try again.', title='Upload failed.', tone='danger') }}
+			<div class="sg-row">
+				<button class="ui-btn ui-btn--secondary" type="button" x-on:click="SIMS.toast('Product uploaded. It is visible to members.', 'success')">Show success toast</button>
+				<button class="ui-btn ui-btn--secondary" type="button" x-on:click="SIMS.toast('Upload failed: connection lost.', 'danger')">Show error toast</button>
+				<button class="ui-btn ui-btn--secondary" type="button" x-on:click="SIMS.openPalette()">Open command palette</button>
+			</div>
+			<div class="ui-grid ui-grid--2">
+				<div class="sg-specimen">{% call c.empty_state("You're all caught up.", body='Nothing needs you this week.', icon_name='checkc') %}{% endcall %}</div>
+				<div class="sg-specimen">{% call c.empty_state('No products match these filters.', body='Try removing a filter or searching for an emergency name.', icon_name='search', page=true) %}{{ c.button('Clear filters') }}{{ c.button('Upload product', variant='primary', icon_name='upload') }}{% endcall %}</div>
+			</div>
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-timeline" aria-labelledby="sg-timeline-h">
+		<h2 class="sg-h" id="sg-timeline-h">Timeline</h2>
+		<div class="ui-card">
+			{% call c.timeline(label='Activity') %}
+				{{ c.timeline_divider() }}
+				{% call c.timeline_item('10:42', kind='product', datetime='2026-12-12T10:42') %}<strong>K. Example</strong> uploaded <a href="#sg-timeline">Shelter sites map v3</a> {{ c.visibility_pill('pending') }}{% endcall %}
+				{% call c.timeline_item('09:30', kind='deployment', datetime='2026-12-12T09:30') %}<strong>M. Placeholder</strong> joined as Remote IM Supporter{% endcall %}
+				{% call c.timeline_item('09:15', kind='status', datetime='2026-12-12T09:15') %}Response extended to <strong>28 Dec 2026</strong>{% endcall %}
+				{% call c.timeline_item('Yesterday 17:02', datetime='2026-12-11T17:02') %}<strong>L. Demo</strong> commented on <a href="#sg-timeline">3W dashboard update</a>{% endcall %}
+			{% endcall %}
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block" id="sg-overlays" aria-labelledby="sg-overlays-h">
+		<h2 class="sg-h" id="sg-overlays-h">Drawer and menu</h2>
+		<p class="sg-lead">Drawers show detail without leaving the page (bottom sheet on phones). Open with <code>data-drawer-open="id"</code>; load the body with <code>hx-get</code> into <code>#id-body</code> if needed.</p>
+		<div class="sg-row">
+			<button class="ui-btn ui-btn--secondary" type="button" data-drawer-open="sg-drawer">{{ c.icon('expand') }}Open drawer</button>
+			{% call c.menu('Sort', icon_name='filter', icon_only=false, align='start') %}
+				<button class="ui-menu__item" type="button" aria-pressed="true">Newest first</button>
+				<button class="ui-menu__item" type="button">Oldest first</button>
+				<button class="ui-menu__item" type="button">Title A to Z</button>
+			{% endcall %}
+		</div>
+	</section>
+
+	{# ---------------------------------------------------------------- #}
+	<section class="sg-block sg-legacy" id="sg-legacy" aria-labelledby="sg-legacy-h">
+		<h2 class="sg-h" id="sg-legacy-h">Bootstrap bridge</h2>
+		<p class="sg-lead">Unconverted pages still use Bootstrap 5.3. <code>static/css/v2/bridge.css</code> maps its variables to the tokens so they follow the theme. Do not use these classes in new work.</p>
+		<div class="sg-two">
+			<div class="u-stack">
+				<div class="sg-row"><button class="btn btn-danger" type="button">btn-danger</button><button class="btn btn-secondary" type="button">btn-secondary</button><button class="btn btn-outline-danger" type="button">btn-outline-danger</button><span class="badge text-bg-secondary">Map</span><span class="badge text-bg-success">Public</span></div>
+				<div class="alert alert-warning m-0">A Bootstrap <strong>alert-warning</strong>.</div>
+				<ul class="nav nav-pills"><li class="nav-item"><a class="nav-link active" href="#sg-legacy">Cards</a></li><li class="nav-item"><a class="nav-link" href="#sg-legacy">Table</a></li></ul>
+				<input class="form-control" placeholder="form-control">
+			</div>
+			<div class="card"><div class="card-body"><h5 class="card-title text-danger">Card title (was red)</h5><p class="card-text text-secondary">Bootstrap card with muted text.</p><table class="table table-sm m-0"><thead><tr><th>Member</th><th>Role</th></tr></thead><tbody><tr><td>K. Example</td><td>GIS</td></tr><tr><td>L. Demo</td><td>Data</td></tr></tbody></table></div></div>
+		</div>
+	</section>
+
+	{% call c.drawer('sg-drawer', 'Shelter sites, Port Vela district') %}
+		<div class="u-stack">
+			<div class="ui-product-card__thumb ui-card"><div class="ui-product-card__type-tile">{{ c.icon('map') }}<span>Map</span></div></div>
+			<div class="u-cluster">{{ c.visibility_pill('pending') }}<span class="u-mono u-text-xs u-muted">PDF 18.4 MB</span></div>
+			<dl class="ui-dl"><dt>Emergency</dt><dd>Cyclone Ilse 2026</dd><dt>Author</dt><dd>{{ c.person('K. Example', size=20) }}</dd><dt>Created</dt><dd>12 Dec 2026</dd></dl>
+			<div class="u-cluster">{{ c.button('Download', icon_name='download', variant='primary') }}{{ c.button('Copy link', icon_name='link') }}</div>
+		</div>
+	{% endcall %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+	/* fill swatch hex values from the live CSS (they change with the theme) */
+	(function () {
+		function paint() {
+			var probe = document.createElement('i');
+			document.body.appendChild(probe);
+			document.querySelectorAll('[data-token]').forEach(function (el) {
+				probe.style.color = 'var(' + el.dataset.token + ')';
+				var m = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g) || [];
+				el.textContent = '#' + m.slice(0, 3).map(function (n) { return (+n).toString(16).padStart(2, '0'); }).join('').toUpperCase();
+			});
+			probe.remove();
+		}
+		paint();
+		new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+	})();
+</script>
+{% endblock %}

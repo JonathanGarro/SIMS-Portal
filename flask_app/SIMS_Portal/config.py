@@ -83,3 +83,7 @@ class Config:
 	# Last day (YYYY-MM-DD) members with a pre-16-character password may click
 	# "Remind me later" on the change-password page. Unset or past = they must change it.
 	PASSWORD_UPGRADE_DEADLINE = os.environ.get('PASSWORD_UPGRADE_DEADLINE')
+	# Google Analytics tag in layout.html. Off in tests and the local 2.0 preview so
+	# local page views never reach Google.
+	ANALYTICS_ENABLED = os.environ.get('ANALYTICS_ENABLED', '1') != '0'
+	ANALYTICS_ID = 'G-4YMC00C35S'

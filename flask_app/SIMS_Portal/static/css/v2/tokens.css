@@ -1,0 +1,173 @@
+/* ==========================================================================
+   SIMS Portal 2.0 design tokens
+   Source of truth: docs/v2/02-design-language.md section 3.
+   Three tiers: primitives (--red-*, --n-*) are never used in components;
+   semantic tokens (--color-*, --st-*) switch with the theme; component
+   tokens (--row-h, --card-pad) only where a component needs a knob.
+
+   Theme: <html data-theme="light|dark"> is set before first paint by the
+   inline script in layout.html (from localStorage "sims-theme", falling back
+   to the OS preference). Without JS the light theme is used.
+   Owned by the foundation; page agents read tokens, never redefine them.
+   ========================================================================== */
+
+:root {
+	/* primitives: brand red */
+	--red-50: #FEF2F3; --red-100: #FDE3E5; --red-200: #FAC4C9; --red-300: #F48F99;
+	--red-400: #FF6B76; --red-500: #E02B3A; --red-600: #C8102E; --red-700: #A30D25;
+	--red-800: #7E0B1E; --red-900: #3C1218;
+	/* primitives: graphite neutrals */
+	--n-0: #FFFFFF; --n-25: #FAFBFC; --n-50: #F5F6F8; --n-100: #EEF0F3; --n-200: #DDE1E6;
+	--n-300: #C3C9D1; --n-400: #98A2AE; --n-500: #6F7885; --n-600: #5B6470; --n-700: #3A424D;
+	--n-800: #242A33; --n-850: #1A1F27; --n-900: #171B22; --n-950: #12161C;
+	/* primitives: data-viz (categorical, then sequential) */
+	--viz-1: #3D6FE0; --viz-2: #E59400; --viz-3: #2E9E62; --viz-4: #8A5CD1; --viz-5: #0F9BA8; --viz-6: #6F7885;
+	--seq-1: #EEF0F3; --seq-2: #C9D6F5; --seq-3: #8FAEF0; --seq-4: #3D6FE0; --seq-5: #1D3F94;
+	/* gamification badge rarity (muted, accessible) */
+	--rarity-common: #2E9E62; --rarity-unusual: #B88600; --rarity-rare: #D45A12; --rarity-exceptional: #7E0B1E;
+
+	/* typography */
+	--font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+	--font-arabic: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+	--font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--lh-scale: 1;
+	--fs-2xs: .6875rem; --fs-xs: .75rem; --fs-sm: .875rem; --fs-md: 1rem; --fs-lg: 1.125rem;
+	--fs-xl: 1.375rem; --fs-2xl: 1.75rem; --fs-3xl: 2.25rem; --fs-4xl: 3rem;
+	--lh-2xs: calc(1rem * var(--lh-scale)); --lh-xs: calc(1rem * var(--lh-scale));
+	--lh-sm: calc(1.25rem * var(--lh-scale)); --lh-md: calc(1.5rem * var(--lh-scale));
+	--lh-lg: calc(1.75rem * var(--lh-scale)); --lh-xl: calc(1.75rem * var(--lh-scale));
+	--lh-2xl: calc(2.25rem * var(--lh-scale)); --lh-3xl: calc(2.75rem * var(--lh-scale));
+	--lh-4xl: calc(3.5rem * var(--lh-scale));
+	--fw-regular: 400; --fw-medium: 500; --fw-semibold: 600;
+	--tracking-caps: .04em;
+
+	/* spacing (4px grid) */
+	--space-0: 0; --space-px: 1px; --space-0-5: .125rem; --space-1: .25rem; --space-2: .5rem;
+	--space-3: .75rem; --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem;
+	--space-10: 2.5rem; --space-12: 3rem; --space-16: 4rem;
+
+	/* radius */
+	--radius-xs: 3px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-full: 999px;
+
+	/* motion */
+	--dur-instant: 0ms; --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms;
+	--ease-standard: cubic-bezier(.2, 0, 0, 1); --ease-enter: cubic-bezier(0, 0, .2, 1); --ease-exit: cubic-bezier(.4, 0, 1, 1);
+
+	/* layers */
+	--z-sticky: 100; --z-sidebar: 200; --z-dropdown: 300; --z-overlay: 400; --z-modal: 500; --z-toast: 600;
+
+	/* layout */
+	--sidebar-w: 248px; --sidebar-w-collapsed: 64px; --rail-w: 320px; --content-max: 1440px;
+	--topbar-h: 56px; --page-gutter: var(--space-8);
+	--row-h: 44px; --card-pad: var(--space-5); --focus-ring-w: 3px;
+	--control-h: 40px; --control-h-sm: 32px; --control-h-lg: 48px;
+
+	/* ---- semantic: light (default) ---- */
+	color-scheme: light;
+	--color-bg: var(--n-25);
+	--color-surface: var(--n-0);
+	--color-surface-sunken: var(--n-50);
+	--color-surface-raised: var(--n-0);
+	--color-surface-hover: var(--n-100);
+	--color-border: var(--n-200);
+	--color-border-strong: var(--n-300);
+	--color-text: var(--n-900);
+	--color-text-muted: var(--n-600);
+	--color-text-subtle: var(--n-500);
+	--color-text-on-brand: #FFFFFF;
+	--color-link: var(--n-900);
+	--color-link-accent: var(--red-700);
+	--color-brand: var(--red-600);
+	--color-brand-hover: var(--red-700);
+	--color-brand-pressed: var(--red-800);
+	--color-brand-tint: var(--red-50);
+	--color-focus: #1D4FC4;
+	--color-overlay: rgb(10 12 16 / .55);
+	--color-tag-bg: var(--n-100);
+	--color-tag-fg: var(--n-700);
+	/* the sidebar is always dark, in both themes */
+	--color-shell: var(--n-950);
+	--color-shell-raised: var(--n-850);
+	--color-shell-hover: #1C222B;
+	--color-shell-active: var(--n-800);
+	--color-shell-border: #232933;
+	--color-shell-text: #C9CED6;
+	--color-shell-text-strong: #FFFFFF;
+	--color-shell-text-muted: #8A93A0;
+	--color-shell-focus: #8FB2FF;
+	/* maps */
+	--map-land: #F1F2F4; --map-water: #DCE6F2; --map-border: #C3C9D1;
+
+	--elev-1: 0 1px 2px rgb(16 24 40 / .06), 0 1px 3px rgb(16 24 40 / .08);
+	--elev-2: 0 4px 8px -2px rgb(16 24 40 / .10), 0 2px 4px -2px rgb(16 24 40 / .06);
+	--elev-3: 0 20px 24px -4px rgb(16 24 40 / .10), 0 8px 8px -4px rgb(16 24 40 / .04);
+
+	/* status: emergency */
+	--st-active-fg: #A30D25;  --st-active-bg: #FDECEE;  --st-active-solid: #C8102E;
+	--st-alert-fg: #8A4B00;   --st-alert-bg: #FFF1D6;   --st-alert-solid: #E59400;
+	--st-closed-fg: #4A525D;  --st-closed-bg: #EEF0F3;  --st-closed-solid: #6F7885;
+	/* status: visibility / availability / feedback */
+	--st-success-fg: #136C42; --st-success-bg: #E3F4EA; --st-success-solid: #2E9E62;
+	--st-warning-fg: #8A4B00; --st-warning-bg: #FFF1D6; --st-warning-solid: #E59400;
+	--st-info-fg: #1D4FC4;    --st-info-bg: #E7EEFD;    --st-info-solid: #3D6FE0;
+	--st-danger-fg: #B4152B;  --st-danger-bg: #FDECEE;  --st-danger-solid: #C8102E;
+	--st-neutral-fg: #4A525D; --st-neutral-bg: #EEF0F3; --st-neutral-solid: #C3C9D1;
+}
+
+/* ---- semantic: dark ---- */
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--color-bg: var(--n-950);
+	--color-surface: var(--n-850);
+	--color-surface-sunken: #0E1116;
+	--color-surface-raised: var(--n-800);
+	--color-surface-hover: #222833;
+	--color-border: #2C333D;
+	--color-border-strong: var(--n-700);
+	--color-text: #E6E9ED;
+	--color-text-muted: var(--n-400);
+	--color-text-subtle: #8A93A0;
+	--color-link: #E6E9ED;
+	--color-link-accent: var(--red-400);
+	--color-brand: var(--red-600);
+	--color-brand-hover: #DB1F3B;
+	--color-brand-pressed: var(--red-700);
+	--color-brand-tint: var(--red-900);
+	--color-focus: #8FB2FF;
+	--color-overlay: rgb(0 0 0 / .65);
+	--color-tag-bg: var(--n-800);
+	--color-tag-fg: var(--n-200);
+	--color-shell: #0B0E12;
+	--color-shell-raised: #12161C;
+	--color-shell-hover: #161B22;
+	--color-shell-active: #1F252E;
+	--color-shell-border: #1C2129;
+	--map-land: #1E242C; --map-water: #12161C; --map-border: #3A424D;
+
+	--elev-1: 0 0 0 1px #2C333D;
+	--elev-2: 0 4px 12px rgb(0 0 0 / .40), inset 0 1px 0 rgb(255 255 255 / .04);
+	--elev-3: 0 24px 48px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .05);
+
+	--st-active-fg: #FF8F98;  --st-active-bg: #3C1218;
+	--st-alert-fg: #FFC266;   --st-alert-bg: #3A2A0E;
+	--st-closed-fg: #B7BFC9;  --st-closed-bg: #242A33;
+	--st-success-fg: #6EDB9F; --st-success-bg: #123323;
+	--st-warning-fg: #FFC266; --st-warning-bg: #3A2A0E;
+	--st-info-fg: #8FB2FF;    --st-info-bg: #14254A;
+	--st-danger-fg: #FF8F98;  --st-danger-bg: #3C1218;
+	--st-neutral-fg: #B7BFC9; --st-neutral-bg: #242A33; --st-neutral-solid: #4D5560;
+}
+
+/* Arabic and RTL: Plex Sans Arabic, taller lines, no caps tracking */
+:root[dir="rtl"], :lang(ar) { --font-sans: var(--font-arabic); --lh-scale: 1.15; --tracking-caps: 0; }
+
+/* density: comfortable (default) or compact */
+:root[data-density="compact"], [data-density="compact"] { --row-h: 32px; --card-pad: var(--space-4); }
+
+@media (max-width: 767.98px) {
+	:root { --page-gutter: var(--space-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}
