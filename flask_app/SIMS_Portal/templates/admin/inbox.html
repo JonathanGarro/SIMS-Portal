@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+	{% call c.page_header('Admin inbox', eyebrow='Admin', lead='Everything waiting on an admin across the Portal, with the longest wait shown first in each queue.') %}
+		{{ c.button('Refresh', icon_name='refresh', cls='ui-btn--keep', attrs={'hx-get': url_for('portal_admin.admin_inbox_queues'), 'hx-target': '#adm-inbox', 'hx-swap': 'outerHTML', 'hx-indicator': '#adm-inbox-busy'}) }}
+	{% endcall %}
+
+	{% include 'admin/_inbox_queues.html' %}
+</div>
+{% endblock %}

@@ -1,67 +1,44 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
 {% from 'partials/forms.html' import post_button %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Process acronyms') }}{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-2 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row mt-3 mb-5">
-    <div class="col col-md-3 rounded rounded-3 mb-5">
-        <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-                <div class="row">
-                    <div>
-                        <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-                    {% include 'partials/admin_nav.html' %}
-                    </div>
-                </div>
-            </div>		
-        </div>
-        <div class="col g-5">
-            <div>
-                <h2 class="text-dark Montserrat mb-3">Approve New Acronyms</h2>
-                {% if pending_acronyms %}
-                <p class='text-dark'>Users that have logged into the SIMS Portal to save an acronym have their submissions automatically approved. However, if an anonymous user submits an acronym, it has to be manually approved by an administrator. When approving, ensure that the relevant fields have been filled out correctly, and that they provided a legitimate name and email address for attribution. Click on the "View" link to see more details, including translations to other languages.</p>
-                
-                <table class='table'>
-                    <thead>
-                        <tr>
-                            <th>Acronym (English)</th>
-                            <th>Definition (English)</th>
-                            <th>Submitter</th>
-                            <th>Record</th>
-                            <th class='text-end'>Process</th>
+{% set pending = pending_acronyms|list %}
+<div class="ui-page">
+	{% call c.page_header('Approve new acronyms', eyebrow='Admin', badge=c.count(pending|length, 'waiting') if pending else none) %}{% endcall %}
 
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for acronym in pending_acronyms %}
-                        <tr>
-                            <td>{{acronym.acronym_eng}}</td>
-                            <td>{{acronym.def_eng}}</td>
-                            <td><a href="mailto:{{ acronym.anonymous_submitter_email }}">{{acronym.anonymous_submitter_name}}</td>
-                            <td><a href='/view_acronym/{{acronym.id}}'>View</a></td>
-                            <td class='text-end'>{{ post_button('/acronym/approve/' ~ acronym.id, 'Approve', 'btn btn-sm btn-success') }} {{ post_button('/acronym/delete/' ~ acronym.id, 'Reject', 'btn btn-sm btn-danger') }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% else %}
-                <h3 class='text-secondary mt-2'>No acronyms to approve</h3>
-                {% endif %}
-                </div>
-            
-            </div>
-        
-        </div>
-    </div>
+	{% if pending %}
+	<p class="adm-note u-muted">Acronyms saved by signed-in members are approved automatically. Anonymous submissions wait here. Before approving, check the fields are filled in correctly and the submitter gave a real name and email for attribution. <strong>View</strong> shows the full record, including translations.</p>
+
+	{% call c.data_table(caption='Acronyms waiting for approval', stack=true, id='pending-acronyms') %}
+		<thead>
+			<tr>
+				<th scope="col">Acronym (English)</th>
+				<th scope="col">Definition (English)</th>
+				<th scope="col">Submitter</th>
+				<th scope="col" class="is-num">Submitted</th>
+				<th scope="col" class="is-end"><span class="sr-only">Actions</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for acronym in pending %}
+			<tr>
+				<td class="is-entity" data-label="Acronym"><a href="/view_acronym/{{ acronym.id }}">{{ acronym.acronym_eng or '(no English acronym)' }}</a></td>
+				<td data-label="Definition">{{ acronym.def_eng }}</td>
+				<td data-label="Submitter">{% if acronym.anonymous_submitter_email %}<a href="mailto:{{ acronym.anonymous_submitter_email }}">{{ acronym.anonymous_submitter_name or acronym.anonymous_submitter_email }}</a>{% else %}{{ acronym.anonymous_submitter_name or '—' }}{% endif %}</td>
+				<td class="is-num" data-label="Submitted">{% if acronym.date_added %}{{ acronym.date_added.strftime('%d %b %Y') }}{% else %}&mdash;{% endif %}</td>
+				<td class="is-end" data-label="Actions"><div class="adm-actions">{{ c.button('View', href='/view_acronym/' ~ acronym.id, size='sm', variant='ghost') }}{{ post_button('/acronym/approve/' ~ acronym.id, 'Approve', 'ui-btn ui-btn--secondary ui-btn--sm') }}{{ post_button('/acronym/delete/' ~ acronym.id, 'Reject', 'ui-btn ui-btn--danger ui-btn--sm') }}</div></td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	{% endcall %}
+	{% else %}
+	{{ c.empty_state('No acronyms to approve.', body='Anonymous acronym submissions wait here for an admin to check them.', icon_name='list', page=true) }}
+	{% endif %}
 </div>
-
-{% endblock content %}
+{% endblock %}

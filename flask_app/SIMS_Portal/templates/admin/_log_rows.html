@@ -1,0 +1,22 @@
+{# Rows of the activity log table, plus a "Show more" row that loads the next page in its place. #}
+{% import "admin/macros.html" as adm %}
+{% for row in logs %}
+{% set log, user = row.log, row.user %}
+<tr>
+	<td class="adm-logs__when" data-label="When">{% if log.timestamp %}<time datetime="{{ log.timestamp.isoformat() }}">{{ log.timestamp.strftime('%d %b %Y, %H:%M') }}</time>{% endif %}</td>
+	<td data-label="Severity">{{ adm.severity_pill(row.severity) }}</td>
+	<td class="adm-logs__msg" data-label="Message">{{ row.message }}</td>
+	<td data-label="Who">{% if user %}<a href="/profile/view/{{ user.id }}">{{ user.firstname }} {{ user.lastname }}</a>{% else %}<span class="u-muted">System process</span>{% endif %}</td>
+</tr>
+{% endfor %}
+{% if next_page %}
+{% set more_args = {'page': next_page, 'fragment': 'rows'} %}
+{% for k in ['q', 'severity', 'days', 'who'] %}{% if filters[k] %}{% set _ = more_args.update({k: filters[k]}) %}{% endif %}{% endfor %}
+<tr class="adm-logs__more">
+	<td colspan="4">
+		<button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" hx-get="{{ url_for('portal_admin.view_logs', **more_args) }}" hx-target="closest tr" hx-swap="outerHTML">
+			<span>Show {{ page_size }} more</span>
+		</button>
+	</td>
+</tr>
+{% endif %}

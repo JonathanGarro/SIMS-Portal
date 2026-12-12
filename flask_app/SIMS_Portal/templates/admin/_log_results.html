@@ -1,0 +1,47 @@
+{# Activity log results: severity chips, the count and the table. Swapped by htmx when a filter changes. #}
+{% import "v2/components.html" as c %}
+{%- macro log_href(overrides={}, extra={}) -%}
+{%- set args = dict(extra) -%}
+{%- for k in ['q', 'severity', 'days', 'who'] -%}
+{%- set v = overrides[k] if k in overrides else filters[k] -%}
+{%- if v %}{% set _ = args.update({k: v}) %}{% endif -%}
+{%- endfor -%}
+{{ url_for('portal_admin.view_logs', **args) }}
+{%- endmacro -%}
+<div id="adm-log-results" class="u-stack">
+	{# keeps the chosen severity when the search or selects change (the form owns it via form=) #}
+	<input type="hidden" name="severity" value="{{ filters.severity }}" form="logs-filters">
+	<div class="u-cluster u-cluster--between">
+		<nav class="u-cluster" aria-label="Severity">
+			{% set total_all = severity_counts.values()|sum %}
+			{{ c.chip('All', pressed=not filters.severity, n=total_all, href=log_href({'severity': ''}), attrs={'hx-get': log_href({'severity': ''}), 'hx-target': '#adm-log-results', 'hx-swap': 'outerHTML', 'hx-push-url': 'true'}) }}
+			{% for sev, label in [('ERROR', 'Errors'), ('WARNING', 'Warnings'), ('INFO', 'Info')] %}
+			{{ c.chip(label, pressed=filters.severity == sev, n=severity_counts.get(sev, 0), href=log_href({'severity': sev}), attrs={'hx-get': log_href({'severity': sev}), 'hx-target': '#adm-log-results', 'hx-swap': 'outerHTML', 'hx-push-url': 'true'}) }}
+			{% endfor %}
+		</nav>
+		<div class="u-cluster">
+			<p class="adm-logs__count u-m-0" aria-live="polite"><span class="u-num">{{ '{:,}'.format(total) }}</span> {{ 'entry' if total == 1 else 'entries' }}</p>
+			{% if total %}{{ c.button('Export CSV', href=log_href({}, {'format': 'csv'}), size='sm', icon_name='download', attrs={'hx-boost': 'false', 'download': ''}) }}{% endif %}
+		</div>
+	</div>
+
+	{% if logs %}
+	{% call c.data_table(caption='Activity log entries, newest first', stack=true, id='logs-table') %}
+		<thead>
+			<tr>
+				<th scope="col">When</th>
+				<th scope="col">Severity</th>
+				<th scope="col">Message</th>
+				<th scope="col">Who</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% include 'admin/_log_rows.html' %}
+		</tbody>
+	{% endcall %}
+	{% else %}
+	{% call c.empty_state('No log entries match.', body='Try a longer time range, another severity, or clear the search.', icon_name='activity') %}
+		{{ c.button('Clear filters', href=url_for('portal_admin.view_logs'), size='sm') }}
+	{% endcall %}
+	{% endif %}
+</div>

@@ -33,7 +33,9 @@ def test_logs_page_handles_untagged_messages_without_modifying_them(admin_client
 
 	html = admin_client.get('/admin/view_logs').get_data(as_text=True)
 	assert 'tagged failure' in html and 'untagged note' in html
-	assert '<span class="error">ERROR</span>' in html
+	# the tag becomes a severity pill (colour plus the word), and is stripped from the message
+	assert 'ui-badge--danger' in html and '<span class="ui-badge__label">Error</span>' in html
+	assert '[ERROR]' not in html
 
 	db.session.expire_all()
 	assert db.session.get(Log, 100).message == '[ERROR] tagged failure'

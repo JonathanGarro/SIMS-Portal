@@ -1,0 +1,46 @@
+{# Shared pieces of the acronym index and search results. #}
+{% import "v2/components.html" as c %}
+
+{% macro search_bar(column='acronym_eng', term='') %}
+{% call c.filter_bar(action=url_for('acronym.search_acronyms'), search_name='search_term', search_value=term, placeholder='Search acronyms', search_label='Search term', id='acronym-search') %}
+	<div class="ui-filterbar__end">
+		<label class="sr-only" for="acronym-search-column">Search in</label>
+		<select class="ui-select ui-select--sm" id="acronym-search-column" name="search_column">
+			{% for value, label in [('acronym_eng', 'Acronym (English)'), ('def_eng', 'Definition (English)'), ('acronym_esp', 'Acrónimo (Español)'), ('def_esp', 'Definición (Español)'), ('acronym_fra', 'Acronyme (Français)'), ('def_fra', 'Définition (Français)')] %}
+			<option value="{{ value }}"{% if column == value %} selected{% endif %}>{{ label }}</option>
+			{% endfor %}
+		</select>
+		{{ c.button('Search', type='submit', size='sm', icon_name='search') }}
+	</div>
+{% endcall %}
+{% endmacro %}
+
+{% macro table(acronyms, user_is_admin, user_info, caption) %}
+{% call c.data_table(caption=caption, stack=true, id='acronym-table') %}
+	<thead>
+		<tr>
+			<th scope="col">Acronym</th>
+			<th scope="col">Definition</th>
+			<th scope="col"><span lang="es">Español</span></th>
+			<th scope="col"><span lang="fr">Français</span></th>
+			<th scope="col" class="is-end"><span class="sr-only">Actions</span></th>
+		</tr>
+	</thead>
+	<tbody>
+		{% for acronym in acronyms %}
+		<tr>
+			<td class="is-entity" data-label="Acronym"><a href="/view_acronym/{{ acronym.id }}">{{ acronym.acronym_eng or '—' }}</a></td>
+			<td data-label="Definition">{{ acronym.def_eng or '' }}</td>
+			<td data-label="Español" lang="es">{{ acronym.acronym_esp or '—' }}</td>
+			<td data-label="Français" lang="fr">{{ acronym.acronym_fra or '—' }}</td>
+			<td class="is-end" data-label="Actions">
+				<div class="adm-actions">
+					{% if acronym.relevant_link %}{{ c.button('Relevant link', href=acronym.relevant_link, variant='ghost', size='sm', icon_name='external', icon_only=true) }}{% endif %}
+					{% if user_is_admin or (user_info and user_info.id == acronym.added_by) %}{{ c.button('Edit ' ~ (acronym.acronym_eng or 'acronym'), href='/acronym/edit/' ~ acronym.id, variant='ghost', size='sm', icon_name='edit', icon_only=true) }}{% endif %}
+				</div>
+			</td>
+		</tr>
+		{% endfor %}
+	</tbody>
+{% endcall %}
+{% endmacro %}

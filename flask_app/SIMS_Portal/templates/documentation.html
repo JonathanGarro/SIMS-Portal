@@ -1,55 +1,59 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/admin.js') }}"></script>{% endblock %}
+
 {% block content %}
-    <div class="container">
-        <div id="hideMe">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                   {% if messages %}
-                       {% for category, message in messages %}
-                           <div class="mt-4 alert alert-{{ category }}">
-                               {{ message }} 
-                           </div>
-                       {% endfor %}
-                   {% endif %}
-            {% endwith %}
-        </div>
-    </div>
-    <div class="container my-5">
-        <div class='d-flex justify-content-between'>
-            <div>
-                <h3 class='text-danger Montserrat'>Resources and Documentation</h3>
-                <p class='text-secondary mb-4'>Guides, tutorials, and walkthroughs from across the SIMS network</p>
-            </div>
-            <div>
-                <div class="row mb-5">
-                    <div class="col d-flex flex-column">
-                        <a href="/add_documentation" class="btn btn-danger mb-1"><span class="text-light">Add Documentation</span></a>
-                        <a href="/acronyms" class="btn btn-secondary">View Acronyms</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <table class='table table-striped table-hover table-vert-align' id='datatable-documentation'>
-            <thead>
-                <tr>
-                    <th>Title</th>
-                    <th>Category</th>
-                    <th>Summary</th>
-                    <th>Author</th>
-                    <th>Related Product</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for document in documentation %}
-                    <tr>
-                        <td class="fw-bold text-lg"><a href="{{document.Documentation.url}}" class='link-danger' target="_blank" rel="noopener noreferrer">{{document.Documentation.article_name}}</a></td>
-                        <td>{{document.Documentation.category}}</td>
-                        <td>{% if document.Documentation.summary|length > 200 %}{{document.Documentation.summary[:200]}}...{% else %}{{document.Documentation.summary[:200]}}{% endif %}</td>
-                        <td>{{document.User.fullname}}</td>
-                        <td><a href="/portfolio/view/{{document.Portfolio.id}}">{{document.Portfolio.title}}</a></td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    
-{% endblock content %}
+{% set docs = documentation|sort(attribute='Documentation.article_name') %}
+{% set categories = docs|map(attribute='Documentation.category')|select|unique|sort %}
+<div class="ui-page" x-data="resDocs">
+	{% call c.page_header('Documentation', eyebrow='Resources', lead='Guides, tutorials and walkthroughs from across the SIMS network, published on learn-sims.org.', meta=[('book', docs|length ~ ' articles')]) %}
+		{% if current_user.is_authenticated %}{{ c.button('Add documentation', href='/add_documentation', variant='primary', icon_name='plus') }}{% endif %}
+		{{ c.button('Acronyms', href='/acronyms', icon_name='list', variant='ghost') }}
+	{% endcall %}
+
+	<form class="ui-filterbar" role="search" x-on:submit.prevent>
+		<div class="ui-search ui-filterbar__search">
+			{{ c.icon('search') }}
+			<label class="sr-only" for="docs-q">Search documentation</label>
+			<input class="ui-input ui-input--sm" type="search" id="docs-q" placeholder="Search titles, summaries and authors" autocomplete="off" x-model="q">
+		</div>
+		<div class="ui-filterbar__chips res-chips" role="group" aria-label="Category">
+			<button class="ui-chip" type="button" x-on:click="cat = ''" x-bind:aria-pressed="cat === '' ? 'true' : 'false'" aria-pressed="true">All</button>
+			{% for cat in categories %}
+			<button class="ui-chip" type="button" x-on:click="pick({{ cat|tojson|forceescape }})" x-bind:aria-pressed="cat === {{ cat|tojson|forceescape }} ? 'true' : 'false'" aria-pressed="false">{{ cat }}</button>
+			{% endfor %}
+		</div>
+	</form>
+	<p class="u-text-sm u-muted res-summary" aria-live="polite" x-cloak x-show="q || cat"><span x-text="count"></span> matching</p>
+
+	{% if docs %}
+	<ul class="res-docs" role="list">
+		{% for d in docs %}
+		{% set doc = d.Documentation %}
+		{% set p = d.Portfolio %}
+		<li class="ui-card res-doc" data-doc data-cat="{{ doc.category or '' }}" data-text="{{ ((doc.article_name or '') ~ ' ' ~ (doc.summary or '') ~ ' ' ~ (d.User.fullname if d.User else ''))|lower }}" x-show="matches($el)">
+			<span class="u-overline">{{ doc.category or 'Uncategorised' }}{% if doc.featured %} · Featured{% endif %}</span>
+			<h2 class="res-doc__title"><a class="ui-stretched" href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.article_name }}<span class="sr-only"> (opens learn-sims.org)</span></a></h2>
+			{% if doc.summary %}<p class="res-doc__summary res-clamp-3 u-m-0">{{ doc.summary }}</p>{% endif %}
+			<div class="res-doc__foot u-text-sm u-muted">
+				{% if d.User %}<span class="u-truncate">{{ d.User.fullname }}</span>{% endif %}
+				{% if p and p.product_status != 'Removed' and (current_user.is_authenticated or product_visibility(p) == 'public') %}
+				<a class="ui-above res-doc__product" href="/portfolio/view/{{ p.id }}">{{ c.icon('grid', size='sm') }}<span class="u-truncate">{{ p.title }}</span></a>
+				{% endif %}
+			</div>
+		</li>
+		{% endfor %}
+	</ul>
+	<div x-cloak x-show="count === 0">
+		{% call c.empty_state('No articles match.', body='Try another word or category.', icon_name='search') %}
+			<button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" x-on:click="clear()">Clear filters</button>
+		{% endcall %}
+	</div>
+	{% else %}
+	{{ c.empty_state('No documentation yet.', body='Articles added from learn-sims.org show here.', icon_name='book', page=true) }}
+	{% endif %}
+</div>
+{% endblock %}

@@ -1,101 +1,110 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
 {% from 'partials/forms.html' import post_button %}
+
+{% set a = assignment_info.Assignment %}
+{% set member = assignment_info.User %}
+{% set emergency = assignment_info.Emergency %}
+{% set member_name = member.firstname ~ ' ' ~ member.lastname %}
+{% set can_act = current_user.is_admin == 1 or current_user.id == a.user_id or sims_co_check == True %}
+{% set can_edit = current_user.is_admin == 1 or current_user.id == member.id or sims_co_check == True %}
+{% set is_remote_support = a.role == 'Remote IM Support' %}
+{% set removed = a.assignment_status == 'Removed' %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency.emergency_name, '/emergency/' ~ emergency.id), ('Assignment', none)]) }}{% endblock %}
+
 {% block content %}
-
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-4 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border-3 p-4 bg-light rounded">
-			<a href='/profile/view/{{assignment_info.User.id}}'><h1 class="text-danger mb-1 emergency-title">{{assignment_info.User.firstname}} {{assignment_info.User.lastname}}</h1></a>
-			<h5 class="text-secondary mb-5">{{assignment_info.Assignment.role}} for <a href='/emergency/{{assignment_info.Emergency.id}}'>{{assignment_info.Emergency.emergency_name}}</a> </h5>
-
-				{% if current_user.is_admin == 1 or current_user.id == assignment_info.Assignment.user_id or sims_co_check == True %}
-				<h5 class="text-secondary Montserrat mt-2">Available Actions</h5>
-				<div class="list-group mt-2 border-0">
-					
-						{% if assignment_info.Assignment.role == 'Remote IM Support' %}
-							<a href="/portfolio/new_from_assignment/{{assignment_info.Assignment.id}}/{{assignment_info.User.id}}/{{assignment_info.Emergency.id}}" class="list-group-item list-group-item-action text-secondary">Upload Product</a>
-							<a href="/learning/assignment/new/{{assignment_info.Assignment.user_id}}/{{assignment_info.Assignment.id}}" class="list-group-item list-group-item-action text-secondary">Create Learning Review</a>
-						{% endif %}
-						
-						{% if current_user.is_admin == 1 or current_user.id == assignment_info.User.id or sims_co_check == True %}
-							<a href="/assignment/edit/{{assignment_info.Assignment.id}}" class="list-group-item list-group-item-action text-secondary">Edit Assignment</a>
-						{% if assignment_info.Assignment.assignment_status != 'Removed' %}
-							{{ post_button('/assignment/delete/' ~ assignment_info.Assignment.id, 'Delete Assignment', 'list-group-item list-group-item-action text-danger') }}
-						{% endif %}
-						
-					{% endif %}
-				</div>
-				{% endif %}	
-
-				{% if assignment_info.User.place_label %}
-				<div class="row">
-					<div>
-					<h5 class="text-secondary Montserrat mt-5">User's Location</h5>
-						<p class="text-danger fw-bold">{{assignment_info.User.place_label}}</p>
-					<h5 class="text-secondary Montserrat mt-1">Time Zone</h5>
-					<p class="text-danger fw-bold">{{assignment_info.User.time_zone}}</p>
-					</div>
-				</div>
+{%- set meta = [] -%}
+{%- if a.start_date -%}{% set _ = meta.append(('cal', a.start_date.strftime('%d %b %Y') ~ (' – ' ~ a.end_date.strftime('%d %b %Y') if a.end_date else ' – ongoing'))) %}{%- endif -%}
+{%- if member.place_label -%}{% set _ = meta.append(('pin', member.place_label)) %}{%- endif -%}
+{%- if member.time_zone -%}{% set _ = meta.append(('clock', member.time_zone)) %}{%- endif -%}
+<div class="ui-page">
+	{% call c.page_header(member_name, eyebrow='Assignment', lead=(a.role or 'Assignment') ~ ' for ' ~ emergency.emergency_name, meta=meta,
+	                      badge=c.badge('Removed', 'removed', icon_name='trash') if removed else (c.badge(a.assignment_status, 'success', dot=true) if a.assignment_status == 'Active' else none)) %}
+		{% if can_act %}
+			{% if is_remote_support %}
+			{{ c.button('Upload product', href='/portfolio/new_from_assignment/' ~ a.id ~ '/' ~ member.id ~ '/' ~ emergency.id, variant='primary', icon_name='upload') }}
+			{% endif %}
+			{% if can_edit %}
+			{{ c.button('Edit', href='/assignment/edit/' ~ a.id, icon_name='edit', cls='ui-btn--keep') }}
+			{% endif %}
+			{% if is_remote_support or (can_edit and not removed) %}{# learning review, delete #}
+			{% call c.menu('More assignment actions') %}
+				{% if is_remote_support %}
+				<a class="ui-menu__item" href="/learning/assignment/new/{{ a.user_id }}/{{ a.id }}">{{ c.icon('book') }}<span>Create learning review</span></a>
 				{% endif %}
-
-			</div>
-		</div>
-
-		<div class="col mx-4">
-			{% if assignment_info.Assignment.assignment_status == 'Removed' %}
-			<div class="alert alert-warning mb-4" role="">
-				This assignment has been marked for deletion. The data will remain in the system but will not appear in searches or other data aggregation views. 
-			</div>
+				{% if can_edit and not removed %}
+				{% if is_remote_support %}<div class="ui-menu__sep" role="separator"></div>{% endif %}
+				{{ post_button('/assignment/delete/' ~ a.id, 'Delete assignment', 'ui-menu__item asg-danger') }}
+				{% endif %}
+			{% endcall %}
 			{% endif %}
-			{% if assignment_info.Assignment.assignment_details %}
-			<h3 class="text-dark mt-4 emergency-title">Assignment Overview</h3>
-			<p class="pb-3">{{assignment_info.Assignment.assignment_details}}</p>
-			{% else %}
-			<h3 class="text-dark mt-4 emergency-title">Assignment Overview</h3>
-			<div class='py-2'><p class="alert alert-warning">This assignment is missing an overview. Use the "Edit Assignment" button to update what this user did during their deployment.</p></div>
-			{% endif %}
-			{% if count_assignment_portfolio > 0 %}
-			<h3 class="emergency-title">Product Highlights</h3>
-			<div class="row row-cols-3 row-cols-md-3 g-4 mt-2">
-				{% for product in assignment_portfolio %}
-					<div class="col d-flex align-items-stretch">
-						<a href="/portfolio/view/{{product.id}}">
-						<div class="card portfolio-card" style="width: 18rem;">
-							{% if 'user' in product.image_file %}
-							<img src="/uploads/{{product.image_file}}" class="card-img-top" alt="Product Image">
-							{% else %}
-							<img src="/static/assets/img/portfolio_placeholders/{{product.image_file}}" class="card-img-top" alt="Product Placeholder Icon">
-							{% endif %}
-				  		<div class="card-body d-flex flex-column">
-					  		<div>
-								  <button type="button" class="btn btn-secondary btn-sm mb-3">{{product.type}}</button>
-							  </div>
-							<h5 class="card-title text-danger">{{product.title}}</h5>
-						</div>
-						<div class="card-footer bg-transparent text-secondary mt-auto">
-							<small class="text-muted">{{product.product_status}}</small>
-							</a>
-					</div>
-			</div>
-			
-		</div>
-		{% endfor %}
-		</div>
 		{% endif %}
-				
+	{% endcall %}
+
+	{% if removed %}
+	{{ c.alert('This assignment was deleted. Its record stays in the Portal but no longer appears in searches or totals.', title='Deleted assignment', tone='warning', icon_name='trash') }}
+	{% endif %}
+
+	<div class="ui-split">
+		<div class="ui-split__main u-stack u-stack--xl">
+			<section aria-labelledby="overview-title">
+				{{ c.section_head('Overview', id='overview-title') }}
+				{% if a.assignment_details %}
+				<p class="asg-overview u-measure u-m-0">{{ a.assignment_details }}</p>
+				{% else %}
+				{% call c.alert(title='No overview yet', tone='neutral') %}
+					Add a few lines on what {{ member.firstname }} did in this assignment{% if can_edit %} with <a href="/assignment/edit/{{ a.id }}">Edit</a>{% endif %}. It helps reporting and the response history.
+				{% endcall %}
+				{% endif %}
+			</section>
+
+			<section aria-labelledby="products-title">
+				{{ c.section_head('Products' ~ (' (' ~ count_assignment_portfolio ~ ')' if count_assignment_portfolio else ''), id='products-title') }}
+				{% if count_assignment_portfolio > 0 %}
+				<div class="ui-grid ui-grid--cards">
+					{% for product in assignment_portfolio %}
+					{{ c.product_card(product.title, '/portfolio/view/' ~ product.id, type=product.type, emergency='', visibility=product_visibility(product),
+					                  thumb=('/uploads/' ~ product.image_file) if product.image_file and 'user' in product.image_file else none,
+					                  date=product.created_at.strftime('%d %b %Y') if product.created_at else none) }}
+					{% endfor %}
+				</div>
+				{% else %}
+				{% call c.empty_state('No products from this assignment yet.', body='Products uploaded from this assignment show here.' if is_remote_support else 'Products are uploaded from Remote IM Support assignments.', icon_name='grid') %}
+					{% if can_act and is_remote_support %}{{ c.button('Upload product', href='/portfolio/new_from_assignment/' ~ a.id ~ '/' ~ member.id ~ '/' ~ emergency.id, size='sm', icon_name='upload') }}{% endif %}
+				{% endcall %}
+				{% endif %}
+			</section>
 		</div>
+
+		<aside class="ui-split__rail">
+			{% call c.card(title='Details', level=2, id='assignment-details') %}
+			<dl class="ui-dl">
+				<dt>Member</dt>
+				<dd>{{ c.person(member_name, href='/profile/view/' ~ member.id, src=('/uploads/' ~ member.image_file) if member.image_file and member.image_file != 'default.png' else none, size=24) }}</dd>
+				<dt>Emergency</dt>
+				<dd><a href="/emergency/{{ emergency.id }}">{{ emergency.emergency_name }}</a></dd>
+				<dt>Role</dt>
+				<dd>{{ a.role or '—' }}</dd>
+				<dt>Dates</dt>
+				<dd>{% if a.start_date %}{{ a.start_date.strftime('%d %b %Y') }}{% if a.end_date %} – {{ a.end_date.strftime('%d %b %Y') }}{% endif %}{% else %}&mdash;{% endif %}</dd>
+				<dt>Remote</dt>
+				<dd>{{ 'Yes' if a.remote else ('No' if a.remote is not none else '—') }}</dd>
+				{% if a.hours %}
+				<dt>Hours</dt>
+				<dd class="u-num">{{ a.hours }}</dd>
+				{% endif %}
+				{% if member.place_label %}
+				<dt>Location</dt>
+				<dd>{{ member.place_label }}</dd>
+				<dt>Time zone</dt>
+				<dd>{{ member.time_zone or '—' }}</dd>
+				{% endif %}
+			</dl>
+			{% endcall %}
+		</aside>
 	</div>
 </div>
-{% endblock content %}
+{% endblock %}

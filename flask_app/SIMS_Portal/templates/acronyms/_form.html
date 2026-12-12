@@ -1,0 +1,46 @@
+{# The acronym form, shared by "Add acronym" and "Edit acronym". English is always open;
+   Spanish and French open when they hold data or an error. #}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+
+{% macro language(form, code, name, lang, open=false) %}
+{%- set fields = [form['acronym_' ~ code], form['def_' ~ code], form['expl_' ~ code]] -%}
+{%- set has_data = fields|selectattr('data')|list -%}
+{%- set has_errors = fields|selectattr('errors')|list -%}
+<details class="res-langform" id="lang-{{ code }}"{% if open or has_data or has_errors %} open{% endif %}>
+	<summary class="res-langform__summary">{{ c.icon('chev', cls='res-langform__chev', directional=true) }}<span>{{ name }}</span>{% if has_data and not open %}{{ c.badge('Filled in', 'success', icon_name='check') }}{% endif %}</summary>
+	<div class="adm-form res-langform__body" lang="{{ lang }}">
+		{{ adm.wtf_field(fields[0]) }}
+		{{ adm.wtf_field(fields[1], cls='ui-textarea') }}
+		{{ adm.wtf_field(fields[2], cls='ui-textarea', help='Optional: context, or where the term is used.') }}
+	</div>
+</details>
+{% endmacro %}
+
+{% macro acronym_form(form, cancel_href) %}
+<form method="POST" action="" class="u-stack u-stack--lg" id="acronymForm" novalidate>
+	{{ form.hidden_tag() }}
+	{% call c.card(title='Acronym and definition', id='acronym-languages') %}
+	<div class="u-stack">
+		{{ language(form, 'eng', 'English', 'en', open=true) }}
+		{{ language(form, 'esp', 'Spanish', 'es') }}
+		{{ language(form, 'fra', 'French', 'fr') }}
+	</div>
+	{% endcall %}
+
+	{% call c.card(title='Details', id='acronym-details') %}
+	<div class="adm-form">
+		<div class="adm-form adm-form--inline">
+			{{ adm.wtf_field(form.scope, cls='ui-select') }}
+			{{ adm.wtf_field(form.associated_ns, cls='ui-select') }}
+		</div>
+		{{ adm.wtf_field(form.relevant_link, help='A page that explains the term, if there is one.') }}
+	</div>
+	{% endcall %}
+
+	<div class="u-cluster">
+		{{ form.submit(class='ui-btn ui-btn--primary') }}
+		{{ c.button('Cancel', href=cancel_href, variant='ghost') }}
+	</div>
+</form>
+{% endmacro %}

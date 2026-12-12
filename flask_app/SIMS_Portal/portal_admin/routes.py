@@ -1,15 +1,17 @@
+import csv
+import io
 import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from flask import (
 	abort, request, render_template, url_for, flash, redirect,
-	Blueprint, current_app
+	Blueprint, Response, current_app
 )
 from flask_login import (
 	current_user, login_required
 )
-from sqlalchemy import desc, text
+from sqlalchemy import desc, func, or_, text
 
 from SIMS_Portal.users.utils import assign_profile
 from SIMS_Portal.badges.utils import award_badge
@@ -188,7 +190,7 @@ def admin_approve_members():
 @portal_admin.route('/admin/process_reviews')
 @login_required
 def admin_process_reviews():
-	open_reviews = db.session.query(Review, Emergency).join(Emergency, Emergency.id == Review.emergency_id).filter(Review.status == 'Open').all()
+	open_reviews = db.session.query(Review, Emergency).join(Emergency, Emergency.id == Review.emergency_id).filter(Review.status == 'Open').order_by(Review.created_at, Review.id).all()
 
 	return render_template('admin_process_reviews.html', open_reviews=open_reviews)
 
@@ -232,26 +234,144 @@ def admin_process_acronyms():
 	return render_template('admin_process_acronyms.html', pending_acronyms=pending_acronyms)
 
 
-@portal_admin.route('/admin/view_logs', methods=['GET', 'POST'])
+LOG_PAGE_SIZE = 100
+LOG_SEVERITIES = ('ERROR', 'WARNING', 'INFO')
+LOG_WINDOWS = {'1': 1, '7': 7, '30': 30, '365': 365, 'all': None}
+LOG_SYSTEM_USER_IDS = (0, 63)  # system processes and the Clara Barton bot account
+
+
+def _log_filters(args):
+	"""The activity log filters from the query string, with anything unknown dropped."""
+	severity = (args.get('severity') or '').upper()
+	days = args.get('days') or '30'
+	who = args.get('who') or ''
+	try:
+		page = max(1, int(args.get('page') or 1))
+	except ValueError:
+		page = 1
+	return {
+		'q': (args.get('q') or '').strip()[:200],
+		'severity': severity if severity in LOG_SEVERITIES else '',
+		'days': days if days in LOG_WINDOWS else '30',
+		'who': who if who in ('system', 'members') else '',
+		'page': page,
+	}
+
+
+def _log_severity():
+	"""A log's severity: the type the database trigger stored, or else the message's [TAG]."""
+	return func.upper(func.coalesce(Log.log_type, func.substring(Log.message, r'\[(\w+)\]')))
+
+
+def _log_query(filters, with_severity=True):
+	query = db.session.query(Log, User).outerjoin(User, User.id == Log.user_id)
+	window = LOG_WINDOWS[filters['days']]
+	if window:
+		query = query.filter(Log.timestamp >= datetime.utcnow() - timedelta(days=window))
+	if filters['q']:
+		like = '%' + filters['q'].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+		query = query.filter(or_(Log.message.ilike(like), (User.firstname + ' ' + User.lastname).ilike(like)))
+	if filters['who'] == 'system':
+		query = query.filter(or_(Log.user_id.is_(None), Log.user_id.in_(LOG_SYSTEM_USER_IDS)))
+	elif filters['who'] == 'members':
+		query = query.filter(Log.user_id.isnot(None), Log.user_id.notin_(LOG_SYSTEM_USER_IDS))
+	if with_severity and filters['severity']:
+		query = query.filter(_log_severity() == filters['severity'])
+	return query
+
+
+@portal_admin.route('/admin/view_logs', methods=['GET'])
 @login_required
 def view_logs():
-	if current_user.is_admin == 1:
-		logs = db.session.query(Log, User).outerjoin(User, User.id == Log.user_id).order_by(desc(Log.timestamp)).limit(1000).all()
-
-		# split a leading "[ERROR]"-style tag out of each message for display, without
-		# modifying the Log objects themselves (they're attached to the session)
-		rows = []
-		for log, user in logs:
-			message = log.message or ''
-			match = re.search(r'\[(\w+)\]', message)
-			severity = match.group(1) if match else ''
-			if match:
-				message = message.replace(match.group(0), '')
-			rows.append({'log': log, 'user': user, 'message': message, 'severity': severity})
-
-		return render_template('admin_logs.html', logs=rows)
-	else:
+	if current_user.is_admin != 1:
 		abort(403)
+
+	filters = _log_filters(request.args)
+	query = _log_query(filters)
+	if request.args.get('format') == 'csv':
+		return _logs_csv(query)
+	total = query.order_by(None).count()
+	offset = (filters['page'] - 1) * LOG_PAGE_SIZE
+	logs = query.order_by(desc(Log.timestamp), desc(Log.id)).offset(offset).limit(LOG_PAGE_SIZE).all()
+
+	# split a leading "[ERROR]"-style tag out of each message for display, without
+	# modifying the Log objects themselves (they're attached to the session)
+	rows = []
+	for log, user in logs:
+		message = log.message or ''
+		match = re.search(r'\[(\w+)\]', message)
+		severity = (log.log_type or (match.group(1) if match else '')).upper()
+		if match:
+			message = message.replace(match.group(0), '', 1).strip()
+		system = user is None or user.id in LOG_SYSTEM_USER_IDS
+		rows.append({'log': log, 'user': None if system else user, 'message': message, 'severity': severity})
+
+	# counts for the severity chips, within the other filters
+	severity_counts = dict(
+		_log_query(filters, with_severity=False)
+		.with_entities(_log_severity(), func.count(Log.id))
+		.group_by(_log_severity()).all()
+	)
+
+	context = dict(
+		logs=rows, filters=filters, total=total, severity_counts=severity_counts,
+		next_page=filters['page'] + 1 if offset + len(rows) < total else None,
+		shown=offset + len(rows), page_size=LOG_PAGE_SIZE,
+	)
+	if request.headers.get('HX-Request'):
+		# "Show more" asks for just the next rows; a filter change asks for the whole results block
+		template = 'admin/_log_rows.html' if request.args.get('fragment') == 'rows' else 'admin/_log_results.html'
+		return render_template(template, **context)
+	return render_template('admin_logs.html', title='Activity logs', **context)
+
+
+LOG_CSV_LIMIT = 10000
+
+
+def _logs_csv(query):
+	"""The filtered log as CSV (newest first, at most LOG_CSV_LIMIT rows)."""
+	out = io.StringIO()
+	writer = csv.writer(out)
+	writer.writerow(['timestamp', 'severity', 'message', 'user_id', 'user'])
+	for log, user in query.order_by(desc(Log.timestamp), desc(Log.id)).limit(LOG_CSV_LIMIT):
+		message = log.message or ''
+		match = re.search(r'\[(\w+)\]', message)
+		severity = (log.log_type or (match.group(1) if match else '')).upper()
+		if match:
+			message = message.replace(match.group(0), '', 1).strip()
+		# a leading =, +, - or @ would run as a formula when the file is opened in a spreadsheet
+		if message[:1] in ('=', '+', '-', '@'):
+			message = "'" + message
+		writer.writerow([log.timestamp.isoformat(sep=' ', timespec='seconds') if log.timestamp else '', severity, message,
+		                 log.user_id if log.user_id is not None else '', user.fullname if user else ''])
+	return Response(out.getvalue(), mimetype='text/csv',
+	                headers={'Content-Disposition': 'attachment; filename=sims-portal-activity-log.csv'})
+
+
+def _admin_inbox_context():
+	from SIMS_Portal.portal_admin.inbox import admin_inbox, admin_inbox_count, wait_in_words
+	queues = admin_inbox()
+	return {'queues': queues, 'waiting': admin_inbox_count(queues), 'checked_at': datetime.now(EASTERN),
+	        'wait_in_words': wait_in_words}
+
+
+@portal_admin.route('/admin/inbox')
+@login_required
+def admin_inbox():
+	"""Everything waiting on an admin, in one place."""
+	if current_user.is_admin != 1:
+		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
+		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	return render_template('admin/inbox.html', title='Admin inbox', **_admin_inbox_context())
+
+
+@portal_admin.route('/admin/inbox/_queues')
+@login_required
+def admin_inbox_queues():
+	"""The inbox cards alone, for htmx refreshes."""
+	if current_user.is_admin != 1:
+		abort(403)
+	return render_template('admin/_inbox_queues.html', **_admin_inbox_context())
 
 
 @portal_admin.route('/admin/assign_regional_focal_point', methods=['GET', 'POST'])

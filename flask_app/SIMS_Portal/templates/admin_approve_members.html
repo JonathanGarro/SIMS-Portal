@@ -1,69 +1,49 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
 {% from 'partials/forms.html' import post_button %}
-{% block content %}
-<div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-2 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row mt-3 mb-5">
-    <div class="col col-md-3 rounded rounded-3 mb-5">
-        <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-                <div class="row">
-                    <div>
-                        <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-                    {% include 'partials/admin_nav.html' %}
-                    </div>
-                </div>
-            </div>		
-        </div>
-        <div class="col g-5">
-            <div>
-                <h2 class="text-dark Montserrat mb-3">Approve New User Registrations</h2>
-                {% if pending_users|length > 0 %}
-                <h5 class='Montserrat text-dark mt-2'>Member Approval Process</h5>
-                <p class='text-dark'>Before approving a new user's registration, <span class='fw-bold'>use the "Check Slack" link to verify that they have associated the correct Slack ID</span>. This verification is important for ensuring that messages sent to them will be received, and that they did not accidentally (or purposefully) enter someone else's ID during the sign up process.</p>
-                
-                <table class='table'>
-                    <thead>
-                        <tr>
-                            <th>Member</th>
-                            <th>Status</th>
-                            <th>National Society</th>
-                            <th>Email</th>
-                            <th>Slack</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for user in pending_users %}
-                        <tr>
-                            <td><a href='/profile/view/{{user.User.id}}'>{{user.User.firstname}} {{user.User.lastname}}</a></td>
-                            <td>{{user.User.status}}</td>
-                            <td>{{user.NationalSociety.ns_name}}</td>
-                            <td>{{user.User.email}}</td>
-                            <td><a href='https://slack.com/app_redirect?team=T038EDXPB&channel={{user.User.slack_id}}'>Check Slack</a></td>
-                            <td class='text-end'>{{ post_button('/user/approve/' ~ user.User.id, 'Approve', 'btn btn-sm btn-success') }} {{ post_button('/user/delete/' ~ user.User.id, 'Reject', 'btn btn-sm btn-danger') }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% else %}
-                <h3 class='text-secondary mt-2'>No pending members to review</h3>
-                {% endif %}
-                </div>
-            
-            </div>
-        
-        </div>
-    </div>
-</div>
 
-{% endblock content %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Approve members') }}{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+	{% call c.page_header('Approve new members', eyebrow='Admin', badge=c.count(pending_users|length, 'waiting') if pending_users else none) %}{% endcall %}
+
+	{% if pending_users|length > 0 %}
+	{% call c.alert(title='Check Slack before approving', tone='warning') %}
+		Use <strong>Check Slack</strong> to confirm each person linked their own Slack account. Messages from the Portal go to that ID, and someone could enter another member's ID by mistake or on purpose.
+	{% endcall %}
+
+	<section class="ui-section">
+	{% call c.data_table(caption='Registrations waiting for approval', stack=true, id='pending-members') %}
+		<thead>
+			<tr>
+				<th scope="col">Member</th>
+				<th scope="col">National society</th>
+				<th scope="col">Email</th>
+				<th scope="col">Registered</th>
+				<th scope="col">Slack</th>
+				<th scope="col" class="is-end"><span class="sr-only">Actions</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for user in pending_users %}
+			<tr>
+				<td class="is-entity" data-label="Member">{{ c.person(user.User.firstname ~ ' ' ~ user.User.lastname, href='/profile/view/' ~ user.User.id) }}</td>
+				<td data-label="National society">{{ user.NationalSociety.ns_name }}</td>
+				<td data-label="Email"><span class="u-ltr">{{ user.User.email }}</span></td>
+				<td class="is-num" data-label="Registered">{% if user.User.created_at %}{{ user.User.created_at.strftime('%d %b %Y') }}{% else %}&mdash;{% endif %}</td>
+				<td data-label="Slack"><a href="https://slack.com/app_redirect?team=T038EDXPB&channel={{ user.User.slack_id }}" target="_blank" rel="noopener">Check Slack {{ c.icon('external', size='sm') }}</a></td>
+				<td class="is-end" data-label="Actions"><div class="adm-actions">{{ post_button('/user/approve/' ~ user.User.id, 'Approve', 'ui-btn ui-btn--secondary ui-btn--sm') }}{{ post_button('/user/delete/' ~ user.User.id, 'Reject', 'ui-btn ui-btn--danger ui-btn--sm') }}</div></td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	{% endcall %}
+	</section>
+	{% else %}
+	{{ c.empty_state('No registrations waiting.', body='New members who register show up here for approval. The admin inbox counts them too.', icon_name='users', page=true) }}
+	{% endif %}
+</div>
+{% endblock %}

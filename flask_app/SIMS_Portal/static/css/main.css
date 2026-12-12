@@ -652,12 +652,6 @@ body:not(.is-v2) input[type="checkbox"] {
 .custom-checkbox .custom-control-input:active ~ .custom-control-label::before {
   background-color: #C8FFC8; 
 }
-/* admin sidebar icons (Bootstrap Icons; sized to match the Feather SVGs they replaced) */
-.admin-nav .bi {
-	font-size: 1.25rem;
-	vertical-align: -0.2em;
-}
-
 /* Responsive tables: let every DataTable scroll horizontally inside its own box on
    narrow screens instead of widening the whole page (DataTables 2 wraps each table
    in a .dt-layout-table row; with the Bootstrap 5 styling its cell is a plain .col-12
@@ -670,17 +664,6 @@ div.dt-container .dt-layout-table > div {
 /* role profile competency tables: the competency name column (was an inline style on 88 cells) */
 .competency-name {
 	width: 40%;
-}
-
-/* acronym list/search: one column per language */
-.acronym-language-column {
-	flex: 1;
-	padding-right: 20px;
-}
-
-/* sticky admin sidebar card */
-.admin-sidebar {
-	top: 15px;
 }
 
 /* --- parity with production's Bootstrap 5.1 / DataTables 1 look (#158 follow-up) ---
