@@ -137,18 +137,6 @@
 	{% block v2_scripts %}{% endblock %}
 	<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.17.6/dist/cdn.min.js" integrity="sha384-ysJcnHb6oCzqAGKdoTm+IqKqmPKgxHT+ApZCawkyWOJfMq15WvzW3RRmHl7tWpEY" crossorigin="anonymous"></script>
 	<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" integrity="sha384-xIMl+lkjsDN8G/RIDBscY4bn6EwDgUiYfxXAt02gtaARqjJCvekwd9j1fMnY6n5x" crossorigin="anonymous"></script>
-	{%- if request.path == '/' %}
-	<script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12/lib/typed.min.js" integrity="sha384-NMn9+T8zIKnDUstqb5le7vdLNSyAgSU9DtEPT/b7ks9NJQpPk4Dc9b1tI8oyzimc" crossorigin="anonymous"></script>
-	<script>
-		var typed = new Typed(".typed", {
-			strings: [, "affected area basemaps.", "achievement infographics.", "mobile data collection.", "data analysis.", "dashboard creation.", "web visualizations."],
-			typeSpeed: 20,
-			backSpeed: 50,
-			backDelay: 1500,
-			loop: true
-		})
-	</script>
-	{%- endif %}
 	{% block scripts %}{% endblock %}
 </body>
 </html>
