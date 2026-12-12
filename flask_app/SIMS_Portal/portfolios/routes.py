@@ -19,7 +19,7 @@ from SIMS_Portal.users.utils import send_slack_dm
 from SIMS_Portal.main.utils import send_error_message, check_sims_co
 from SIMS_Portal.portfolios.utils import (
 	get_full_portfolio, save_portfolio_to_dropbox, save_cover_image,
-	can_view_product, deny_product_access
+	can_view_product, deny_product_access, emergency_products_query
 )
 
 portfolios = Blueprint('portfolios', __name__)
@@ -124,9 +124,9 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 		# send user a Slack message
 		if user_info.slack_id is not None:
 			if form.external.data == True:
-				message = 'You have successfully posted {} to the portal! Since you have requested that it be publicly visible, it has been added to the review queue for a SIMS Remote Coordinator. In the meantime, the product will be visible on your profile page to viewers that are logged in, and on your individual assignment page for this emergency.'.format(form.title.data)
+				message = 'You have successfully posted {} to the portal! Since you have requested that it be publicly visible, it has been added to the review queue for a SIMS Remote Coordinator. In the meantime, the product will be visible to logged-in members on your profile page, on the page for this emergency, and on your individual assignment page.'.format(form.title.data)
 			else:
-				message = 'You have successfully posted {} to the portal! It has been marked as "Personal", and is now visible on your profile page to viewers that are logged in, and on your individual assignment page for this emergency.'.format(form.title.data)
+				message = 'You have successfully posted {} to the portal! It has been marked as "Personal", and is now visible to logged-in members on your profile page, on the page for this emergency, and on your individual assignment page.'.format(form.title.data)
 			user = user_info.slack_id
 			send_slack_dm(message, user)
 		
@@ -361,8 +361,10 @@ def reject_portfolio(prod_id, dis_id):
 @portfolios.route('/portfolio/emergency_more/<int:id>')
 @login_required
 def all_emergency_products(id):
-	emergency_portfolio = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Emergency.id == id, Portfolio.product_status == 'Approved').all()
-	emergency_info = db.session.query(Emergency).filter(Emergency.id == id).first()
+	emergency_info = db.session.get(Emergency, id)
+	if emergency_info is None:
+		abort(404)
+	emergency_portfolio = emergency_products_query(id).order_by(Portfolio.created_at.desc()).all()
 	return render_template('emergency_more.html', emergency_portfolio=emergency_portfolio, emergency_info=emergency_info)
 
 @portfolios.route('/portfolio/profile_more/<int:id>')

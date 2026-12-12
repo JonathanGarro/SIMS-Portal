@@ -25,6 +25,7 @@ from SIMS_Portal.emergencies.utils import (
 	emergency_availability_chart_data, create_response_channel
 )
 from SIMS_Portal.main.utils import check_sims_co
+from SIMS_Portal.portfolios.utils import emergency_products_query
 from SIMS_Portal.learnings.utils import request_learnings
 from SIMS_Portal.tasks.utils import GitHubSyncError, get_issues, github_issues_for_repo
 
@@ -187,11 +188,10 @@ def view_emergency(id):
 	# get emergency information
 	emergency_info = db.session.query(Emergency, EmergencyType, NationalSociety).join(EmergencyType, EmergencyType.emergency_type_go_id == Emergency.emergency_type_id).join(NationalSociety, NationalSociety.ns_go_id == Emergency.emergency_location_id).filter(Emergency.id == id).first()
 
-	# count approved products for emergency
-	emergency_portfolio_size = len(db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Emergency.id == id, Portfolio.product_status == 'Approved').all())
-
-	# get 3 portfolio products for emergency
-	emergency_portfolio = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Emergency.id == id, Portfolio.product_status == 'Approved').limit(3).all()
+	# products for the emergency: members-only ones too, as this page needs a login
+	emergency_products = emergency_products_query(id)
+	emergency_portfolio_size = emergency_products.count()
+	emergency_portfolio = emergency_products.order_by(Portfolio.created_at.desc()).limit(3).all()
 
 	# check if story already exists for button filtering
 	check_for_story = db.session.query(Story, Emergency).join(Emergency, Emergency.id == Story.emergency_id).filter(Story.emergency_id == id).first()

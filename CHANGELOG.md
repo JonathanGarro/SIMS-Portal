@@ -5,6 +5,12 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.15.3 (Gallery Place) - 2026-12-12
+
+## Fixes
+
+- **Members-Only Products Show on the Emergency Page**: Products uploaded without **Share Publicly** were visible only on their creator's profile and assignment, so the SIMS network couldn't find them on the emergency they belong to. The emergency page and its **View All Products** page now list every product posted for the emergency, including members-only ones and ones still waiting for a SIMS Remote Coordinator's review, newest first. Both pages require a login, and the public portfolio still shows only products approved for public sharing. This includes members-only products posted before this release.
+
 # 1.15.2 (Gallery Place) - 2026-12-11
 
 ## Fixes

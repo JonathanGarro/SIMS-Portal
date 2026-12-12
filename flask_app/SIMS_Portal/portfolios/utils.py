@@ -169,6 +169,15 @@ def get_full_portfolio(id):
 # profile) or 'Pending Approval' (same, while a SIMS coordinator reviews them).
 # Only approved, external products are public. 'Removed' is a soft delete.
 
+def emergency_products_query(emergency_id):
+	"""
+	Products listed on an emergency's pages, which only logged-in members see:
+	every one that hasn't been removed, so members-only uploads ('Personal'
+	or awaiting review) appear there too, not just approved ones.
+	"""
+	return db.session.query(Portfolio).filter(Portfolio.emergency_id == emergency_id, Portfolio.product_status != 'Removed')
+
+
 def is_public_product(product):
 	"""Approved for external visitors: shown on the public portfolio and to anyone."""
 	return product.product_status == 'Approved' and bool(product.external)
