@@ -1,0 +1,57 @@
+{#- Emergency-area helpers. Import with {% import 'emergencies/macros.html' as em %}.
+    Uses the v2 components; the CSS is static/css/v2/pages/emergencies.css (em-*). -#}
+{% import 'v2/components.html' as c %}
+
+{#- Cover image URL of a product, or nothing when it only has a per-format placeholder
+    (product_card then draws a type tile). Uses the portfolio helper when it is available. -#}
+{%- macro thumb(p) -%}
+{%- if product_cover_url is defined -%}{{ product_cover_url(p) or '' }}
+{%- elif p.image_file and ('/' in p.image_file or 'user' in p.image_file) -%}/uploads/{{ p.image_file }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Profile photo URL, or none for the default picture (the avatar then shows initials). -#}
+{%- macro photo(user) -%}
+{%- if user and user.image_file and user.image_file != 'default.png' -%}/uploads/{{ user.image_file }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro full_name(user) -%}{{ user.firstname }} {{ user.lastname }}{%- endmacro -%}
+
+{#- A product card for an emergency page, with its visibility pill (Public / Awaiting review /
+    Members only). -#}
+{%- macro product(p, level=3, show_emergency=false) -%}
+{%- set t = thumb(p)|trim -%}
+{%- set author = (p.creator.firstname ~ ' ' ~ p.creator.lastname) if p.creator else none -%}
+{{ c.product_card(p.title, url_for('portfolios.view_portfolio', id=p.id), type=p.type,
+	emergency=(p.emergency_response.emergency_name if show_emergency and p.emergency_response else ''),
+	visibility=product_visibility(p), thumb=(t or none), author=author,
+	author_src=(photo(p.creator)|trim or none) if p.creator else none,
+	date=(p.created_at.strftime('%d %b %Y') if p.created_at else none), level=level) }}
+{%- endmacro -%}
+
+{#- "26 Jun 2026" -#}
+{%- macro date(d) -%}{% if d %}{{ d.strftime('%d %b %Y').lstrip('0') }}{% endif %}{%- endmacro -%}
+
+{#- Linked / not linked state of a response tool, as icon + word. -#}
+{%- macro tool_row(label, href) -%}
+<li>
+	{%- if href %}<a href="{{ href }}" target="_blank" rel="noopener">{{ label }}<span class="sr-only"> (opens in a new tab)</span></a><span class="ui-list__end">{{ c.badge('Linked', 'success', icon_name='check') }}</span>
+	{%- else %}<span class="u-muted">{{ label }}</span><span class="ui-list__end">{{ c.badge('Not linked', icon_name='x') }}</span>{% endif -%}
+</li>
+{%- endmacro -%}
+
+{%- macro ext_row(label, href) -%}
+<li><a href="{{ href }}" target="_blank" rel="noopener">{{ label }}<span class="sr-only"> (opens in a new tab)</span></a><span class="ui-list__end">{{ c.icon('external', cls='u-subtle') }}</span></li>
+{%- endmacro -%}
+
+{#- A WTForms field in the v2 form style: label, control, help and the error in words, wired
+    with aria-describedby / aria-invalid. kind: input | select | textarea | file. -#}
+{%- macro form_field(f, help=none, kind='input', required=false, attrs={}) -%}
+{%- set err = f.errors[0] if f.errors else none -%}
+{%- set described = ((f.id ~ '-help ') if help else '') ~ ((f.id ~ '-error') if err else '') -%}
+{%- set extra = dict(attrs) -%}
+{%- if described|trim %}{% set _ = extra.update({'aria-describedby': described|trim}) %}{% endif -%}
+{%- if err %}{% set _ = extra.update({'aria-invalid': 'true'}) %}{% endif -%}
+{%- set cls = {'input': 'ui-input', 'select': 'ui-select', 'textarea': 'ui-textarea', 'file': 'ui-input em-file'}[kind] -%}
+{% call c.field(f.label.text, f.id, help=help, error=err, required=required) %}{{ f(class=cls, **extra) }}{% endcall %}
+{%- endmacro -%}

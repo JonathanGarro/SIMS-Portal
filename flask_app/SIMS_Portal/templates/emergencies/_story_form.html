@@ -1,0 +1,24 @@
+{#- Response story form, shared by story_create.html and story_edit.html.
+    Needs: form, emergency_id, creating, story (when editing). -#}
+{% import 'v2/components.html' as c %}
+{% import 'emergencies/macros.html' as em %}
+<form method="POST" action="" enctype="multipart/form-data" class="em-form" novalidate>
+	{{ form.hidden_tag() }}
+	<fieldset class="ui-card em-fieldset">
+		<legend class="em-legend">Header</legend>
+		{%- if story and story.header_image and not story.header_image.startswith('default') %}
+		<img src="/uploads/{{ story.header_image }}" alt="Current header image" class="em-story__thumb">
+		{%- endif %}
+		{{ em.form_field(form.header_image, kind='file', help='JPG or PNG, ideally 1300 × 650 pixels: other sizes are resized and may crop.' ~ (' Leave empty to keep the current image.' if not creating else ''), attrs={'accept': '.jpg,.jpeg,.png'}) }}
+		{{ em.form_field(form.header_caption, help='Credit the photographer. Photos from the IFRC shaRED library carry their credit in the file details.') }}
+	</fieldset>
+	<fieldset class="ui-card em-fieldset">
+		<legend class="em-legend">Story</legend>
+		{{ em.form_field(form.entry, kind='textarea', help='Markdown works: "## Operation overview" makes a section heading, and links and hosted images work too.', attrs={'rows': 20, 'style': false}) }}
+	</fieldset>
+	<div class="em-form__actions">
+		<button class="ui-btn ui-btn--primary" type="submit">{{ 'Publish story' if creating else 'Save story' }}</button>
+		{{ c.button('Cancel', href=url_for('emergencies.view_emergency', id=emergency_id)) }}
+		{%- if not creating and current_user.is_admin == 1 %}<button class="ui-btn ui-btn--danger u-push" type="button" data-drawer-open="em-story-delete">{{ c.icon('trash') }}<span>Delete story</span></button>{% endif %}
+	</div>
+</form>

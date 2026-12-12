@@ -110,3 +110,89 @@ def emergency_availability_chart_data(dis_id):
 	
 	return formatted_week_dates, frequency_count
 
+
+
+# --- the emergency page ("operations room") -----------------------------------------
+
+WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+
+def availability_timeframes(today=None):
+	"""
+	Availability.timeframe keys for this week and next week.
+
+	availability/routes.py saves rows under an unpadded 'YYYY-W' key (and next week as
+	W + 1). This page used to look them up zero-padded, so in weeks 1 to 9 the lists came up
+	empty. Both spellings are returned for each week so either matches.
+	"""
+	today = today or datetime.today()
+	year, week, _ = today.isocalendar()
+	this_week = {f"{year}-{week}", f"{year}-{week:02d}"}
+	next_week = {f"{year}-{week + 1}", f"{year}-{week + 1:02d}"}
+	return sorted(this_week), sorted(next_week)
+
+
+def available_weekdays(dates):
+	"""Weekday names from a stored availability string like "['Monday, May 20', 'Tuesday, May 21']"."""
+	found = re.findall(r'(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)', dates or '')
+	return [day for day in WEEKDAYS if day in found]
+
+
+def role_group(role):
+	"""Which team list an assignment belongs on: 'coordinator', 'remote' or 'field'."""
+	if role == 'SIMS Remote Coordinator':
+		return 'coordinator'
+	if role == 'Remote IM Support':
+		return 'remote'
+	return 'field'
+
+
+def cumulative_series(dates, start, end, points=8):
+	"""Running total of `dates` at `points` evenly spaced moments from start to end (a sparkline)."""
+	dates = sorted(d for d in dates if d is not None)
+	if not dates or points < 2:
+		return []
+	start = min(start or dates[0], dates[0])
+	end = max(end or dates[-1], dates[-1])
+	span = (end - start).total_seconds() or 1
+	series = []
+	for i in range(points):
+		moment = start + timedelta(seconds=span * i / (points - 1))
+		series.append(sum(1 for d in dates if d <= moment))
+	return series
+
+
+def as_datetime(value):
+	"""Dates and datetimes on one scale, for sorting the activity timeline."""
+	if value is None:
+		return None
+	if isinstance(value, datetime):
+		return value
+	return datetime(value.year, value.month, value.day)
+
+
+def emergency_activity(emergency, assignments, products, reviews, story, limit=40):
+	"""
+	The activity timeline, newest first, built from records the Portal already keeps:
+	the activation, people joining (assignment start dates), products uploaded,
+	operational reviews and the response story. Each item is a dict with `kind`
+	(the timeline node colour), `type`, `when` and the record it is about.
+	"""
+	items = []
+	if emergency.created_at:
+		items.append({'type': 'activated', 'kind': 'status', 'when': emergency.created_at, 'emergency': emergency})
+	for assignment, user in assignments:
+		when = as_datetime(assignment.start_date) or assignment.created_at
+		if when:
+			items.append({'type': 'joined', 'kind': 'deployment', 'when': when, 'assignment': assignment, 'user': user, 'date_only': True})
+	for product in products:
+		if product.created_at:
+			items.append({'type': 'product', 'kind': 'product', 'when': product.created_at, 'product': product})
+	for review in reviews:
+		if review.created_at:
+			items.append({'type': 'review', 'kind': 'note', 'when': review.created_at, 'review': review})
+	if story is not None and story.created_at:
+		items.append({'type': 'story', 'kind': 'note', 'when': story.created_at, 'story': story})
+	# activation first among same-day items when read oldest to newest
+	items.sort(key=lambda i: (i['when'], i['type'] != 'activated'), reverse=True)
+	return items[:limit]

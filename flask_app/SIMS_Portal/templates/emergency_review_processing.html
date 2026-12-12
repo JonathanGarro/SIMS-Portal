@@ -1,79 +1,32 @@
 {% extends "layout.html" %}
+{#- Admins process an operational review: record the governance follow-up, or drop it.
+    Route: reviews.process_op_review. -#}
+{% import "v2/components.html" as c %}
+{% import "emergencies/macros.html" as em %}
 {% from 'partials/forms.html' import post_button %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency_info.Emergency.emergency_name, url_for('emergencies.view_emergency', id=emergency_info.Emergency.id) ~ '#learning'), ('Process review', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-	{% with messages = get_flashed_messages(with_categories=true) %}
-		   {% if messages %}
-			   {% for category, message in messages %}
-				   <div class="py-3 alert alert-{{ category }}">
-					   {{ message }} 
-				   </div>
-			   {% endfor %}
-		   {% endif %}
-	   {% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border border-3 p-4 bg-light">
-				<div class="row">
-					<h5 class="text-secondary portfolio-title mb-1">Operation Review Record For</h5>
-					<h3 class="text-danger Montserrat mb-5"><a href='/emergency/{{emergency_info.Emergency.id}}'>{{emergency_info.Emergency.emergency_name}}</a></h3>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary portfolio-title mb-1">Type</h5>
-					<h4 class="text-dark Montserrat mb-5">{{record.type}}</h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary portfolio-title mb-1">Category</h5>
-					<h4 class="text-dark Montserrat mb-5">{{record.category}}</h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary portfolio-title mb-1">Learning Status</h5>
-					<h4 class="text-dark Montserrat">{{record.status}}</h4>
-				</div>
+{%- set emergency = emergency_info.Emergency -%}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header(record.title, eyebrow='Process operational review', badge=c.badge(record.status, {'Open': 'info', 'Processed': 'success', 'Dropped': 'neutral'}.get(record.status, 'neutral'))) %}{% endcall %}
+	<div class="u-stack u-stack--lg">
+		{% include 'emergencies/_review_record.html' %}
+		{%- if form %}
+		<form method="POST" action="" class="ui-card em-fieldset" novalidate>
+			{{ form.hidden_tag() }}
+			{{ em.form_field(form.follow_up, kind='textarea', help='What SIMS governance will do about this, for example a guidance update or a tool change. Saving marks the review Processed.', attrs={'rows': 5}) }}
+			<div class="em-form__actions">
+				<button class="ui-btn ui-btn--primary" type="submit">Save and mark processed</button>
 			</div>
+		</form>
+		<div class="ui-card ui-card--sunken em-drop">
+			<div class="u-stack u-stack--xs"><strong class="u-text-sm">Not actionable?</strong><span class="u-text-sm u-muted">Dropping keeps the record but marks it Dropped.</span></div>
+			{{ post_button('/operation_review/drop/' ~ record.id, 'Drop review', 'ui-btn ui-btn--secondary') }}
 		</div>
-		<div class="col mx-4">
-			<div class='mb-5'>
-				<div class="row mt-4">
-
-					<h4 class="text-danger Montserrat mb-5">{{record.title}}</h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary portfolio-title mb-1">Description</h5>
-					<p class="text-dark mb-5">{{record.description}}</p>
-				</div>
-				{% if record.recommended_action %}
-				<div class="row">
-					<h5 class="text-secondary portfolio-title mb-1">Recommendation</h5>
-					<p class="text-dark mb-5">{{record.recommended_action}}</p>
-				</div>
-				{% endif %}
-
-				<div class="row">
-					<form action="" method="POST" class="mx-auto py-4 text-light rounded-3" novalidate>
-					{{ form.hidden_tag() }}
-					<h5 class="text-secondary portfolio-title mb-3">SIMS Governance Follow-Up</h5>
-					<div class="pb-4">						
-						{% if form.follow_up.errors %}
-							{{ form.follow_up(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in form.follow_up.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ form.follow_up(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-				</div>
-					{{ form.submit(class="btn btn-danger") }}
-					</form>
-					{{ post_button('/operation_review/drop/' ~ record.id, 'Reject', 'btn btn-outline-secondary mx-2') }}
-				
-			</div>
-		</div>
+		{%- endif %}
 	</div>
 </div>
 {% endblock content %}

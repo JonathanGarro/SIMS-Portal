@@ -1,107 +1,23 @@
 {% extends "layout.html" %}
+{#- Edit the response story. Route: stories.edit_story. -#}
+{% import "v2/components.html" as c %}
 {% from 'partials/forms.html' import post_button %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency_name.emergency_name, url_for('emergencies.view_emergency', id=emergency_id)), ('Response story', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div class="row my-5">
-		<div class="col-md-4">
-			<h4 class="text-secondary mb-1">Edit</h4>
-			<h2 class="text-danger mb-4 Montserrat">Response Story</h2>
-			<ul class="timeline">
-				<li>
-					<h5 class="text-danger Montserrat">Header Image</h5>
-					<p id="sidebar-guidance">The templating engine here expects an image that is <span class='fw-bold text-danger'>1300 x 650 pixels</span>. Images not matching those dimensions will be automatically resized, so please use an image editor (<a href='https://www.adobe.com/express/feature/image/resize'>Adobe offers a free online tool</a>) to manually adjust the size of the photo in order to avoid unexpected cropping.</p>
-				</li>
-				<li>
-					<h5 class="text-danger Montserrat">Header Caption</h5>
-					<p id="sidebar-guidance">If using a photo taken from the IFRC shaRED photo library, the image will have metadata connected to the file that you should paste here, including giving proper credit to the photographer.</p>
-				</li>
-				<li>
-					<h5 class="text-danger Montserrat">Entry</h5>
-					<p id="sidebar-guidance">The entry field accepts <a href='https://www.markdownguide.org/basic-syntax/'>markdown syntax</a>, so use that to stylize your text. Use it to create links, post hosted images, set section headers, and more.</p>
-					
-					<p id="sidebar-guidance">To create section headers, use <span class='fw-bold text-danger'> two hash symbols with a space, then your text.</span> For example, <span class='fw-bold text-danger'>"## Operation Overview"</span>.</p>
-				</li>
-			</ul>
-
-		</div>
-		<div class="col">
-			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light rounded-3" novalidate>
-				{{ form.hidden_tag() }}
-				<div class="row">
-					<h4 class="text-danger pb-3 Montserrat">Edit Response Story for {{emergency_name[0]}}</h4>
-						<img src='/uploads/{{story.header_image}}' class='img-fluid mb-4'>
-							<div class="pb-4">
-								{{ form.header_image.label(class="form-control-label pb-2 text-danger") }}
-								{% if form.header_image.errors %}
-									{{ form.header_image(class="form-control form-control-lg is-invalid") }}
-										<div class="invalid-feedback">
-											{% for error in form.header_image.errors %}
-												<span>{{ error }}</span>
-											{% endfor %}
-										</div>
-								{% else %}
-									{{ form.header_image(class="form-control form-control-lg") }}
-								{% endif %}
-							</div>
-
-
-						<div class="pb-4">
-							{{ form.header_caption.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.header_caption.errors %}
-								{{ form.header_caption(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.header_caption.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.header_caption(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-
-				</div>
-				<div class="row">
-
-						<div class="pb-4">
-							{{ form.entry.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.entry.errors %}
-								{{ form.entry(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.entry.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.entry(class="form-control form-control-lg ", type="date") }}
-							{% endif %}
-						</div>
-
-					
-					
-				</div>
-
-				{{ form.submit(class="btn btn-success") }} <a href='#' data-bs-toggle="modal" data-bs-target="#confirm-delete"><div class='btn btn-outline-danger btn-outline ms-3'>Delete Story</div></a>
-			</form>
-			<div class="modal fade" id="confirm-delete" tabindex="-1" role="dialog" aria-labelledby="deleteStory" aria-hidden="true">
-			  <div class="modal-dialog modal-dialog-centered" role="document">
-				<div class="modal-content">
-				  <div class="modal-header">
-					<h5 class="modal-title" id="deleteStory">Delete this Story</h5>
-					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-				  </div>
-				  <div class="modal-body">
-					<span class=''>Deleted stories cannot be recovered.</span>
-				  </div>
-				  <div class="modal-footer">
-					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Nevermind</button>
-					{{ post_button('/story/delete/' ~ story.emergency_id, 'Delete', 'btn btn-danger') }}
-				  </div>
-				</div>
-			  </div>
-			</div>
-		</div>
-	</div>
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Edit the response story', eyebrow=emergency_name.emergency_name, lead='A short public story of what SIMS did for this response. Anyone with the link can read it, so leave out personal details.') %}{% endcall %}
+	{%- if form.errors %}{{ c.alert('Some fields need attention. They are marked below.', tone='danger', title='Not saved.') }}{% endif %}
+	{% with creating = false %}{% include 'emergencies/_story_form.html' %}{% endwith %}
 </div>
+{%- if current_user.is_admin == 1 %}
+{% call c.drawer('em-story-delete', 'Delete this story?') %}
+	<div class="u-stack">
+		<p class="u-m-0">Deleted stories cannot be recovered.</p>
+		<div class="u-cluster">{{ post_button('/story/delete/' ~ story.emergency_id, 'Delete story', 'ui-btn ui-btn--danger') }}<button class="ui-btn ui-btn--secondary" type="button" x-on:click="$store.drawer.hide()">Keep it</button></div>
+	</div>
+{% endcall %}
+{%- endif %}
 {% endblock content %}

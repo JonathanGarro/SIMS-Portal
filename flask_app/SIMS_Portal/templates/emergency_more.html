@@ -1,29 +1,45 @@
 {% extends "layout.html" %}
+{#- Every product posted for one emergency (members only). Route: portfolios.all_emergency_products. -#}
+{% import "v2/components.html" as c %}
+{% import "emergencies/macros.html" as em %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency_info.emergency_name, url_for('emergencies.view_emergency', id=emergency_info.id)), ('Products', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container mb-5">
-	<div class=" row mt-5">
-		<p><a href='/emergency/{{emergency_info.id}}'>← Back to Emergency Page</a></p>
-		<h3 class="Montserrat sims-blue">All Posted Products for {{emergency_info.emergency_name}}</h3>
-		<p class='text-secondary'>These are the products posted for this emergency response. Only logged-in SIMS members can see this list; products also shared publicly appear on the public portfolio once a SIMS Remote Coordinator approves them. Each product's label shows whether it is <span class='fw-bold'>Public</span>, <span class='fw-bold'>Awaiting review</span> for public sharing, or <span class='fw-bold'>Members only</span>. </p>
-		<div class="row row-cols-xxl-5 row-cols-lg-4 row-cols-md-3 row-cols-sm-2 row-cols-2 g-4 mt-4">
-			{% for product in emergency_portfolio %}
-			  	<div class="col d-flex">
-					<a href="/portfolio/view/{{product.id}}" class="product-card-link">
-					<div class="card product-card">
-						{% if 'portfolio_cover_images' in product.image_file %}
-						<img src="/uploads/{{product.image_file}}" class="card-img-top product-card-image" alt="preview of product image">
-						{% else %}
-						<img src="/static/assets/img/portfolio_placeholders/{{product.image_file}}" class="card-img-top product-card-image" alt="preview of product image">
-						{% endif %}
-						<div class="card-body">
-							{% include '_product_card_labels.html' %}
-							<h5 class="card-title text-danger">{{product.title}}</h5>
-						</div>
-					</div>
-					</a>
-			  	</div>
-			{% endfor %}
+{%- set types = emergency_portfolio|map(attribute='type')|reject('none')|unique|sort -%}
+<div class="ui-page" x-data="{ type: 'all', vis: 'all' }">
+	{% call c.page_header('Products', eyebrow=emergency_info.emergency_name, badge=c.count(emergency_portfolio|length, 'products'),
+		lead='Everything posted for this response. Only signed-in SIMS members see this list; each product says whether it is Public, Awaiting review for public sharing, or Members only.') %}
+		{{ c.button('Back to the emergency', href=url_for('emergencies.view_emergency', id=emergency_info.id), cls='ui-btn--keep') }}
+	{% endcall %}
+
+	{%- if emergency_portfolio %}
+	<div class="em-filters">
+		{%- if types|length > 1 %}
+		<div class="u-cluster em-chips" role="group" aria-label="Filter by type">
+			{{ c.chip('All types', pressed=true, attrs={'x-on:click': "type = 'all'", 'x-bind:aria-pressed': "type === 'all' ? 'true' : 'false'"}) }}
+			{%- for t in types %}
+			{{ c.chip(t, n=emergency_portfolio|selectattr('type', 'equalto', t)|list|length, attrs={'x-on:click': 'type = ' ~ t|tojson, 'x-bind:aria-pressed': 'type === ' ~ t|tojson ~ " ? 'true' : 'false'"}) }}
+			{%- endfor %}
+		</div>
+		{%- endif %}
+		<div class="ui-seg" role="group" aria-label="Filter by who can see it">
+			{%- for key, label in [('all', 'Everyone'), ('public', 'Public'), ('pending', 'Awaiting review'), ('members', 'Members only')] %}
+			<button type="button" x-on:click="vis = '{{ key }}'" x-bind:aria-pressed="vis === '{{ key }}' ? 'true' : 'false'" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">{{ label }}</button>
+			{%- endfor %}
+		</div>
 	</div>
-</div>
+	<div class="ui-grid ui-grid--auto em-products" aria-live="polite">
+		{%- for product in emergency_portfolio %}
+		{%- set vis = product_visibility(product) %}
+		<div class="em-products__item" x-show="(type === 'all' || type === {{ product.type|tojson|forceescape }}) && (vis === 'all' || vis === '{{ vis }}')">{{ em.product(product, level=2) }}</div>
+		{%- endfor %}
+	</div>
+	{%- else %}
+	{% call c.empty_state('No products yet.', body='Products uploaded for this response show here, with who can see each one.', icon_name='grid', page=true) %}
+		{{ c.button('Back to the emergency', href=url_for('emergencies.view_emergency', id=emergency_info.id)) }}
+	{% endcall %}
+	{%- endif %}
 </div>
 {% endblock content %}

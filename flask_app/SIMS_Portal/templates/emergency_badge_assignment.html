@@ -1,74 +1,43 @@
 {% extends "layout.html" %}
+{#- SIMS Remote Coordinators award badges to the remote supporters of their emergency.
+    Route: badges.badge_assignment_sims_co. -#}
+{% import "v2/components.html" as c %}
+{% import "emergencies/macros.html" as em %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (event_name.emergency_name, url_for('emergencies.view_emergency', id=event_name.id)), ('Assign badges', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-2 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border-0 p-4">
-				<div class="row">
-					<h5 class="text-secondary Montserrat">Badge Assignment For</h5>
-					<h2 class="text-danger Montserrat mb-4">{{event_name.emergency_name}}</h2>
+{%- set holders = assigned_badges|list -%}
+<div class="ui-page">
+	{% call c.page_header('Assign badges', eyebrow=event_name.emergency_name, lead='Recognise the people who supported this response remotely. Pick a supporter and a badge they do not have yet, and say why.') %}
+		{{ c.button('All badges', href='/badges', icon_name='award', cls='ui-btn--keep') }}
+	{% endcall %}
+	<div class="ui-split">
+		<div class="ui-split__main">
+			<form method="POST" action="" class="ui-card em-fieldset" novalidate>
+				{{ badge_form.hidden_tag() }}
+				<div class="em-form__row">
+					{{ em.form_field(badge_form.user_name, kind='select', help='Remote supporters on this response.', required=true) }}
+					{{ em.form_field(badge_form.badge_name, kind='select', help='Limited-edition badges are awarded by admins.', required=true) }}
 				</div>
-				<div class="row">
-					<p class="text-secondary">As a SIMS Remote Coordinator, you have the ability to assign achievement badges to the <span class='fw-bold'>people that provided remote support</span> for this operation. Select a member from the dropdown list, then select the badge. You can only assign a badge to someone if they do not already have it.</p>
-				</div>
-				
-			</div>
+				{{ em.form_field(badge_form.assigner_justify, kind='textarea', help='Shown with the badge on their profile.', required=true, attrs={'rows': 4, 'style': false}) }}
+				<div class="em-form__actions"><button class="ui-btn ui-btn--primary" type="submit" name="submit_badge" value="Assign">{{ c.icon('award') }}<span>Assign badge</span></button></div>
+			</form>
 		</div>
-		<div class="col mx-4">
-			<div class='mb-5'>
-				<form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light p-4 rounded-3 border border-3" novalidate>
-					  {{ badge_form.hidden_tag() }}
-					  <div class='row'>
-						<div class='col'>{{ badge_form.user_name.label(class="form-control-label pb-2 text-danger") }}</div>
-						<div class='col'>{{ badge_form.badge_name.label(class="form-control-label pb-2 text-danger") }}</div>
-					</div>
-					<div class='row mb-3'>
-						<div class='col'>{{ badge_form.user_name(class="form-control form-control-lg") }} </div>
-						<div class='col'>{{ badge_form.badge_name(class="form-control form-control-lg") }}</div>
-					</div>
-					<div class='row'>
-						<div class='col'>{{ badge_form.assigner_justify.label(class="form-control-label pb-2 text-danger") }} </div>
-					</div>
-					<div class='row mb-3'>
-						<div class='col'>{{ badge_form.assigner_justify(class="form-control form-control-lg") }} </div>
-					</div>
-					<div class='row'>
-						<div class='col'>{{ badge_form.submit_badge(class="btn btn-lg btn-danger w-100") }}</div>
-					</div>
-				  </form>
-			</div>
-			<div class='px-4'>
-			<h3 class='text-danger my-3 Montserrat'>Supporting Members</h3>
-			The following people assigned to this emergency already have these badges. See the <a href='/badges'>badges index page</a> for a full listing and definition of available badges.
-			  <table class='table table-striped mt-4'>
-				  <thead>
-					  <tr>
-						  <th>Member</th>
-						  <th>Badges</th>
-					  </tr>
-				  </thead>
-				  <tbody>
-					  {% for user in assigned_badges %}
-						  <tr>
-							  <td><a href='/profile/view/{{user.id}}'>{{user.firstname}} {{user.lastname}}</a></td>
-							  <td>{{user.badges}}</td>
-						  </tr>
-					  {% endfor %}
-				  </tbody>
-			  </table>
-			</div>
-		</div>
+		<aside class="ui-split__rail" aria-label="Badges supporters already have">
+			{% call c.card('Supporters and their badges', overline_title=true, sunken=true) %}
+				{%- if holders %}
+				<ul class="ui-list">
+					{%- for user in holders %}
+					<li><span class="u-stack u-stack--xs u-grow"><a href="/profile/view/{{ user.id }}" class="u-medium">{{ user.firstname }} {{ user.lastname }}</a><span class="u-text-xs u-muted">{{ user.badges }}</span></span></li>
+					{%- endfor %}
+				</ul>
+				{%- else %}
+				<p class="u-text-sm u-muted u-m-0">None of this response's remote supporters has a badge yet.</p>
+				{%- endif %}
+			{% endcall %}
+		</aside>
 	</div>
 </div>
 {% endblock content %}

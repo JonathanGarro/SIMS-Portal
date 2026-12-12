@@ -1,0 +1,56 @@
+{#- Setup checklist card (coordinators and admins). Rendered in the emergency page's rail and
+    returned on its own by update_subtask_from_emergency for htmx, which swaps the whole card.
+    Needs: checklist (emergency_checklist()), emergency_id, chk_form. -#}
+{% import 'v2/components.html' as c %}
+{% import 'emergencies/macros.html' as em %}
+<section class="ui-card em-checklist" id="em-checklist" aria-labelledby="em-checklist-title">
+	<div class="ui-card__head">
+		<div class="u-stack u-stack--xs u-grow">
+			<h2 class="ui-card__title u-overline" id="em-checklist-title">Setup checklist</h2>
+			<span class="u-text-xs u-muted"><span class="u-num">{{ checklist.done }}</span> of <span class="u-num">{{ checklist.total }}</span> steps done</span>
+		</div>
+		<span class="em-checklist__pct u-num" aria-hidden="true">{{ checklist.percent }}%</span>
+	</div>
+	<div class="ui-card__body u-stack u-stack--sm">
+		<progress class="em-progress" max="{{ checklist.total or 1 }}" value="{{ checklist.done }}" aria-label="Checklist progress">{{ checklist.percent }}%</progress>
+		<ul class="em-checklist__list">
+			{%- for task in checklist['items'] %}
+			<li>
+				<details class="em-checklist__task"{% if not task.task_completed and loop.first %} open{% endif %}>
+					<summary>
+						{%- if task.task_completed %}{{ c.icon('checkc', label='Done', cls='em-checklist__done') }}{% else %}<span class="em-checklist__open" aria-hidden="true"></span>{% endif -%}
+						<span class="u-grow u-medium">{{ task.checklist_task_name }}</span>
+						<span class="u-text-xs u-muted u-num">{{ task.done }}/{{ task.sub_tasks|length }}</span>
+						{{ c.icon('chev-down', size='sm', cls='em-checklist__chev') }}
+					</summary>
+					{%- if task.checklist_task_description or task.checklist_task_url %}
+					<p class="u-text-xs u-muted em-checklist__desc">{{ task.checklist_task_description }}{% if task.checklist_task_url %} <a href="{{ task.checklist_task_url }}" target="_blank" rel="noopener">Guide<span class="sr-only"> for {{ task.checklist_task_name }} (opens in a new tab)</span></a>{% endif %}</p>
+					{%- endif %}
+					<ul class="em-checklist__subs">
+						{%- for sub in task.sub_tasks %}
+						<li class="{% if sub.task_completed %}is-done{% endif %}">
+							{%- if sub.task_completed %}
+							{{ c.icon('check', size='sm', cls='em-checklist__done') }}
+							<span class="u-grow">{{ sub.name }}<span class="sr-only"> (done)</span>{% if sub.task_completed_date %} <span class="u-text-xs u-subtle u-nowrap">{{ em.date(sub.task_completed_date) }}</span>{% endif %}</span>
+							{%- else %}
+							<form class="em-checklist__form" method="POST"
+								action="{{ url_for('emergencies.update_subtask_from_emergency', emergency_id=emergency_id, assignment_checklist_id=task.id, subtask_id=sub.id) }}"
+								hx-post="{{ url_for('emergencies.update_subtask_from_emergency', emergency_id=emergency_id, assignment_checklist_id=task.id, subtask_id=sub.id) }}"
+								hx-target="#em-checklist" hx-swap="outerHTML">
+								{{ chk_form.hidden_tag() }}
+								<input type="hidden" name="task_completed" value="1">
+								<span class="u-grow">{{ sub.name }}{% if sub.task_url %} <a href="{{ sub.task_url }}" target="_blank" rel="noopener" class="u-text-xs">Guide<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}</span>
+								<label class="sr-only" for="em-sub-{{ task.id }}-{{ sub.id }}">Date done for {{ sub.name }}</label>
+								<input class="ui-input ui-input--sm em-checklist__date" type="date" id="em-sub-{{ task.id }}-{{ sub.id }}" name="completed_at" value="{{ today.strftime('%Y-%m-%d') if today else '' }}">
+								<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('check') }}<span>Done</span><span class="sr-only">: {{ sub.name }}</span></button>
+							</form>
+							{%- endif %}
+						</li>
+						{%- endfor %}
+					</ul>
+				</details>
+			</li>
+			{%- endfor %}
+		</ul>
+	</div>
+</section>

@@ -1,48 +1,42 @@
 {% extends "layout.html" %}
+{#- A response story: the public write-up of what SIMS did for an emergency. Public page
+    (no login needed). Route: stories.view_story. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{% if current_user.is_authenticated %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency_name.Emergency.emergency_name, url_for('emergencies.view_emergency', id=story_data.emergency_id)), ('Response story', none)]) }}{% else %}{{ c.breadcrumb([('Response story', none)]) }}{% endif %}{% endblock %}
+
 {% block content %}
-<div class='container'>
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-2 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
-	<div class="wrapper">
-		{% if story_data.header_image %}
-			<img src="/uploads/{{story_data.header_image}}" class='img-fluid'/>
-			{% else %}
-			<img src="/static/assets/img/stories/default-banner.jpg" class='img-fluid'/>
-		{% endif %}
-		<div class="overlay">
-			<h2 class="header">{{emergency_name.Emergency.emergency_name}}</h2>
-		</div>
-	</div>
-	<figcaption class="figure-caption">{{story_data.header_caption}}</figcaption>
-	<div class='row my-5'>
-		<div class='col'>
-			{{ story_data_html|safe }}
-		</div>
-		<div class='col-md-3 ps-5 pe-4'>
-			{% if current_user.is_admin == 1 %}
-			<div class="list-group mb-2"><a href="/story/edit/{{story_data.emergency_id}}" class="list-group-item list-group-item-secondary">Edit Story</a></div>
-			{% endif %}
-			<h3 class='Montserrat mb-3'>SIMS Support</h3>
-		  	<div class="row mb-4">
-				<img class='w-50' src="/static/assets/img/members.png"  class="mb-5" alt="Members Icon">
-				<h5 class='text-danger Montserrat'>{{members_supporting}} Members</h5>
-				<p class='lead'>provided support to the response</p>
-		  	</div>
-		  	<div class="row mb-4">
-			  	<img class='w-50' src="/static/assets/img/products.png" class="mb-5" alt="Products Icon">
-			  	<h5 class='text-danger Montserrat'>{{products_created}} Products</h5>
-			  	<p class='lead'>created and publicly available</p>
-				</div>
+{%- set e = emergency_name.Emergency -%}
+{%- set img = story_data.header_image -%}
+{%- set src = url_for('static', filename='assets/img/stories/default-banner.jpg') if (not img or img.startswith('default')) else '/uploads/' ~ img -%}
+<article class="ui-page em-story">
+	<header class="em-story__hero">
+		<figure class="em-story__figure">
+			<img src="{{ src }}" alt="" class="em-story__img">
+			{%- if story_data.header_caption and not story_data.header_caption.startswith('default') %}<figcaption class="em-story__caption u-text-xs">{{ story_data.header_caption }}</figcaption>{% endif %}
+		</figure>
+		<div class="em-story__head">
+			<p class="u-overline u-m-0">Response story</p>
+			<h1 class="em-story__title">{{ e.emergency_name }}</h1>
+			<div class="u-cluster">
+				{{ c.status_pill(e.emergency_status, pulse=false) }}
+				{%- if current_user.is_authenticated and current_user.is_admin == 1 %}{{ c.button('Edit story', href='/story/edit/' ~ story_data.emergency_id, size='sm', icon_name='edit') }}{% endif %}
+				{%- if current_user.is_authenticated %}{{ c.button('Emergency page', href=url_for('emergencies.view_emergency', id=story_data.emergency_id), size='sm', variant='ghost') }}{% endif %}
 			</div>
 		</div>
+	</header>
+	<div class="ui-split em-story__body">
+		<div class="ui-split__main">
+			<div class="u-prose u-measure em-story__prose">{{ story_data_html|safe }}</div>
+		</div>
+		<aside class="ui-split__rail" aria-label="SIMS support in numbers">
+			<div class="ui-card em-story__stats">
+				<h2 class="u-overline u-m-0">SIMS support</h2>
+				<p class="em-story__stat"><span class="em-story__n u-num">{{ members_supporting }}</span><span class="u-text-sm u-muted">{{ 'member' if members_supporting == 1 else 'members' }} supported the response</span></p>
+				<p class="em-story__stat"><span class="em-story__n u-num">{{ products_created }}</span><span class="u-text-sm u-muted">{{ 'product' if products_created == 1 else 'products' }} made and shared</span></p>
+			</div>
+		</aside>
 	</div>
+</article>
 {% endblock content %}

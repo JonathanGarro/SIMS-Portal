@@ -1,62 +1,23 @@
 {% extends "layout.html" %}
-{% block content %}
-<div class="container">
-	<div id="hideMe">
-	{% with messages = get_flashed_messages(with_categories=true) %}
-		   {% if messages %}
-			   {% for category, message in messages %}
-				   <div class="py-3 alert alert-{{ category }}">
-					   {{ message }} 
-				   </div>
-			   {% endfor %}
-		   {% endif %}
-	   {% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border border-3 p-4 bg-light">
-				<div class="row">
-					<h5 class="text-secondary Montserrat mb-1">Operation Review Record For</h5>
-					<h3 class="text-danger Montserrat mb-5"><a href='/emergency/{{emergency_info.Emergency.id}}'>{{emergency_info.Emergency.emergency_name}}</a></h3>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary Montserrat mb-1">Type</h5>
-					<h4 class="text-dark Montserrat mb-5">{{record.type}}</h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary Montserrat mb-1">Category</h5>
-					<h4 class="text-dark Montserrat mb-5">{{record.category}}</h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary Montserrat mb-1">Learning Status</h5>
-					<h4 class="text-dark Montserrat">{{record.status}}</h4>
-				</div>
-			</div>
-		</div>
-		<div class="col mx-4">
-			<div class='mb-5'>
-				<div class="row mt-4">
+{#- One operational review record. Route: reviews.view_op_review. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency_info.Emergency.emergency_name, url_for('emergencies.view_emergency', id=emergency_info.Emergency.id) ~ '#learning'), ('Operational review', none)]) }}{% endblock %}
 
-					<h4 class="text-danger Montserrat mb-5">{{record.title}}</h4>
-				</div>
-				<div class="row">
-					<h5 class="text-secondary mb-1">Description</h5>
-					<p class="text-dark mb-5">{{record.description}}</p>
-				</div>
-				{% if record.recommended_action %}
-				<div class="row">
-					<h5 class="text-secondary mb-1">Recommendation</h5>
-					<p class="text-dark mb-5">{{record.recommended_action}}</p>
-				</div>
-				{% endif %}
-				{% if record.follow_up %}
-				<div class="row">
-					<h5 class="text-secondary mb-1">SIMS Governance Follow-Up</h5>
-					<p class="text-dark mb-5">{{record.follow_up}}</p>
-				</div>
-				{% endif %}
-			</div>
-		</div>
+{% block content %}
+{%- set emergency = emergency_info.Emergency -%}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header(record.title, eyebrow='Operational review', badge=c.badge(record.status, {'Open': 'info', 'Processed': 'success', 'Dropped': 'neutral'}.get(record.status, 'neutral'))) %}
+		{%- if current_user.is_admin == 1 and record.status == 'Open' %}{{ c.button('Process', href=url_for('reviews.process_op_review', id=record.id), variant='primary') }}{% endif %}
+	{% endcall %}
+	<div class="u-stack u-stack--lg">
+		{% include 'emergencies/_review_record.html' %}
+		{%- if record.follow_up %}
+		{% call c.card('SIMS governance follow-up', overline_title=true, sunken=true) %}
+			<p class="u-prose u-measure u-m-0 em-prose">{{ record.follow_up }}</p>
+		{% endcall %}
+		{%- endif %}
 	</div>
 </div>
 {% endblock content %}

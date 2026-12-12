@@ -1,0 +1,36 @@
+{#- "Needs your attention" for the emergency page: what is waiting on the person looking at it.
+    Included twice by emergency.html (under the header on narrow screens, in the rail on wide
+    ones; CSS shows one). Uses the page's context. -#}
+{% import 'v2/components.html' as c %}
+{%- set items = [] -%}
+{%- if can_coordinate and pending_products %}{% set _ = items.append('review') %}{% endif -%}
+{%- if is_active and my_assignment and availability_results is none %}{% set _ = items.append('availability') %}{% endif -%}
+{%- if is_active and can_coordinate and not team.coordinator %}{% set _ = items.append('no_coordinator') %}{% endif -%}
+{%- if can_coordinate and checklist and checklist.total and checklist.done < checklist.total %}{% set _ = items.append('checklist') %}{% endif -%}
+{%- if not is_active and can_coordinate and not check_for_story %}{% set _ = items.append('story') %}{% endif -%}
+{%- if not is_active and user_is_sims_co and not existing_reviews %}{% set _ = items.append('op_review') %}{% endif -%}
+{%- if items %}
+<section class="ui-card ui-card--attention em-attn" aria-label="Needs your attention">
+	<div class="ui-card__head"><h2 class="ui-card__title u-overline">Needs your attention</h2></div>
+	<ul class="em-attn__list">
+		{%- if 'review' in items %}
+		<li><span class="em-attn__ic em-attn__ic--warning">{{ c.icon('clock') }}</span><span><strong>{{ pending_products|length }} {{ 'product awaits' if pending_products|length == 1 else 'products await' }}</strong> review for public sharing<br><a href="/portfolio/review/{{ emergency.id }}">Review now</a></span></li>
+		{%- endif %}
+		{%- if 'availability' in items %}
+		<li><span class="em-attn__ic em-attn__ic--warning">{{ c.icon('cal') }}</span><span>You have <strong>not reported availability</strong> this week<br><a href="/availability/report/{{ emergency.id }}">Report your days</a></span></li>
+		{%- endif %}
+		{%- if 'no_coordinator' in items %}
+		<li><span class="em-attn__ic em-attn__ic--danger">{{ c.icon('alert') }}</span><span><strong>No SIMS Remote Coordinator</strong> is assigned<br><a href="/assignment/new/{{ emergency.id }}">Log an assignment</a></span></li>
+		{%- endif %}
+		{%- if 'checklist' in items %}
+		<li><span class="em-attn__ic em-attn__ic--info">{{ c.icon('check') }}</span><span>Setup checklist is <strong>{{ checklist.percent }}% done</strong><br><a href="#em-checklist" class="em-attn__jump">Open the checklist</a></span></li>
+		{%- endif %}
+		{%- if 'story' in items %}
+		<li><span class="em-attn__ic em-attn__ic--info">{{ c.icon('book') }}</span><span>The response is closed: <strong>write its story</strong><br><a href="/story/create/{{ emergency.id }}">Write the response story</a></span></li>
+		{%- endif %}
+		{%- if 'op_review' in items %}
+		<li><span class="em-attn__ic em-attn__ic--info">{{ c.icon('message') }}</span><span><strong>No operational review</strong> logged yet<br><a href="/operation_review/new/{{ emergency.id }}">Log what worked</a></span></li>
+		{%- endif %}
+	</ul>
+</section>
+{%- endif %}

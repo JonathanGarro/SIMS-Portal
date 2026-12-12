@@ -51,7 +51,7 @@ def view_story(emergency_id):
 		
 		story_data_html = markdown.markdown(story_data.entry, extensions=[HeadingClassExtension()])
 		
-		return render_template('story.html', story_data_html=story_data_html, story_data=story_data, emergency_name=emergency_name, members_supporting=members_supporting, products_created=products_created)
+		return render_template('story.html', title=emergency_name.Emergency.emergency_name + ' response story', story_data_html=story_data_html, story_data=story_data, emergency_name=emergency_name, members_supporting=members_supporting, products_created=products_created)
 	else:
 		return render_template('errors/404.html'), 404
 
@@ -75,12 +75,13 @@ def create_story(emergency_id):
 			db.session.commit()
 			flash('New story added!', 'success')
 			return redirect(url_for('stories.view_story', emergency_id = emergency_id))
-	elif current_user.is_admin == 0 and not user_is_sims_co:
+	if current_user.is_admin == 0 and not user_is_sims_co:
 		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
 		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 	else:
+		# the form, or the form again with its errors (this used to return nothing on a failed POST)
 		emergency_name = db.session.query().with_entities(Emergency.emergency_name).filter(Emergency.id == emergency_id).first()
-		return render_template('story_create.html', form=form, emergency_name=emergency_name)
+		return render_template('story_create.html', title='Write the response story', form=form, emergency_name=emergency_name, emergency_id=emergency_id, story=None)
 
 @stories.route('/story/edit/<int:emergency_id>', methods=["GET", "POST"])
 @login_required
@@ -92,7 +93,7 @@ def edit_story(emergency_id):
 	if user_is_sims_co == False and current_user.is_admin == 0:
 		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
 		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
-	elif request.method == 'POST' and (user_is_sims_co == True or current_user.id == 1):
+	elif request.method == 'POST' and (user_is_sims_co == True or current_user.is_admin == 1):
 		if form.header_image.data:
 			header_file = save_header(form.header_image.data)
 		else:
@@ -108,7 +109,7 @@ def edit_story(emergency_id):
 		emergency_name = db.session.query().with_entities(Emergency.emergency_name).filter(Emergency.id == emergency_id).first()
 		form.header_caption.data = story.header_caption
 		form.entry.data = story.entry
-		return render_template('story_edit.html', form=form, emergency_name=emergency_name, story=story)
+		return render_template('story_edit.html', title='Edit the response story', form=form, emergency_name=emergency_name, emergency_id=emergency_id, story=story)
 	
 @stories.route('/story/delete/<int:emergency_id>', methods=['POST'])
 @login_required
