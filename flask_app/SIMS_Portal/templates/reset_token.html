@@ -1,53 +1,21 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "main/macros.html" as f %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/auth.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div class="row bg-light border border-3 my-5">
-		<div class="col col-md-4 rounded rounded-3 ">
-			<div class="card border-0 p-4 bg-light ">
-				<h3 class="text-danger mb-4 Montserrat">Password Reset</h3>
-					<h5 class="text-secondary Montserrat">Reset Your Password</h5>
-					<p class=' mb-4'>Choose a long and unique password of at least 16 characters. Don't recycle passwords between sites!</p>
-					<h5 class="text-secondary Montserrat">Humble Suggestion</h5>
-					<p>May we take this opportunity to recommend a <a href='https://www.nytimes.com/wirecutter/reviews/best-password-managers/'>password manager</a> if you aren't already using one?</p>
-			</div>
-		</div>
-		<div class="col mx-4">
-			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light rounded-3" novalidate>
-				{{ form.hidden_tag() }}
-				<div class="row">
-						<div class="pb-4">
-							{{ form.password.label(class="form-control-label pb-2 text-danger") }}
-									<div class="form-text mt-0 mb-2">At least 16 characters. A few random words (a passphrase) are strong and easy to remember.</div>
-							
-							{% if form.password.errors %}
-								{{ form.password(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.password.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.password(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-						<div class="pb-4">
-							{{ form.confirm_password.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.confirm_password.errors %}
-								{{ form.confirm_password(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.confirm_password.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.confirm_password(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					  </div>
-				{{ form.submit(class="btn btn-outline-danger") }}
-			</form>
-		</div>
+<div class="ui-page auth">
+	<div class="auth-card auth-card--narrow">
+		<span class="auth-icon">{{ c.icon('lock') }}</span>
+		<h1 class="auth-title">Choose a new password</h1>
+		<p class="auth-lead">A passphrase of four or more random words is long, strong and easy to remember.</p>
+		<form action="" method="POST" class="auth-form" novalidate>
+			{{ form.hidden_tag() }}
+			{{ f.form_field(form.password, required=true, autocomplete='new-password', autofocus=true, help='At least 16 characters.') }}
+			{{ f.form_field(form.confirm_password, required=true, autocomplete='new-password') }}
+			{{ form.submit(class='ui-btn ui-btn--primary ui-btn--lg auth-submit') }}
+		</form>
 	</div>
 </div>
-{% endblock content %}
+{% endblock %}

@@ -1,336 +1,133 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
 {% import 'partials/assets.html' as assets %}
-{% block head %}{{ assets.d3() }}{% endblock %}
+{% block head %}{{ assets.d3() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/home.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('About SIMS', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div class="row my-5">
-		<div class="col-lg-8">
-			<h2 class='my-3 Montserrat sims-blue'>Overview</h2>
-			<p>In the aftermath of an emergency, the country's Red Cross or Red Crescent National Society jumps into action to scale up a response that meets the immediate needs of the people affected by the event. When the operational needs exceed the capacity of the National Society, a multilateral response scales up with support from the <a href='https://www.ifrc.org/'>IFRC</a> to mobilize financial, logistical, and human resources from around the world.</p>
+<div class="ui-page">
+	{% call c.page_header('About SIMS', eyebrow='Surge Information Management Support', lead='A global network of remote information management specialists, and an IFRC global surge tool since 2013.') %}
+		{%- if not current_user.is_authenticated %}{{ c.button('Browse our work', href=url_for('portfolios.portfolio'), variant='primary', icon_name='grid') }}{% endif %}
+	{% endcall %}
 
-			<p class='mb-5'>In order to effectively ramp up and maintain these multilateral operations, decision makers need a clear understanding of the emergency’s impact and the needs of the affected population, and access to systems and tools to collect and manage data about the operation’s response. That’s where the Surge Information Management Support (SIMS) network comes in. As an <a href='https://go.ifrc.org/deployments/catalogue'>IFRC Global Tool</a>, SIMS offers a wide variety of technical support through remote volunteers located across the globe.</p>
+	<div class="ui-kpis about-kpis">
+		{{ c.kpi('Activations', count_activations) }}
+		{{ c.kpi('Countries supported', count_countries) }}
+		{{ c.kpi('Active members', count_members, href='/members') }}
+		{{ c.kpi('Latest activation', latest_activation.emergency_name if latest_activation else 'None yet') }}
+	</div>
 
-			<div class="border rounded d3-map-base border-3">
-				<rect style="fill: none; stroke: #8d8d8d; stroke-width: .75px;">
-					<svg viewBox="-450 -300 950 550" preserveAspectRatio="none"></svg>
-				</rect>
-			</div>
+	<div class="ui-split about-split">
+		<div class="ui-split__main">
+			<section class="prose" aria-labelledby="overview-title">
+				<h2 id="overview-title">Overview</h2>
+				<p>After an emergency, the country's Red Cross or Red Crescent National Society jumps into action to meet the immediate needs of the people affected. When the needs exceed the National Society's capacity, a multilateral response scales up with support from the <a href="https://www.ifrc.org/">IFRC</a>, mobilising financial, logistical and human resources from around the world.</p>
+				<p>To run these operations well, decision makers need a clear picture of the emergency's impact and the needs of the affected population, and systems to collect and manage data about the response. That is where SIMS comes in. As an <a href="https://go.ifrc.org/deployments/catalogue">IFRC Global Tool</a>, SIMS offers a wide range of technical support through remote volunteers located across the globe.</p>
+			</section>
 
-			<script>
-				// config
-				const color0 = 'rgb(237, 237, 237)'
-				const color1 = 'rgb(252, 197, 197)'
-				const color2 = 'rgb(250, 120, 120)'
-				const color3 = 'rgb(217, 41, 41)'
-				const color4 = 'rgb(161, 2, 2)'
+			<section aria-labelledby="map-title">
+				{{ c.section_head('Where SIMS has been activated', id='map-title') }}
+				<figure class="u-m-0">
+					<div class="about-map" id="about-map" role="img" aria-label="World map shaded by the number of SIMS activations per country. The table below lists every response."></div>
+					<figcaption>
+						<ul class="about-map__legend" aria-label="Legend: activations per country">
+							<li><span class="about-swatch about-swatch--1"></span>1</li>
+							<li><span class="about-swatch about-swatch--2"></span>2</li>
+							<li><span class="about-swatch about-swatch--3"></span>3</li>
+							<li><span class="about-swatch about-swatch--4"></span>4 or more</li>
+						</ul>
+					</figcaption>
+				</figure>
+				<details class="about-details">
+					<summary>Table of all {{ count_activations }} responses</summary>
+					{% call c.data_table(caption='SIMS responses', stack=true) %}
+						<thead><tr><th scope="col">Emergency</th><th scope="col">Status</th><th scope="col" class="is-end">GLIDE</th></tr></thead>
+						<tbody>
+							{%- for emergency in all_activations %}
+							<tr>
+								<td class="is-entity" data-label="Emergency">{{ emergency.emergency_name }}</td>
+								<td data-label="Status">{{ c.status_pill(emergency.emergency_status, pulse=false, size='sm') }}</td>
+								<td class="is-end" data-label="GLIDE"><bdi class="u-mono u-text-sm">{{ emergency.emergency_glide or '' }}</bdi></td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					{% endcall %}
+				</details>
+			</section>
 
-
-				var svg = d3.select("svg"),
-					width = +svg.attr("width"),
-					height = +svg.attr("height");
-
-				// map and projection
-				var path = d3.geoPath();
-				var projection = d3.geoMercator()
-					.scale(150)
-					.center([0, 20])
-					.translate([width / 2, height / 2]);
-
-
-				// data and color scale
-				var data = new Map();
-				var colorScale = d3.scaleThreshold()
-					.domain([1, 2, 3, 4])
-					.range([color0, color1, color2, color3, color4]);
-
-				// load external data and boot
-				Promise.all([
-					d3.json("/static/data/response-locations-base.json"),
-					d3.json("/data/response_history.json")
-				]).then(function([topo, counts]) {
-					counts.forEach(function(d) { data.set(d.iso3, +d.count); });
-					ready(topo);
-				});
-
-				function ready(topo) {
-
-					// draw map
-					svg.append("g")
-						.selectAll("path")
-						.data(topo.features)
-						.enter()
-						.append("path")
-						// draw each country
-						.attr("d", d3.geoPath()
-							.projection(projection)
-						)
-						// set the color of each country
-						.attr("fill", function(d) {
-							d.total = data.get(d.id) || 0;
-							return colorScale(d.total);
-						});
-				}
-
-				// manual legend
-				svg.append("text").attr("x", -410).attr("y", 90).text("# SIMS of Activations").style("font-size", "18px").style("fill", "#666262").attr("alignment-baseline", "middle")
-
-				svg.append("circle").attr("cx", -390).attr("cy", 125).attr("r", 8).style("fill", color1)
-				svg.append("circle").attr("cx", -390).attr("cy", 150).attr("r", 8).style("fill", color2)
-				svg.append("circle").attr("cx", -390).attr("cy", 175).attr("r", 8).style("fill", color3)
-				svg.append("circle").attr("cx", -390).attr("cy", 200).attr("r", 8).style("fill", color4)
-
-				svg.append("text").attr("x", -370).attr("y", 125).text("1").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-				svg.append("text").attr("x", -370).attr("y", 150).text("2").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-				svg.append("text").attr("x", -370).attr("y", 175).text("3").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-				svg.append("text").attr("x", -370).attr("y", 200).text("4 or more").style("font-size", "17px").style("fill", "#666262").attr("alignment-baseline", "middle")
-			</script>
-
-			<div class="accordion mt-3 my-5" id="accordionExample">
-				<div class="accordion-item">
-					<h2 class="accordion-header" id="responsesTable">
-						<button class="accordion-button bg-light text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
-							View Table of Responses
-						</button>
-					</h2>
-					<div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="responsesTable" data-bs-parent="#accordionExample">
-						<div class="accordion-body">
-							<table class='table table-striped table-hover w-100' id='datatable'>
-								<thead>
-									<tr>
-										<th>
-											<h5 class='Montserrat'>Emergency</h5>
-										</th>
-										<th>
-											<h5 class='Montserrat'>Status</h5>
-										</th>
-										<th>
-											<h5 class='Montserrat'>Glide No.</h5>
-										</th>
-									</tr>
-								<tbody>
-									{% for emergency in all_activations %}
-									<tr>
-										<td class="fw-bold text-dangeralign-middle">{{emergency.emergency_name}}</td>
-										<td class="text-dangeralign-middle">{{emergency.emergency_status}}</td>
-										<td class="text-dangeralign-middle">{{emergency.emergency_glide}}</td>
-									</tr>
-									{% endfor %}
-								</tbody>
-								</thead>
-							</table>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<h2 class="mb-3 mt-5 Montserrat sims-blue">Profiles</h2>
-
-			<p class='mb-5'>SIMS members have a diverse range of technical skills. We generally organize remote supporters by the following specific profiles. <span class='fw-bold'>Click on a card to learn more</span> about the role and relevant competencies.</p>
-
-			<section class="pb-2 pb-md-4 pb-lg-5">
-				<div class="row row-cols-1 row-cols-md-2">
-
-					<!-- Item -->
-					<div class="col py-4 my-2 my-sm-3">
-						<a href="/role_profile/simsco" class="card bg-light card-hover h-100 border-0 shadow-sm text-decoration-none pt-5 px-sm-3 px-md-0 px-lg-3 pb-sm-3 pb-md-0 pb-lg-3 ms-xl-2">
-							<div class="card-body pt-3">
-								<div class="d-inline-block bg-danger shadow-primary rounded-3 position-absolute top-0 translate-middle-y p-3">
-									<img src="static/assets/img/profiles-simsco.png" class="d-block m-1" width="40" alt="Icon">
-								</div>
-								<h2 class="h4 d-inline-flex align-items-center sims-blue Montserrat">
-									SIMS Remote Coordination
-									<i class="bx bx-right-arrow-circle text-primary fs-3 ms-2"></i>
-								</h2>
-								<p class="fs-sm text-body mb-0">SIMS Remote Coordinators translate the operation's needs into discrete tasks, and manage the on-going process of assigning those tasks to the SIMS member with the appropriate set of skills.</p>
-							</div>
-						</a>
-					</div>
-
-					<!-- Item -->
-					<div class="col py-4 my-2 my-sm-3">
-						<a href="/role_profile/geo" class="card bg-light card-hover h-100 border-0 shadow-sm text-decoration-none pt-5 px-sm-3 px-md-0 px-lg-3 pb-sm-3 pb-md-0 pb-lg-3 me-xl-2">
-							<div class="card-body pt-3">
-								<div class="d-inline-block bg-danger shadow-primary rounded-3 position-absolute top-0 translate-middle-y p-3">
-									<img src="static/assets/img/profiles-gis.png" class="d-block m-1" width="40" alt="Icon">
-								</div>
-								<h2 class="h4 d-inline-flex align-items-center sims-blue Montserrat">
-									Geospatial
-									<i class="bx bx-right-arrow-circle text-primary fs-3 ms-2"></i>
-								</h2>
-								<p class="fs-sm text-body mb-0">Geospatial specialists create a variety of static and interactive map types, including basemaps, damage and impact maps, 3W's, and more.</p>
-							</div>
-						</a>
-					</div>
-
-					<!-- Item -->
-					<div class="col py-4 my-2 my-sm-3">
-						<a href="/role_profile/webviz" class="card bg-light card-hover h-100 border-0 shadow-sm text-decoration-none pt-5 px-sm-3 px-md-0 px-lg-3 pb-sm-3 pb-md-0 pb-lg-3 ms-xl-2">
-							<div class="card-body pt-3">
-								<div class="d-inline-block bg-danger shadow-primary rounded-3 position-absolute top-0 translate-middle-y p-3">
-									<img src="static/assets/img/profiles-webviz.png" class="d-block m-1" width="40" alt="Icon">
-								</div>
-								<h2 class="h4 d-inline-flex align-items-center sims-blue Montserrat">
-									Web Visualization
-									<i class="bx bx-right-arrow-circle text-primary fs-3 ms-2"></i>
-								</h2>
-								<p class="fs-sm text-body mb-0">Web Visualization specialists build and connect to data pipelines to create dashboards and other products that help operations make sense of data.</p>
-							</div>
-						</a>
-					</div>
-
-					<!-- Item -->
-					<div class="col py-4 my-2 my-sm-3">
-						<a href="/role_profile/infodes" class="card bg-light card-hover h-100 border-0 shadow-sm text-decoration-none pt-5 px-sm-3 px-md-0 px-lg-3 pb-sm-3 pb-md-0 pb-lg-3 ms-xl-2">
-							<div class="card-body pt-3">
-								<div class="d-inline-block bg-danger shadow-primary rounded-3 position-absolute top-0 translate-middle-y p-3">
-									<img src="static/assets/img/profiles-infodes.png" class="d-block m-1" width="40" alt="Icon">
-								</div>
-								<h2 class="h4 d-inline-flex align-items-center sims-blue Montserrat">
-									Information Design
-									<i class="bx bx-right-arrow-circle text-primary fs-3 ms-2"></i>
-								</h2>
-								<p class="fs-sm text-body mb-0">Information Design specialists help operations organize and analyze information in order to develop scenario plans and support strategic-level decision-making.</p>
-							</div>
-						</a>
-					</div>
-
-					<!-- Item -->
-					<div class="col py-4 my-2 my-sm-3">
-						<a href="/role_profile/datatrans" class="card bg-light card-hover h-100 border-0 shadow-sm text-decoration-none pt-5 px-sm-3 px-md-0 px-lg-3 pb-sm-3 pb-md-0 pb-lg-3 ms-xl-2">
-							<div class="card-body pt-3">
-								<div class="d-inline-block bg-danger shadow-primary rounded-3 position-absolute top-0 translate-middle-y p-3">
-									<img src="static/assets/img/profiles-datatrans.png" class="d-block m-1" width="40" alt="Icon">
-								</div>
-								<h2 class="h4 d-inline-flex align-items-center sims-blue Montserrat">
-									Data Transformation & Analysis
-									<i class="bx bx-right-arrow-circle text-primary fs-3 ms-2"></i>
-								</h2>
-								<p class="fs-sm text-body mb-0">Data Transformation and Analysis specialists wrangle datasets to make them compatible with multiple analytical processes.</p>
-							</div>
-						</a>
-					</div>
-
-					<!-- Item -->
-					<div class="col py-4 my-2 my-sm-3">
-						<a href="/role_profile/mobdata" class="card bg-light card-hover h-100 border-0 shadow-sm text-decoration-none pt-5 px-sm-3 px-md-0 px-lg-3 pb-sm-3 pb-md-0 pb-lg-3 ms-xl-2">
-							<div class="card-body pt-3">
-								<div class="d-inline-block bg-danger shadow-primary rounded-3 position-absolute top-0 translate-middle-y p-3">
-									<img src="static/assets/img/profiles-mobdata.png" class="d-block m-1" width="40" alt="Icon">
-								</div>
-								<h2 class="h4 d-inline-flex align-items-center sims-blue Montserrat">
-									Data Collection & Survey Design
-									<i class="bx bx-right-arrow-circle text-primary fs-3 ms-2"></i>
-								</h2>
-								<p class="fs-sm text-body mb-0">Data Collection specialists design and build systems for large-scale mobile surveys that help operations establish a more accurate profile of the needs of those affected by the emergency.</p>
-							</div>
-						</a>
-					</div>
-
+			<section aria-labelledby="profiles-title">
+				{{ c.section_head('Profiles', id='profiles-title') }}
+				<p class="u-text-sm u-muted u-mt-0">SIMS members have a wide range of technical skills. Remote supporters are organised by these profiles; open one to see the role and its competencies.</p>
+				<div class="ui-grid ui-grid--2">
+					{%- for slug, img, title, body in [
+						('simsco', 'simsco', 'SIMS Remote Coordination', "Remote Coordinators translate the operation's needs into discrete tasks and manage assigning them to the member with the right skills."),
+						('geo', 'gis', 'Geospatial', "Static and interactive maps: basemaps, damage and impact maps, 3W maps and more."),
+						('webviz', 'webviz', 'Web Visualization', 'Data pipelines, dashboards and other products that help operations make sense of data.'),
+						('infodes', 'infodes', 'Information Design', 'Organising and analysing information to build scenario plans and support strategic decisions.'),
+						('datatrans', 'datatrans', 'Data Transformation and Analysis', 'Wrangling datasets so they work across several analytical processes.'),
+						('mobdata', 'mobdata', 'Data Collection and Survey Design', 'Large-scale mobile surveys that give operations an accurate profile of the needs of affected people.'),
+					] %}
+					<article class="ui-card ui-card--link about-profile">
+						<span class="about-profile__img"><img src="{{ url_for('static', filename='assets/img/profiles-' ~ img ~ '.png') }}" alt=""></span>
+						<div><h3><a class="ui-stretched" href="{{ url_for('main.view_role_profile', type=slug) }}">{{ title }}</a></h3><p>{{ body }}</p></div>
+					</article>
+					{%- endfor %}
 				</div>
 			</section>
 
-			<h2 class="mb-3 Montserrat sims-blue">Process</h2>
-
-			<p>After SIMS is activated, a SIMS Remote Coordinator is assigned to liaise directly with the field and translate their needs into discrete tasks which are then assigned to remote supporters. Services can be delivered for several months after an activation begins, then SIMS supports the transition of its functions to longer-term delegate roles.</p>
-
-			<p>Thanks to the global distribution of the staff and volunteers that support SIMS, products and services can be developed around the clock and meet deadlines that keep up with fast paced operations. SIMS members have a diverse and highly-relevant set of skills. We are constantly developing new ones to stay up-to-date on the latest technology.</p>
-
-			<p>Learning from our collective experience is a fundamental part of how SIMS operates. As an activation wraps up, we follow a rigorous knowledge management process that includes evaluating the products and services delivered to identify best practices to enhance future operations. We frequently draft public stories about the response in order to share knowledge with the broader humanitarian sector. </p>
-
+			<section class="prose" aria-labelledby="process-title">
+				<h2 id="process-title">How we work</h2>
+				<p>After SIMS is activated, a SIMS Remote Coordinator liaises directly with the field and turns their needs into discrete tasks, which are assigned to remote supporters. Services can run for several months; then SIMS supports the transition of its functions to longer-term delegate roles.</p>
+				<p>Because SIMS staff and volunteers are spread around the world, products and services are developed around the clock and keep pace with fast-moving operations. Members keep building new skills to stay current with the latest technology.</p>
+				<p>Learning from our collective experience is central to how SIMS operates. As an activation wraps up, we review the products and services delivered to find good practice for future operations, and we often write public stories about the response to share knowledge with the wider humanitarian sector.</p>
+			</section>
 		</div>
-		<div class='col ps-5'>
 
-			<div class='col'>
-				<div class="card border border-3 bg-light p-4 mb-3">
-
-					<h3 class='sims-blue Montserrat mb-2'>{{count_activations}} Activations</h3>
-					<p class='lead'>SIMS has been activated {{count_activations}} times since its inception in 2013, most recently in response to the <span class='fw-bold'>{{latest_activation.emergency_name}}</span>.</p>
-				</div>
-				<div class="card border border-3 bg-light p-4 mb-3">
-
-					<h3 class='sims-blue Montserrat'>{{count_members}} Members</h3>
-					<p class='lead'>There are {{count_members}} <a href='/members'>active members</a> of the SIMS network ready to provide support across a variety of technical areas.</p>
-				</div>
-			</div>
-
-
-			<div class="card border border-3 p-4 bg-light">
-				<h3 class='mb-5 Montserrat sims-blue'>Activation Process</h3>
-				<div class='row align-items-center pb-3'>
-					<div class='col-2 me-3'>
-						<img src='/static/assets/img/disaster-strikes.png' width="50" height="50" class="">
-					</div>
-					<div class='col'>
-						<h5 class='Montserrat'>Disaster Strikes</h5>
-					</div>
-				</div>
-				<div class='row pb-5'>
-					<p class="lead">A sudden onset disaster occurs or a slow onset disaster reaches a certain threshold.</p>
-				</div>
-
-				<div class='row align-items-center pb-3'>
-					<div class='col-2 me-3'>
-						<img src='/static/assets/img/alert-released.png' width="50" height="50" class="">
-					</div>
-					<div class='col'>
-						<h5 class='Montserrat'>Request for SIMS</h5>
-					</div>
-				</div>
-				<div class='row pb-5'>
-					<p class="lead">Request for SIMS activation sent to IFRC Surge Desk.</p>
-				</div>
-
-				<div class='row align-items-center pb-3'>
-					<div class='col-2 me-3'>
-						<img src='/static/assets/img/sims-activate.png' width="50" height="50" class="">
-					</div>
-					<div class='col'>
-						<h5 class='Montserrat'>SIMS Activated</h5>
-					</div>
-				</div>
-				<div class='row pb-5'>
-					<p class="lead">The Surge Desk contacts the SIMS focal point and the network's members are alerted.</p>
-				</div>
-
-				<div class='row align-items-center pb-3'>
-					<div class='col-2 me-3'>
-						<img src='/static/assets/img/remote-coordinator.png' width="50" height="50" class="">
-					</div>
-					<div class='col'>
-						<h5 class='Montserrat'>Coordinator Assigned</h5>
-					</div>
-				</div>
-				<div class='row pb-5'>
-					<p class="lead">SIMS assigns a remote coordinator as the focal point that manages tasks and assigns to other remote members.</p>
-				</div>
-
-				<div class='row align-items-center pb-3'>
-					<div class='col-2 me-3'>
-						<img src='/static/assets/img/produce.png' width="50" height="50" class="">
-					</div>
-					<div class='col'>
-						<h5 class='Montserrat'>Services Delivered</h5>
-					</div>
-				</div>
-				<div class='row pb-5'>
-					<p class="lead">The operation is supported with the production of tools and products for up to three months.</p>
-				</div>
-
-				<div class='row align-items-center pb-3'>
-					<div class='col-2 me-3'>
-						<img src='/static/assets/img/transition.png' width="50" height="50" class="">
-					</div>
-					<div class='col'>
-						<h5 class='Montserrat'>Phase Out</h5>
-					</div>
-				</div>
-				<div class='row pb-2'>
-					<p class="lead">IM support transitions to medium- or long-term delegate roles, remote support continues through separate funding, or surge support phases out completely.</p>
-				</div>
-
-			</div>
-		</div>
+		<aside class="ui-split__rail ui-split__rail--sticky" aria-label="Activation process">
+			{% call c.card('Activation process', level=2) %}
+				<ol class="about-steps">
+					<li><h3>Disaster strikes</h3><p>A sudden-onset disaster occurs, or a slow-onset one reaches a threshold.</p></li>
+					<li><h3>Request for SIMS</h3><p>A request for SIMS activation goes to the IFRC Surge Desk.</p></li>
+					<li><h3>SIMS activated</h3><p>The Surge Desk contacts the SIMS focal point and the network's members are alerted.</p></li>
+					<li><h3>Coordinator assigned</h3><p>A Remote Coordinator becomes the focal point who manages tasks and assigns them to members.</p></li>
+					<li><h3>Services delivered</h3><p>The operation gets tools and products for up to three months.</p></li>
+					<li><h3>Phase out</h3><p>IM support moves to medium- or long-term delegate roles, continues through separate funding, or phases out.</p></li>
+				</ol>
+			{% endcall %}
+		</aside>
 	</div>
 </div>
+{% endblock %}
 
-{% endblock content %}
+{% block scripts %}
+<script>
+(function () {
+	/* Choropleth of activations per country. Colours come from the tokens at draw time,
+	   and the map redraws when the theme changes. */
+	var el = document.getElementById('about-map');
+	if (!el || !window.d3) { return; }
+	var data = null;
+	function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+	function draw() {
+		if (!data) { return; }
+		var topo = data[0], counts = new Map();
+		data[1].forEach(function (d) { counts.set(d.iso3, +d.count); });
+		var w = 960, h = 500;
+		el.innerHTML = '';
+		var svg = d3.select(el).append('svg').attr('viewBox', '0 0 ' + w + ' ' + h).attr('aria-hidden', 'true').attr('focusable', 'false');
+		var projection = d3.geoMercator().fitExtent([[8, 8], [w - 8, h - 8]], { type: 'Sphere' }).center([0, 25]).scale(150).translate([w / 2, h / 2 + 40]);
+		var colours = [token('--map-land'), token('--seq-2'), token('--seq-3'), token('--seq-4'), token('--seq-5')];
+		var scale = d3.scaleThreshold().domain([1, 2, 3, 4]).range(colours);
+		svg.append('g').selectAll('path').data(topo.features).enter().append('path')
+			.attr('d', d3.geoPath().projection(projection))
+			.attr('fill', function (d) { return scale(counts.get(d.id) || 0); })
+			.attr('stroke', token('--map-border')).attr('stroke-width', 0.5)
+			.append('title').text(function (d) { var n = counts.get(d.id) || 0; return (d.properties && d.properties.name ? d.properties.name + ': ' : '') + n + ' activation' + (n === 1 ? '' : 's'); });
+	}
+	Promise.all([d3.json('/static/data/response-locations-base.json'), d3.json('/data/response_history.json')])
+		.then(function (r) { data = r; draw(); });
+	new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+</script>
+{% endblock %}

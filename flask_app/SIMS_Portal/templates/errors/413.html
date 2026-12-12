@@ -1,17 +1,6 @@
-{% extends "layout.html" %}
-{% block content %}
-<div class="container">
-	<div class='row my-5'>
-		<div class='col col-md-3'>
-			<img src='/static/assets/img/pump-brakes.gif' class='img-fluid'>
-		</div>
-		<div class='col ps-5'>
-			<h2 class='text-danger Montserrat mb-2'>Whoa there!</h2>
-			<p><span class='fw-bold'>Error 413:</span> The file you're trying to upload is too big. Someone's gotta pay server costs around here, and we can't just post your entire vacation photo album!</p>
-			<p>Try uploading a smaller file or compressing what you've got. If you think you shouldn't be getting this message, please contact a site administrator</p>
-		</div>
-	</div>
-</div>
-{% endblock content %}
-
-
+{% extends "main/_error.html" %}
+{% set error_code, error_label = 413, 'File too large' %}
+{% block err_title %}Whoa there! That file is too big.{% endblock %}
+{% block err_body %}<p class="u-m-0">Someone's got to pay the server costs, so we can't take your entire holiday photo album. Try a smaller or compressed file (for example a PDF exported at a lower resolution) and upload it again.</p>
+<p>If you think this is wrong, contact a <a href="{{ url_for('main.portal_admins') }}">portal administrator</a>.</p>{% endblock %}
+{% block err_actions %}<button type="button" class="ui-btn ui-btn--primary" onclick="history.back()">{{ c.icon('arrow', directional=true,) }}Go back and try again</button>{% endblock %}

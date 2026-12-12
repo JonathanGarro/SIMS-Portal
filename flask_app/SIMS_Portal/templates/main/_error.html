@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{#- Shared layout for error pages: errors/<code>.html set code/title and fill the blocks. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/home.css') }}"><meta name="robots" content="noindex">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([(error_label, none)]) }}{% endblock %}
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	<div class="err{% block err_class %}{% endblock %}">
+		<div>
+			<p class="err__code">Error {{ error_code }}</p>
+			<h1 class="err__title">{% block err_title %}{% endblock %}</h1>
+			<div class="err__body">{% block err_body %}{% endblock %}</div>
+			<div class="err__actions">
+				{% block err_actions %}
+				{%- if current_user.is_authenticated %}
+				{{ c.button('Go to your home', href=url_for('main.dashboard'), variant='primary', icon_name='home') }}
+				{%- else %}
+				{{ c.button('Go to the home page', href=url_for('main.index'), variant='primary', icon_name='home') }}
+				{%- endif %}
+				<button type="button" class="ui-btn ui-btn--secondary" data-open-palette{% if not current_user.is_authenticated %} hidden{% endif %}>{{ c.icon('search') }}Search</button>
+				{% endblock %}
+			</div>
+		</div>
+		{% block err_side %}{% endblock %}
+	</div>
+</div>
+{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/home.js') }}"></script>{% endblock %}
