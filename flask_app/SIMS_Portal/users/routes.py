@@ -6,11 +6,13 @@ from flask import (
 from flask_login import (
 	login_user, logout_user, current_user, login_required
 )
-from sqlalchemy import or_, and_, text, func
+from datetime import datetime
+
+from sqlalchemy import or_, and_, text
 
 from SIMS_Portal import db, bcrypt, login_manager, limiter
 from SIMS_Portal.models import (
-	User, Assignment, Emergency, NationalSociety, Skill, Language, user_skill, Profile, user_profile, Log, user_language
+	User, Assignment, Emergency, NationalSociety, Skill, Language, user_skill, Log
 )
 from SIMS_Portal.users.forms import (
 	RegistrationForm, LoginForm, UpdateAccountForm,
@@ -28,6 +30,10 @@ from SIMS_Portal.portfolios.utils import get_full_portfolio, is_public_product
 from SIMS_Portal.main import map_data
 from SIMS_Portal.users.utils import download_profile_photo, invite_user_to_github
 from SIMS_Portal.main.utils import send_error_message
+from SIMS_Portal.users.directory import (
+	DirectoryFilters, avatar_url, directory_members, directory_facets, filter_members,
+	is_current_assignment, profile_checklist, skill_groups, sort_assignment_history
+)
 
 users = Blueprint('users', __name__)
 
@@ -53,68 +59,44 @@ def _submitted_slack_id():
 def _current_user_key():
 	return f'user:{current_user.get_id()}'
 
-@users.route('/members')
-def members():
+def _public_member_page(status):
 	page = request.args.get('page', 1, type = int)
 	per_page = 24
-	
 	members_query = db.session.query(User).filter(
 		and_(
-			User.status == 'Active',
+			User.status == status,
 			or_(User.private_profile.is_(None), User.private_profile == False)
 		)
 	).order_by(User.id)
-	
 	members = members_query.paginate(page = page, per_page = per_page)
-	return render_template('members.html', members=members)
+	return members
+
+@users.route('/members')
+def members():
+	members = _public_member_page('Active')
+	return render_template('members.html', title='Members', members=members)
 
 @users.route('/members/inactive')
 def inactive_members():
-	page = request.args.get('page', 1, type = int)
-	per_page = 24
-	members_query = db.session.query(User).filter(
-		and_(
-			User.status == 'Inactive',
-			or_(User.private_profile.is_(None), User.private_profile == False)
-		)
-	).order_by(User.id)
-	members = members_query.paginate(page = page, per_page = per_page)
-	return render_template('members_inactive.html', members=members)
+	members = _public_member_page('Inactive')
+	return render_template('members_inactive.html', title='Inactive members', members=members)
 
 @users.route('/members/all') 
 @login_required
 def members_all():
-	# Default to active members only; ?show=all includes inactive members too.
-	show_all = request.args.get('show') == 'all'
-	statuses = ['Active', 'Inactive'] if show_all else ['Active']
-
-	members = db.session.query(
-		User.id,
-		User.firstname,
-		User.lastname,
-		User.status,
-		User.email,
-		User.job_title,
-		User.slack_id,
-		User.ns_id,
-		User.image_file,
-		NationalSociety.ns_name,
-		func.string_agg(func.distinct(Language.name), ', ').label('languages'),
-		func.string_agg(func.distinct(Skill.name), ', ').label('skills'),
-		func.string_agg(func.distinct(Profile.name), ', ').label('profiles')
-	).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id
-	).outerjoin(user_language, user_language.c.user_id == User.id
-	).outerjoin(Language, Language.id == user_language.c.language_id
-	).outerjoin(user_profile, user_profile.c.user_id == User.id
-	).outerjoin(Profile, Profile.id == user_profile.c.profile_id
-	).outerjoin(user_skill, user_skill.c.user_id == User.id
-	).outerjoin(Skill, Skill.id == user_skill.c.skill_id
-	).filter(User.status.in_(statuses)
-	).group_by(User.id, NationalSociety.ns_name
-	).order_by(User.firstname
-	).all()
-	
-	return render_template('members_all.html', members=members, show_all=show_all)
+	# Default to active members only; ?show=all includes inactive members too. The other
+	# filters (q, skill, language, ns, profile, deployed) narrow the list; with an htmx
+	# request only the results fragment is returned (live search).
+	filters = DirectoryFilters.from_args(request.args)
+	everyone = directory_members(filters)
+	members = filter_members(everyone, filters)
+	context = dict(
+		title='Members', members=members, total=len(everyone), filters=filters,
+		show_all=filters.show_all, facets=directory_facets(everyone),
+	)
+	if request.headers.get('HX-Request') and not request.headers.get('HX-Boosted'):
+		return render_template('members/_directory_results.html', **context)
+	return render_template('members_all.html', **context)
 
 @users.route('/register', methods=['GET', 'POST'])
 @limiter.limit('10 per hour', methods=['POST'])
@@ -218,113 +200,81 @@ def logout():
 	flash("You have been logged out.", "success")
 	return redirect(url_for('users.login'))
 
+QUALIFYING_PROFILES_QUERY = text("""
+	SELECT profile.image, profile.name, user_profile.tier
+	FROM user_profile
+	JOIN profile ON profile.id = user_profile.profile_id
+	JOIN (
+		SELECT p.name AS name, MAX(up.tier) AS tier
+		FROM user_profile up
+		JOIN profile p ON p.id = up.profile_id
+		WHERE up.user_id = :user_id
+		GROUP BY p.name
+	) highest_for_user ON profile.name = highest_for_user.name AND user_profile.tier = highest_for_user.tier
+	WHERE user_profile.user_id = :user_id
+	ORDER BY profile.name
+""")
+
+
+def _profile_context(user_info, public_products_only=False):
+	"""Everything the profile page shows about one member (own or someone else's)."""
+	ns = db.session.query(NationalSociety).filter(NationalSociety.ns_go_id == user_info.ns_id).first()
+	ns_association = ns.ns_name if ns else 'None'
+
+	assignment_history = db.session.query(User, Assignment, Emergency).join(Assignment, Assignment.user_id == User.id).join(Emergency, Emergency.id == Assignment.emergency_id).filter(User.id == user_info.id, Emergency.emergency_status != 'Removed', Assignment.assignment_status != 'Removed').all()
+	assignment_history = sort_assignment_history(assignment_history)
+	deployment_history_count = len(set(emergency.id for _, _, emergency in assignment_history))
+	current_assignments = [row for row in assignment_history if is_current_assignment(row.Assignment, row.Emergency)]
+
+	# members see the full portfolio; anonymous visitors only approved, external products
+	user_portfolio = get_full_portfolio(user_info.id)
+	if public_products_only:
+		user_portfolio = [product for product in user_portfolio if is_public_product(product)]
+	user_portfolio = sorted(user_portfolio, key=lambda product: product.created_at or datetime.min, reverse=True)
+
+	skills_list = sorted(user_info.skills, key=lambda skill: skill.name.lower())
+	languages_list = sorted(user_info.languages, key=lambda language: language.name.lower())
+	qualifying_profile_list = db.session.execute(QUALIFYING_PROFILES_QUERY, {'user_id': user_info.id}).fetchall()
+
+	badges = db.session.execute(text('SELECT b.id, b.name, b.badge_url, ub.assigner_justify FROM user_badge ub JOIN badge b ON b.id = ub.badge_id WHERE ub.user_id = :user_id ORDER BY b.name'), {'user_id': user_info.id}).fetchall()
+
+	return dict(
+		user_info=user_info, ns=ns, ns_association=ns_association,
+		profile_picture=avatar_url(user_info.image_file),
+		assignment_history=assignment_history, deployment_history_count=deployment_history_count,
+		current_assignments=current_assignments,
+		user_portfolio=user_portfolio[:3], user_portfolio_size=len(user_portfolio),
+		skills_list=skills_list, languages_list=languages_list,
+		qualifying_profile_list=qualifying_profile_list, qualifying_profile_count=len(qualifying_profile_list),
+		badges=badges[:6], count_badges=len(badges),
+	)
+
+
 @users.route('/profile')
 @login_required
 def profile():
-	user_info = User.query.filter(User.id==current_user.id).first()
-	try:
-		ns_association = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.id==current_user.id).with_entities(NationalSociety.ns_name).first()[0]	
-	except:
-		ns_association = 'None' 
-	try:
-		assignment_history = db.session.query(User, Assignment, Emergency).join(Assignment, Assignment.user_id==User.id).join(Emergency, Emergency.id==Assignment.emergency_id).filter(User.id==current_user.id, Emergency.emergency_status != 'Removed', Assignment.assignment_status != 'Removed').all()
-	except:
-		pass
-	
-	deployment_history_count = len(set(emergency.id for _, _, emergency in assignment_history))	
-	
-	user_portfolio = get_full_portfolio(current_user.id)
-	user_portfolio_size = len(user_portfolio)
-	
-	
-	skills_list = db.session.execute(text('SELECT * FROM "user" JOIN user_skill ON "user".id = user_skill.user_id JOIN skill ON skill.id = user_skill.skill_id WHERE "user".id=:current_user'), {'current_user': current_user.id})
-	
-	qualifying_profile_list_query = text("""
-		SELECT profile.image, profile.name
-		FROM user_profile
-		JOIN profile ON profile.id = user_profile.profile_id
-		JOIN (
-			SELECT p.name AS name, MAX(up.tier) AS tier
-			FROM user_profile up
-			JOIN profile p ON p.id = up.profile_id
-			WHERE up.user_id = :user_id
-			GROUP BY p.name
-		) highest_for_user ON profile.name = highest_for_user.name AND user_profile.tier = highest_for_user.tier
-		WHERE user_profile.user_id = :user_id
-	""")
-	
-	qualifying_profile_list = db.session.execute(qualifying_profile_list_query, {'user_id': user_info.id}).fetchall()
-	qualifying_profile_count = db.session.execute(qualifying_profile_list_query, {'user_id': user_info.id}).scalar()
-	
-	languages_list = db.session.execute(text('SELECT * FROM "user" JOIN user_language ON "user".id = user_language.user_id JOIN language ON language.id = user_language.language_id WHERE "user".id=:current_user'), {'current_user': current_user.id})
-	
-	profile_picture = '/uploads/' + current_user.image_file
-	
-	badges = db.session.execute(text('SELECT * FROM "user" JOIN user_badge ON user_badge.user_id = "user".id JOIN badge ON badge.id = user_badge.badge_id WHERE "user".id = :user_id ORDER BY name LIMIT 4'), {'user_id': current_user.id})
-	
-	count_badges = db.session.execute(text("SELECT count(user_id) as count FROM user_badge WHERE user_id = :user_id"), {'user_id': current_user.id}).scalar()
-
-	return render_template('profile.html', title='Profile', profile_picture=profile_picture, ns_association=ns_association, user_info=user_info, assignment_history=assignment_history, deployment_history_count=deployment_history_count, user_portfolio=user_portfolio[:3], skills_list=skills_list, languages_list=languages_list, badges=badges, user_portfolio_size=user_portfolio_size, count_badges=count_badges, qualifying_profile_list=qualifying_profile_list, qualifying_profile_count=qualifying_profile_count)
+	user_info = db.session.get(User, current_user.id)
+	context = _profile_context(user_info)
+	return render_template('profile.html', title='Your profile', own_profile=True, checklist=profile_checklist(user_info), **context)
 	
 @users.route('/profile/view/<int:id>')
 def view_profile(id):
-	user_info = User.query.filter(User.id==id).first()
+	user_info = db.session.get(User, id)
 	if user_info is None:
 		abort(404)
 	# a private profile is only for logged-in members
 	if user_info.private_profile and not current_user.is_authenticated:
 		return login_manager.unauthorized()
-	try:
-		ns_association = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.id==id).with_entities(NationalSociety.ns_name).first()[0];
-	except:
-		ns_association = 'None' 
-	try:
-		assignment_history = db.session.query(User, Assignment, Emergency).join(Assignment, Assignment.user_id==User.id).join(Emergency, Emergency.id==Assignment.emergency_id).filter(User.id==id, Emergency.emergency_status != 'Removed', Assignment.assignment_status != 'Removed').all()
-	except:
-		pass
-		
-	deployment_history_count = len(set(emergency.id for _, _, emergency in assignment_history))	
-	
-	# members see the full portfolio; anonymous visitors only approved, external products
-	user_portfolio = get_full_portfolio(id)
-	if not current_user.is_authenticated:
-		user_portfolio = [product for product in user_portfolio if is_public_product(product)]
-	
-	user_portfolio_size = len(user_portfolio)
-	
-	skills_list = db.session.execute(text('SELECT * FROM "user" JOIN user_skill ON "user".id = user_skill.user_id JOIN skill ON skill.id = user_skill.skill_id WHERE "user".id = :member_id'), {'member_id': id})
-	
-	languages_list = db.session.execute(text('SELECT * FROM "user" JOIN user_language ON "user".id = user_language.user_id JOIN language ON language.id = user_language.language_id WHERE "user".id=:member_id'), {'member_id': id})
-	
-	qualifying_profile_list_query = text("""
-		SELECT profile.image, profile.name
-		FROM user_profile
-		JOIN profile ON profile.id = user_profile.profile_id
-		JOIN (
-			SELECT p.name AS name, MAX(up.tier) AS tier
-			FROM user_profile up
-			JOIN profile p ON p.id = up.profile_id
-			WHERE up.user_id = :user_id
-			GROUP BY p.name
-		) highest_for_user ON profile.name = highest_for_user.name AND user_profile.tier = highest_for_user.tier
-		WHERE user_profile.user_id = :user_id
-	""")
-	
-	qualifying_profile_list = db.session.execute(qualifying_profile_list_query, {'user_id': id}).fetchall()
-	qualifying_profile_count = db.session.execute(qualifying_profile_list_query, {'user_id': id}).scalar()
-	
-	profile_picture = '/uploads/' + user_info.image_file
-	
-	count_badges = db.session.execute(text('SELECT count(*) as count FROM "user" JOIN user_badge ON user_badge.user_id = "user".id JOIN badge ON badge.id = user_badge.badge_id WHERE "user".id=:member_id'), {'member_id': id}).scalar()
-	
-	badges = db.session.execute(text('SELECT * FROM "user" JOIN user_badge ON user_badge.user_id = "user".id JOIN badge ON badge.id = user_badge.badge_id WHERE "user".id=:member_id ORDER BY name LIMIT 4'), {'member_id': id})
-	
-	return render_template('profile_member.html', title='Member Profile', profile_picture=profile_picture, ns_association=ns_association, user_info=user_info, assignment_history=assignment_history, deployment_history_count=deployment_history_count, user_portfolio=user_portfolio[:3], user_portfolio_size=user_portfolio_size, skills_list=skills_list, languages_list=languages_list, count_badges=count_badges, badges=badges, qualifying_profile_list=qualifying_profile_list, qualifying_profile_count=qualifying_profile_count)
+	context = _profile_context(user_info, public_products_only=not current_user.is_authenticated)
+	own_profile = current_user.is_authenticated and current_user.id == user_info.id
+	return render_template('profile_member.html', title=user_info.firstname + ' ' + user_info.lastname, own_profile=own_profile, checklist=None, **context)
 
 @users.route('/badges_more/<int:user_id>')
 @login_required
 def view_all_user_badges(user_id):
 	this_user = db.session.query(User).filter(User.id == user_id).first()
+	if this_user is None:
+		abort(404)
 	
 	all_user_badges = db.session.execute(text('SELECT firstname, lastname, assigner_justify, b.id as badge_id, b.name as badge_name, b.badge_url as badge_url FROM "user" JOIN user_badge ON user_badge.user_id = "user".id JOIN badge b ON b.id = user_badge.badge_id WHERE "user".id=:user_id ORDER BY name'), {'user_id': user_id})
 	
@@ -339,14 +289,16 @@ def view_all_user_badges(user_id):
 		temp_dict['badge_url'] = badge.badge_url
 		list_badges.append(temp_dict)
 	
-	return render_template('badges_more.html', list_badges = list_badges, this_user = this_user)
+	return render_template('badges_more.html', title='Badges', list_badges = list_badges, this_user = this_user)
 
 @users.route('/support_profiles/<int:user_id>')
 @login_required
 def view_all_user_profiles(user_id):
 	this_user = db.session.query(User).filter(User.id == user_id).first()
+	if this_user is None:
+		abort(404)
 	
-	qualifying_profile_list = db.session.execute(text('SELECT profile.image, user_profile.tier FROM user_profile JOIN profile ON profile.id = user_profile.profile_id JOIN ('
+	qualifying_profile_list = db.session.execute(text('SELECT profile.image, profile.name, user_profile.tier FROM user_profile JOIN profile ON profile.id = user_profile.profile_id JOIN ('
 		'SELECT p.name AS name, MAX(up.tier) AS tier FROM user_profile up JOIN profile p ON p.id = up.profile_id WHERE up.user_id = :user_id GROUP BY p.name'
 	') highest_for_user ON profile.name = highest_for_user.name AND user_profile.tier = highest_for_user.tier WHERE user_profile.user_id = :user_id'), {'user_id': user_id})
 	
@@ -354,10 +306,11 @@ def view_all_user_profiles(user_id):
 	for profile in qualifying_profile_list:
 		temp_dict = {}
 		temp_dict['image'] = profile.image
+		temp_dict['name'] = profile.name
 		temp_dict['tier'] = profile.tier
 		list_profiles.append(temp_dict)
 	
-	return render_template('support_profile_details.html', list_profiles = list_profiles, this_user = this_user)
+	return render_template('support_profile_details.html', title='Support profiles', list_profiles = list_profiles, this_user = this_user)
 
 @users.route('/profile_edit', methods=['GET', 'POST'])
 @login_required
@@ -458,11 +411,9 @@ def update_profile():
 	selected_skill_names = [skill.name for skill in current_user.skills]
 	selected_language_names = [language.name for language in current_user.languages]
 
-	profile_picture = '/uploads/' + current_user.image_file
+	profile_picture = avatar_url(current_user.image_file)
 
-	skills_list = db.session.execute(text('SELECT * FROM "user" JOIN user_skill ON "user".id = user_skill.user_id JOIN skill ON skill.id = user_skill.skill_id WHERE "user".id=:current_user'), {'current_user': current_user.id})
-
-	return render_template('profile_edit.html', title='Profile', profile_picture=profile_picture, form=form, ns_association=ns_association, skills_list=skills_list, selected_skill_names=selected_skill_names, selected_language_names=selected_language_names)
+	return render_template('profile_edit.html', title='Edit your profile', profile_picture=profile_picture, form=form, ns_association=ns_association, edit_user=current_user, admin_edit=False, skill_groups=skill_groups(), selected_skill_names=selected_skill_names, selected_language_names=selected_language_names)
 
 @users.route('/profile_edit/<int:id>', methods=['GET', 'POST'])
 @login_required
@@ -515,8 +466,12 @@ def update_specified_profile(id):
 			form.github.data = this_user.github
 			form.linked_in.data = this_user.linked_in
 			form.slack_id.data = this_user.slack_id
-		profile_picture = '/uploads/' + this_user.image_file
-		return render_template('profile_edit.html', title='Profile', profile_picture=profile_picture, form=form, ns_association=ns_association, current_user=this_user)
+		profile_picture = avatar_url(this_user.image_file)
+		# the admin form only adds skills and languages, so the member's current ones are
+		# shown ticked; passed as `edit_user` (not current_user) so the app shell still shows the admin
+		selected_skill_names = [skill.name for skill in this_user.skills]
+		selected_language_names = [language.name for language in this_user.languages]
+		return render_template('profile_edit.html', title='Edit profile', profile_picture=profile_picture, form=form, ns_association=ns_association, edit_user=this_user, admin_edit=True, skill_groups=skill_groups(), selected_skill_names=selected_skill_names, selected_language_names=selected_language_names)
 	else:
 		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
 		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
@@ -538,7 +493,7 @@ def delete_skill(user_id, skill_id):
 def save_user_location(user_id):
 	form = UserLocationForm()
 	if request.method == 'GET':
-		return render_template('save_work_location.html', form=form)
+		return render_template('save_work_location.html', title='Work location', form=form, user_id=user_id)
 	if request.method == 'POST':
 		if form.validate_on_submit():
 			if current_user.is_admin == 1 or current_user.id == user_id:
@@ -558,7 +513,7 @@ def save_user_location(user_id):
 					session['location_user_id'] = user_id
 					google_token = current_app.config['GOOGLE_MAPS_TOKEN']
 					query_url = 'https://www.google.com/maps/embed/v1/place?key={}&q={}'.format(google_token, converted_location)
-					return render_template('validate_location.html', query_url=query_url, user_id=user_id)
+					return render_template('validate_location.html', title='Confirm location', query_url=query_url, user_id=user_id, place_label=place_label, time_zone=time_zone)
 				except Exception as e:
 					flash('The PositionStack API is not responsive. Please try again later.', 'warning')
 					

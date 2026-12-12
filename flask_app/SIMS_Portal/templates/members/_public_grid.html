@@ -1,0 +1,28 @@
+{#- Public member grid (/members, /members/inactive). Shows only what a public profile
+    already shows: name, photo, role and national society. -#}
+<div class="ui-page">
+	{% call c.page_header('Members', eyebrow='SIMS network', lead='Information management specialists from Red Cross and Red Crescent National Societies who support emergency operations remotely and in the field.', tab_items=[('active', 'Active', url_for('users.members')), ('inactive', 'Inactive', url_for('users.inactive_members'))], current_tab=current_tab, tabs_label='Member status') %}
+		{%- if current_user.is_authenticated %}{{ c.button('Search the directory', href=url_for('users.members_all'), variant='primary', icon_name='search') }}{% endif %}
+	{% endcall %}
+
+	{%- if members.items %}
+	<p class="u-text-sm u-muted">{{ members.total }} {{ 'active' if current_tab == 'active' else 'inactive' }} members with public profiles</p>
+	<ul class="mem-grid" role="list">
+		{%- for member in members.items %}
+		<li>
+			<article class="ui-card ui-card--link ui-member-card mem-card">
+				{{ c.avatar(member.firstname ~ ' ' ~ member.lastname, ('/uploads/' ~ member.image_file) if member.image_file and member.image_file != 'default.png' else none, 56) }}
+				<div class="u-stack u-stack--sm u-grow">
+					<h2 class="ui-member-card__name"><a class="ui-stretched" href="{{ url_for('users.view_profile', id=member.id) }}">{{ member.firstname }} {{ member.lastname }}</a></h2>
+					{%- set ns = member.national_society %}
+					{%- if member.job_title or ns %}<p class="ui-member-card__role">{{ member.job_title or '' }}{% if member.job_title and ns %} · {% endif %}{{ ns.ns_name if ns else '' }}</p>{% endif %}
+				</div>
+			</article>
+		</li>
+		{%- endfor %}
+	</ul>
+	{{ m.pager(members, endpoint) }}
+	{%- else %}
+	{{ c.empty_state('No members to show.', body='Members who keep their profile public are listed here.', icon_name='users', page=true) }}
+	{%- endif %}
+</div>

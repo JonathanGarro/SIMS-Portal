@@ -1,0 +1,217 @@
+{#- Member profile body, shared by profile.html (own_profile) and profile_member.html.
+    Context: see users.routes._profile_context. Contact details (email, Slack) are only
+    rendered for signed-in members. -#}
+{%- from 'partials/forms.html' import post_button -%}
+{%- set signed_in = current_user.is_authenticated -%}
+{%- set is_admin = signed_in and current_user.is_admin -%}
+{%- set full_name = user_info.firstname ~ ' ' ~ user_info.lastname -%}
+{%- set first = user_info.firstname -%}
+{%- set checklist_card %}
+			{%- if own_profile and checklist %}
+			{%- set tally = namespace(done=0) %}{% for item in checklist %}{% if item[1] %}{% set tally.done = tally.done + 1 %}{% endif %}{% endfor %}
+			{%- set done = tally.done %}
+			{%- if done < checklist|length %}
+			{%- set done_label %}<span class="u-text-xs u-muted u-num">{{ done }} of {{ checklist|length }}</span>{% endset %}
+			{% call c.card('Complete your profile', attention=true, head_end=done_label) %}
+				<div class="ui-progress" role="progressbar" aria-label="Profile completeness" aria-valuemin="0" aria-valuemax="{{ checklist|length }}" aria-valuenow="{{ done }}"><span class="prof-progress-{{ (done * 100 // checklist|length) // 10 * 10 }}"></span></div>
+				<ul class="prof-checklist">
+					{%- for label, ok, hint in checklist %}
+					<li class="{{ 'is-done' if ok else '' }}">{{ c.icon('checkc' if ok else 'plus', size='sm') }}<span><span class="u-medium">{{ label }}</span>{% if not ok %}<span class="u-muted"> · {{ hint }}</span>{% endif %}</span></li>
+					{%- endfor %}
+				</ul>
+				{{ c.button('Finish your profile', href=url_for('users.update_profile'), size='sm', icon_name='edit') }}
+			{% endcall %}
+			{%- endif %}
+			{%- endif %}
+
+{%- endset %}
+<div class="ui-page prof">
+
+	{%- if user_info.status == 'Removed' %}
+	{{ c.alert('Their data remains in the system, but they are not visible in searches or member lists.', title='This member has been removed.', tone='danger', icon_name='alert') }}
+	{%- endif %}
+	{%- if own_profile and user_info.status == 'Pending' %}
+	{{ c.alert('A SIMS administrator will review your registration soon. Until then some pages stay locked.', title='Hi ' ~ first ~ ', your account is pending approval.', tone='warning', icon_name='clock') }}
+	{%- endif %}
+
+	{# ---- identity header ---------------------------------------------------- #}
+	<header class="prof-head">
+		{{ c.avatar(full_name, profile_picture, 96, cls='prof-head__avatar') }}
+		<div class="prof-head__main">
+			<h1 class="prof-head__name">{{ full_name }}</h1>
+			<p class="prof-head__role">
+				{%- if user_info.job_title %}<span>{{ user_info.job_title }}</span>{% endif -%}
+				{%- if ns %}{% if user_info.job_title %}<span aria-hidden="true"> · </span>{% endif %}{% if signed_in %}<a href="{{ url_for('main.view_national_society', ns_id=ns.ns_go_id) }}">{{ ns.ns_name }}</a>{% else %}<span>{{ ns.ns_name }}</span>{% endif %}{% endif -%}
+			</p>
+			<ul class="prof-head__meta">
+				<li>{{ m.status_badge(user_info.status) }}</li>
+				{%- if current_assignments %}<li>{{ c.availability_pill('deployed', 'On assignment: ' ~ current_assignments[0].Emergency.emergency_name) }}</li>{% endif %}
+				{%- if user_info.place_label %}<li class="prof-head__fact">{{ c.icon('pin', size='sm') }}<span>{{ user_info.place_label }}</span>{% if user_info.time_zone %}<span class="u-subtle u-ltr">({{ user_info.time_zone }})</span>{% endif %}</li>{% endif %}
+				<li class="prof-head__fact">{{ c.icon('briefcase', size='sm') }}<span><strong class="u-num">{{ deployment_history_count }}</strong> {{ 'operation' if deployment_history_count == 1 else 'operations' }} supported</span></li>
+				{%- if languages_list %}<li class="prof-head__fact">{{ c.icon('globe', size='sm') }}<span class="sr-only">Languages:</span>{{ m.lang_codes(languages_list|map(attribute='name')|list) }}</li>{% endif %}
+			</ul>
+		</div>
+		<div class="prof-head__actions">
+			{%- if own_profile %}
+				{{ c.button('Edit profile', href=url_for('users.update_profile'), variant='primary', icon_name='edit') }}
+				{% call c.menu('Profile settings') %}
+					<a class="ui-menu__item" href="{{ url_for('users.save_user_location', user_id=user_info.id) }}">{{ c.icon('pin') }}Save work location</a>
+					<a class="ui-menu__item" href="{{ url_for('users.change_password') }}">{{ c.icon('lock') }}Change password</a>
+					{{ post_button(url_for('users.save_slack_photo_to_profile', user_id=user_info.id), 'Use my Slack photo', 'ui-menu__item', title='Downloads the avatar from your SIMS Slack account. You can upload a different photo later.') }}
+					<div class="ui-menu__sep"></div>
+					<button class="ui-menu__item prof-danger-item" type="button" data-drawer-open="prof-delete">{{ c.icon('trash') }}Delete account</button>
+				{% endcall %}
+			{%- else %}
+				{%- if signed_in and user_info.slack_id %}{{ c.button('Message on Slack', href=m.slack_href(user_info.slack_id), variant='primary', icon_name='message', attrs={'target': '_blank', 'rel': 'noopener'}) }}{% endif %}
+				{%- if signed_in and user_info.email %}{{ c.button('Email', href='mailto:' ~ user_info.email, icon_name='inbox', cls='ui-btn--keep') }}{% endif %}
+				{%- if is_admin %}
+				{% call c.menu('Admin actions') %}
+					<a class="ui-menu__item" href="{{ url_for('users.update_specified_profile', id=user_info.id) }}">{{ c.icon('edit') }}Edit this profile</a>
+					<a class="ui-menu__item" href="{{ url_for('users.save_user_location', user_id=user_info.id) }}">{{ c.icon('pin') }}Set work location</a>
+				{% endcall %}
+				{%- endif %}
+			{%- endif %}
+		</div>
+	</header>
+
+	<nav class="prof-jump" aria-label="On this page">
+		<a href="#about">About</a>
+		<a href="#work">Portfolio {{ c.count(user_portfolio_size) }}</a>
+		<a href="#deployments">Deployments {{ c.count(assignment_history|length) }}</a>
+		<a href="#badges">Badges {{ c.count(count_badges) }}</a>
+	</nav>
+
+	<div class="ui-split">
+		<div class="ui-split__main">
+			{%- if checklist_card|trim %}<div class="prof-stacked-only">{{ checklist_card }}</div>{% endif %}
+
+			{# ---- about ----------------------------------------------------------- #}
+			<section class="prof-section" id="about" aria-labelledby="about-h">
+				{{ c.section_head('About', overline=true, id='about-h') }}
+				{%- if user_info.bio %}
+				<div class="prof-bio u-measure">{{ user_info.bio|markdown }}</div>
+				{%- elif own_profile %}
+				{% call c.empty_state('Tell the network what you do.', body='A few lines on your background and the kind of support you like to give helps coordinators find you.', icon_name='user') %}{{ c.button('Add a bio', href=url_for('users.update_profile') ~ '#sec-about', size='sm', icon_name='edit') }}{% endcall %}
+				{%- else %}
+				<p class="u-muted u-m-0">{{ first }} hasn't shared a bio yet.</p>
+				{%- endif %}
+			</section>
+
+			{# ---- portfolio -------------------------------------------------------- #}
+			<section class="prof-section" id="work" aria-labelledby="work-h" data-portfolio-count="{{ user_portfolio_size }}">
+				{{ c.section_head('Selected work', href=url_for('portfolios.all_user_products', id=user_info.id) if (signed_in and user_portfolio_size > 3) else none, link_label='All ' ~ user_portfolio_size ~ ' products', overline=true, id='work-h') }}
+				{%- if user_portfolio %}
+				<div class="prof-work">
+					{%- for product in user_portfolio %}
+					{{ c.product_card(product.title, url_for('portfolios.view_portfolio', id=product.id), type=product.type,
+						emergency=product.emergency_response.emergency_name if product.emergency_response else none,
+						visibility=product_visibility(product) if signed_in else none,
+						thumb=('/uploads/' ~ product.image_file) if (product.image_file and 'user' in product.image_file) else none,
+						date=product.created_at.strftime('%d %b %Y') if product.created_at else none) }}
+					{%- endfor %}
+				</div>
+				{%- else %}
+				{{ c.empty_state('No products yet.' if not own_profile else 'Your products will show here.', body=('Maps, dashboards and reports ' ~ first ~ ' uploads to the portfolio show here.') if not own_profile else 'Upload a product from one of your assignments and it appears on your profile.', icon_name='image') }}
+				{%- endif %}
+			</section>
+
+			{# ---- deployments ------------------------------------------------------ #}
+			<section class="prof-section" id="deployments" aria-labelledby="dep-h">
+				{{ c.section_head('Deployment history', overline=true, id='dep-h') }}
+				{%- if assignment_history %}
+				<ol class="prof-deps">
+					{%- for row in assignment_history %}
+					{%- set a = row.Assignment %}{% set e = row.Emergency %}
+					{%- set current = row in current_assignments %}
+					<li class="prof-dep{% if current %} is-current{% endif %}">
+						<span class="prof-dep__bar" aria-hidden="true"></span>
+						<div class="prof-dep__main">
+							<a class="prof-dep__emergency" href="{{ url_for('emergencies.view_emergency', id=e.id) }}">{{ e.emergency_name }}</a>
+							<span class="prof-dep__role"><a href="{{ url_for('assignments.view_assignment', id=a.id) }}">{{ a.role or 'Assignment' }}</a>{% if a.remote %} · Remote{% elif a.remote is not none %} · In person{% endif %}</span>
+						</div>
+						<div class="prof-dep__end">
+							{%- if current %}{{ c.badge('Active now', 'success', dot=true) }}{% endif %}
+							<span class="u-mono u-text-xs u-muted u-nowrap">{% if a.start_date %}<time datetime="{{ a.start_date.isoformat() }}">{{ a.start_date.strftime('%b %Y') }}</time>{% endif %}{% if a.end_date %} – <time datetime="{{ a.end_date.isoformat() }}">{{ a.end_date.strftime('%b %Y') }}</time>{% endif %}</span>
+						</div>
+					</li>
+					{%- endfor %}
+				</ol>
+				{%- else %}
+				{{ c.empty_state('No deployments or remote support yet.', body='Assignments to SIMS operations show here.', icon_name='briefcase') }}
+				{%- endif %}
+			</section>
+
+			{# ---- badges ----------------------------------------------------------- #}
+			<section class="prof-section" id="badges" aria-labelledby="badges-h">
+				{{ c.section_head('Badges', href=url_for('users.view_all_user_badges', user_id=user_info.id) if (signed_in and count_badges > badges|length) else none, link_label='All ' ~ count_badges ~ ' badges', overline=true, id='badges-h') }}
+				{%- if badges %}
+				<div class="prof-medals">
+					{%- for badge in badges %}{{ m.medal(badge.name, badge.badge_url, href=url_for('badges.badges') ~ '#' ~ badge.id) }}{% endfor %}
+				</div>
+				{%- else %}
+				<p class="u-muted u-m-0">No badges yet. <a href="{{ url_for('badges.badges') }}">See what you can earn</a>.</p>
+				{%- endif %}
+			</section>
+		</div>
+
+		{# ---- rail ------------------------------------------------------------- #}
+		<aside class="ui-split__rail ui-split__rail--sticky" aria-label="Skills and contact">
+			{%- if checklist_card|trim %}<div class="prof-wide-only">{{ checklist_card }}</div>{% endif %}
+
+			{% call c.card('Skills', level=2) %}
+				{%- if skills_list %}
+				<div class="u-cluster">{% for skill in skills_list %}{{ c.tag(skill.name, href=url_for('users.members_all', skill=skill.name) if signed_in else none) }}{% endfor %}</div>
+				{%- else %}<p class="u-muted u-text-sm u-m-0">No skills listed.</p>{% endif %}
+			{% endcall %}
+
+			{% call c.card('Languages', level=2) %}
+				{%- if languages_list %}
+				<div class="u-cluster">{% for language in languages_list %}{{ c.tag(language.name, href=url_for('users.members_all', language=language.name) if signed_in else none) }}{% endfor %}</div>
+				{%- else %}<p class="u-muted u-text-sm u-m-0">No languages listed.</p>{% endif %}
+			{% endcall %}
+
+			{%- if qualifying_profile_count %}
+			{%- set tiers_link %}{% if signed_in %}<a class="u-text-sm" href="{{ url_for('users.view_all_user_profiles', user_id=user_info.id) }}">See tiers</a>{% endif %}{% endset %}
+			{% call c.card('Support profiles', level=2, head_end=tiers_link if signed_in else none) %}
+				<ul class="prof-profiles">
+					{%- for p in qualifying_profile_list %}
+					<li><a href="{{ url_for('main.view_role_profile', type=p.image|lower) }}">{{ p.name }}</a>{{ m.tier(p.tier) }}</li>
+					{%- endfor %}
+				</ul>
+			{% endcall %}
+			{%- endif %}
+
+			{%- set has_links = user_info.github or user_info.linked_in or (signed_in and (user_info.email or user_info.slack_id)) %}
+			{%- if has_links %}
+			{% call c.card('Contact', level=2, sunken=true) %}
+				<ul class="ui-list">
+					{%- if signed_in and user_info.slack_id %}<li><a href="{{ m.slack_href(user_info.slack_id) }}" target="_blank" rel="noopener">{{ c.icon('message', size='sm') }} Slack</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endif %}
+					{%- if signed_in and user_info.email %}<li><a href="mailto:{{ user_info.email }}" class="u-truncate">{{ c.icon('inbox', size='sm') }} <bdi class="u-ltr">{{ user_info.email }}</bdi></a></li>{% endif %}
+					{%- if user_info.github %}<li><a href="https://github.com/{{ user_info.github }}" rel="noopener">{{ c.icon('code', size='sm') }} GitHub</a><span class="ui-list__end u-mono u-text-xs u-muted">{{ user_info.github }}</span></li>{% endif %}
+					{%- if user_info.linked_in %}<li><a href="https://www.linkedin.com/in/{{ user_info.linked_in }}" rel="noopener">{{ c.icon('link', size='sm') }} LinkedIn</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endif %}
+				</ul>
+			{% endcall %}
+			{%- endif %}
+
+			{%- if own_profile and not user_info.place_label %}
+			{% call c.card('Location', level=2, sunken=true) %}
+				<p class="u-text-sm u-muted u-mt-0">Add your city so coordinators can plan around time zones.</p>
+				{{ c.button('Save work location', href=url_for('users.save_user_location', user_id=user_info.id), size='sm', icon_name='pin') }}
+			{% endcall %}
+			{%- endif %}
+		</aside>
+	</div>
+</div>
+
+{%- if own_profile %}
+{% call c.drawer('prof-delete', 'Delete your SIMS account?') %}
+	<div class="u-stack">
+		<p class="u-m-0">Your account is marked as removed and you are signed out. Your products and assignment records stay in the portal, but you no longer appear in member lists.</p>
+		<p class="u-m-0 u-muted u-text-sm">Was it something we said? If you only want to hide your profile from the public, make it private in <a href="{{ url_for('users.update_profile') }}#sec-privacy">your profile settings</a> instead.</p>
+		<div class="u-cluster">
+			<button class="ui-btn ui-btn--secondary" type="button" x-on:click="$store.drawer.hide()">Keep my account</button>
+			{{ post_button(url_for('users.delete_user', id=user_info.id), 'Delete account', 'ui-btn ui-btn--danger') }}
+		</div>
+	</div>
+{% endcall %}
+{%- endif %}

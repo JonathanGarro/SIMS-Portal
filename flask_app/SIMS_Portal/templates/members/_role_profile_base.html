@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{#- Layout for the six role_profile_<slug>.html pages. Each child sets rp_slug, rp_title,
+    rp_image, rp_lead and rp_resources, and fills blocks tier_1 .. tier_4 with the
+    competency tables. Data from main.view_role_profile: users_with_profile_tier_1..4,
+    unpacked_count. -#}
+{% import "v2/components.html" as c %}
+{% import "members/macros.html" as m with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Resources', url_for('main.resources')), (rp_title ~ ' profile', none)]) }}{% endblock %}
+{% block content %}
+{%- set tier_names = ['Foundational', 'Officer', 'Coordinator', 'Manager'] -%}
+{%- set tier_lists = [users_with_profile_tier_1, users_with_profile_tier_2, users_with_profile_tier_3, users_with_profile_tier_4] -%}
+{%- set others = [('geo', 'Geospatial'), ('webviz', 'Web visualization'), ('infodes', 'Information design'), ('datatrans', 'Data transformation and analysis'), ('mobdata', 'Data collection and survey design'), ('simsco', 'SIMS remote coordination')] -%}
+<div class="ui-page">
+	{% call c.page_header(rp_title, eyebrow='Support profile', lead=rp_lead, meta=[('users', unpacked_count ~ (' qualified member' if unpacked_count == 1 else ' qualified members'))]) %}
+		{%- if current_user.is_authenticated %}{{ c.button('Find these members', href=url_for('users.members_all'), icon_name='search') }}{% endif %}
+		{% call c.menu('Other support profiles', icon_name='layers', icon_only=false) %}
+			{%- for slug, label in others %}<a class="ui-menu__item" href="{{ url_for('main.view_role_profile', type=slug) }}"{% if slug == rp_slug %} aria-current="page" aria-pressed="true"{% endif %}>{{ label }}</a>{% endfor %}
+		{% endcall %}
+	{% endcall %}
+
+	<div class="ui-split">
+		<div class="ui-split__main" x-data="{ tab: 't1' }">
+			<div class="u-stack u-stack--sm">
+				<h2 class="u-overline u-m-0">Competencies by tier</h2>
+				{{ c.tabs([('t1', '1 · Foundational'), ('t2', '2 · Officer'), ('t3', '3 · Coordinator'), ('t4', '4 · Manager')], current='t1', label='Tiers', alpine='tab') }}
+			</div>
+			<div role="tabpanel" aria-labelledby="tab-t1" x-show="tab === 't1'">{% block tier_1 %}{% endblock %}</div>
+			<div role="tabpanel" aria-labelledby="tab-t2" x-show="tab === 't2'" x-cloak>{% block tier_2 %}{% endblock %}</div>
+			<div role="tabpanel" aria-labelledby="tab-t3" x-show="tab === 't3'" x-cloak>{% block tier_3 %}{% endblock %}</div>
+			<div role="tabpanel" aria-labelledby="tab-t4" x-show="tab === 't4'" x-cloak>{% block tier_4 %}{% endblock %}</div>
+		</div>
+
+		<aside class="ui-split__rail" aria-label="Members and resources">
+			{% call c.card() %}
+				<div class="u-cluster">
+					<img class="rp-art" src="{{ url_for('static', filename='assets/img/Profile-Badge-' ~ rp_image ~ '-sm.png') }}" alt="">
+					<div class="u-stack u-stack--xs"><span class="u-overline">Qualified members</span><strong class="u-text-lg u-num">{{ unpacked_count }}</strong></div>
+				</div>
+			{% endcall %}
+			{% call c.card('Members by tier', level=2) %}
+				<div class="rp-tiers">
+					{%- for n in [4, 3, 2, 1] %}
+					{%- set people = tier_lists[n - 1] %}
+					<div>
+						<div class="rp-tier__head"><h3>{{ tier_names[n - 1] }}</h3>{{ m.tier(n) }}</div>
+						{%- if people %}
+						<ul class="ui-list">
+							{%- for member in people %}<li>{{ c.person(member.firstname ~ ' ' ~ member.lastname, href=url_for('users.view_profile', id=member.id), src=('/uploads/' ~ member.image_file) if member.image_file and member.image_file != 'default.png' else none, size=24) }}</li>{% endfor %}
+						</ul>
+						{%- else %}<p class="u-text-sm u-subtle u-m-0">Nobody at this tier yet.</p>{% endif %}
+					</div>
+					{%- endfor %}
+				</div>
+			{% endcall %}
+			{%- if rp_resources %}
+			{% call c.card('Learning resources', level=2, sunken=true) %}
+				<ul class="ui-list">
+					{%- for href, label in rp_resources %}<li><a href="{{ href }}" rel="noopener">{{ label }}</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endfor %}
+				</ul>
+			{% endcall %}
+			{%- endif %}
+		</aside>
+	</div>
+</div>
+{% endblock content %}

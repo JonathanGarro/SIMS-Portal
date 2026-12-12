@@ -1,0 +1,47 @@
+{#- Members area macros (mem-* / prof-*). Import with {% import "members/macros.html" as m with context %}. -#}
+{%- import "v2/components.html" as c -%}
+
+{#- Two-letter-ish language codes for compact display ("English, French" -> "EN FR"). -#}
+{%- set LANG_CODES = {'Arabic': 'AR', 'Bahasa Indonesia': 'ID', 'Bambara': 'BM', 'Bengali': 'BN', 'Cantonese': 'YUE', 'Chinese': 'ZH', 'Creole': 'HT', 'Dutch': 'NL', 'English': 'EN', 'Farsi': 'FA', 'Filipino': 'FIL', 'Philipino': 'FIL', 'French': 'FR', 'German': 'DE', 'Greek': 'EL', 'Hebrew': 'HE', 'Hindi': 'HI', 'Ilocano': 'ILO', 'Italian': 'IT', 'Japanese': 'JA', 'Kanada': 'KN', 'Kiswahili': 'SW', 'Korean': 'KO', 'Macedonian': 'MK', 'Malay': 'MS', 'Mandarin': 'ZH', 'Polish': 'PL', 'Portugese': 'PT', 'Portuguese': 'PT', 'Russian': 'RU', 'Shona': 'SN', 'Spanish': 'ES', 'Swedish': 'SV', 'Tagalog': 'TL', 'Tamili': 'TA', 'Turkish': 'TR', 'Turkmen': 'TK', 'Uzbek': 'UZ'} -%}
+{%- macro lang_codes(names) -%}
+{%- for n in names %}<abbr class="mem-lang" title="{{ n }}">{{ LANG_CODES.get(n, n[:2]|upper) }}</abbr>{% if not loop.last %} {% endif %}{% endfor -%}
+{%- endmacro -%}
+
+{#- Member status as a badge: Active / Inactive / Pending / Removed. -#}
+{%- macro status_badge(status) -%}
+{%- set tones = {'Active': ('success', 'checkc'), 'Inactive': ('neutral', 'minus'), 'Pending': ('warning', 'clock'), 'Removed': ('danger', 'x')} -%}
+{%- set tone, ic = tones.get(status, ('neutral', 'info')) -%}
+{{ c.badge(status ~ ' member', tone, icon_name=ic) }}
+{%- endmacro -%}
+
+{#- Slack DM link (members only; callers check current_user.is_authenticated). -#}
+{%- macro slack_href(slack_id) -%}https://slack.com/app_redirect?team=T038EDXPB&channel={{ slack_id }}{%- endmacro -%}
+
+{#- Pager for the public members lists. -#}
+{%- macro pager(pagination, endpoint) -%}
+{%- if pagination.pages > 1 %}
+<nav class="mem-pager" aria-label="Pages">
+	{% if pagination.has_prev %}{{ c.button('Previous', href=url_for(endpoint, page=pagination.prev_num), size='sm') }}{% endif %}
+	<span class="u-text-sm u-muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+	{% if pagination.has_next %}{{ c.button('Next', href=url_for(endpoint, page=pagination.next_num), size='sm', icon_name='chev') }}{% endif %}
+</nav>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Support-profile tier as four pips plus the tier name (never colour alone). -#}
+{%- macro tier(n) -%}
+{%- set names = {1: 'Foundational', 2: 'Officer', 3: 'Coordinator', 4: 'Manager'} -%}
+<span class="mem-tier" title="Tier {{ n }} of 4">{% for i in range(1, 5) %}<span class="mem-tier__pip{% if n and i <= n %} is-on{% endif %}" aria-hidden="true"></span>{% endfor %}<span class="mem-tier__label">{{ names.get(n, 'Not assessed') }}</span></span>
+{%- endmacro -%}
+
+{#- Badge medallion: the image, with an award-icon tile underneath if it fails to load. -#}
+{%- macro medal(name, url, href=none, note=none, size='md') -%}
+<figure class="mem-medal mem-medal--{{ size }}">
+	{%- if href %}<a class="mem-medal__link" href="{{ href }}">{% endif %}
+	<span class="mem-medal__art" aria-hidden="true">{{ c.icon('award', size='lg') }}{% if url %}<img src="/uploads/{{ url }}" alt="" loading="lazy" decoding="async" onerror="this.remove()">{% endif %}</span>
+	<figcaption class="mem-medal__name">{{ name }}</figcaption>
+	{%- if href %}</a>{% endif %}
+	{%- if note %}<p class="mem-medal__note">{{ note }}</p>{% endif %}
+</figure>
+{%- endmacro -%}
+

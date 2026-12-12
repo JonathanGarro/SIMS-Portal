@@ -1,57 +1,36 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (disaster_info.emergency_name, url_for('emergencies.view_emergency', id=disaster_info.id)), ('Report availability', none)]) }}{% endblock %}
 {% block content %}
+{%- set current = report_type == 'current_week' -%}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header(disaster_info.emergency_name, eyebrow='Report availability', lead='Tick the days you can commit to supporting tasks that match your support profiles. A new report replaces your earlier one for the same week.', tab_items=[('current_week', 'This week', url_for('availability.report_availability', disaster_id=disaster_info.id)), ('next_week', 'Next week', url_for('availability.report_availability_next_week', disaster_id=disaster_info.id))], current_tab=report_type, tabs_label='Week') %}{% endcall %}
 
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-4 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4">
-			<div class="card border-3 p-4 bg-light rounded">
-				<h5 class="text-secondary py-1 Montserrat">Report Your Availability For</h5>
-				<h1 class="text-danger mb-5 emergency-title">{{disaster_info.emergency_name}}</h1>
-				
-				<h5 class="text-secondary py-1 Montserrat">How Availability Reporting Works</h5>
-				<p class="text-secondary">Only select days when you can commit to volunteering to support on tasks that match your technical profile(s). You cannot edit these reports, but if you need to change previously submitted data, you can simply create a new one for the <a href="/availability/report/{{disaster_info.id}}">current week</a> or for <a href="/availability/report/next_week/{{disaster_info.id}}">next week</a>.</p>
+	<form method="POST" action="{{ url_for('availability.availability_result', disaster_id=disaster_info.id) if current else url_for('availability.availability_result_next_week', disaster_id=disaster_info.id) }}" class="u-stack u-stack--lg">
+		{{ form.hidden_tag() }}
+		<fieldset class="pedit-group">
+			<legend>{{ 'This week' if current else 'Next week' }}</legend>
+			<div class="av-pick">
+				{%- for date in readable_dates %}
+				{%- set parts = date.split(', ') %}
+				<label>
+					<input type="checkbox" name="available" value="{{ date }}" id="{{ report_type }}-{{ loop.index }}">
+					<span class="av-day">
+						<span class="av-day__dow">{{ parts[0][:3] }}</span>
+						<span class="av-day__num">{{ parts[1].split(' ')[-1] if parts|length > 1 else date }}</span>
+						<span class="sr-only">{{ date }}</span>
+						<span class="av-day__state" aria-hidden="true"></span>
+					</span>
+				</label>
+				{%- endfor %}
 			</div>
+		</fieldset>
+		<div class="u-cluster">
+			<button class="ui-btn ui-btn--primary ui-btn--lg" type="submit">{{ c.icon('check') }}<span>Submit availability</span></button>
+			{{ c.button('View my report', href=url_for('availability.view_availability', user_id=current_user.id, emergency_id=disaster_info.id), variant='ghost') }}
 		</div>
-		<div class="col mx-4">
-				{% if report_type == 'current_week' %}
-				<form method="POST" action='/availability/result/{{disaster_info.id}}'>
-					{{ form.hidden_tag() }}
-					<input type='hidden' name='availability_id' value='{{availability_id}}'><br>
-					{% for date in readable_dates %}
-					<label>
-					  <input type="checkbox" class="mb-3 form-check-input bg-secondary" name="available" value="{{date}}" id="current_week">
-					  <span class="fw-bold"><h3>{{ date }}</h3></span>
-					</label>
-					<br>
-					{% endfor %}
-					<input type="Submit" class="btn btn-outline-danger mt-3" value="Submit">
-				</form>
-				{% else %}
-				<form method="POST" action='/availability/result/next_week/{{disaster_info.id}}'>
-					{{ form.hidden_tag() }}
-					<input type='hidden' name='availability_id' value='{{availability_id}}'><br>
-					{% for date in readable_dates %}
-					<label>
-					  <input type="checkbox" class="mb-3 form-check-input bg-secondary" name="available" value="{{date}}" id="next_week">
-					  <span class="fw-bold"><h3>{{ date }}</h3></span>
-					</label>
-					<br>
-					{% endfor %}
-					<input type="Submit" class="btn btn-outline-danger mt-3" value="Submit">
-				</form>
-				{% endif %}
-		</div>
-	</div>
+	</form>
 </div>
 {% endblock content %}

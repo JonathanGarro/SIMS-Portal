@@ -1,42 +1,25 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Your profile', url_for('users.profile')), ('Work location', none)]) }}{% endblock %}
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-4 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
-</div>
-
-<div class='container mt-5'>
-	<div class='row'>
-		<div class='col-md-6 pe-5'>
-			<h4 class='text-danger Montserrat'>Save Your Location</h4>
-			<p class='lead'>Use the search field to find your city. You can save as specific or vague of a location as you wish, but it is recommended that you <span class='fw-bold'>not save your specific address</span> for privacy reasons.</p>
-			<p class='lead'>Adding your location helps establish time zones for remote support, and allows for visualizations that show the global distribution of members.</p>
-		</div>
-		<div class='col'>
-			<div class=''>
-				<form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light p-4 border border-3 rounded-3" novalidate>
-					{{ form.hidden_tag() }}
-					<div class='row'>
-						<div class='col'>{{ form.location.label(class="form-control-label pb-2 text-danger") }}</div>
-					</div>
-					<div class='row mb-3'>
-						<div class='col'>{{ form.location(class="form-control form-control-lg") }} </div>
-					</div>
-					<div class='row'>
-		  				<div class='col'>{{ form.submit(class="btn btn-lg btn-danger w-50") }}</div>
-	  				</div>
-				</form>
-			</div>
-		</div>
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Save your work location', eyebrow='Profile', lead='Your location sets your time zone for remote support and places you on the member map.') %}{% endcall %}
+	<div class="u-stack u-stack--lg">
+		{{ c.alert('A city is enough. We recommend you do not save your street address.', title='Keep it general.', tone='info', icon_name='lock') }}
+		{% call c.card() %}
+			<form action="" method="POST" novalidate class="u-stack">
+				{{ form.hidden_tag() }}
+				{% call c.field(form.location.label.text, 'location', help='For example “Nairobi, Kenya”. You confirm the result on a map before it is saved.', error=form.location.errors|join(' ') if form.location.errors else none, required=true) %}
+					{{ form.location(class='ui-input', id='location', autocomplete='address-level2', **{'aria-describedby': 'location-help'}) }}
+				{% endcall %}
+				<div class="u-cluster">
+					<button class="ui-btn ui-btn--primary" type="submit" name="submit" value="Search">{{ c.icon('search') }}<span>Find location</span></button>
+					{{ c.button('Cancel', href=url_for('users.profile'), variant='ghost') }}
+				</div>
+			</form>
+		{% endcall %}
 	</div>
 </div>
 {% endblock content %}
