@@ -228,7 +228,7 @@
 							groups.push({ name: 'Members', items: take(r.members || [], 8, function (m) { return { label: m.name, hint: 'Member', icon: 'user', href: '/profile/view/' + m.id }; }) });
 							groups.push({ name: 'National societies', items: take(r.national_societies || [], 6, nsItems) });
 							groups.push({ name: 'Actions', items: take(this.base.actions, 6, function (a) { return a; }) });
-							groups.push({ name: 'Search', items: [{ label: 'Search acronyms for “' + this.q.trim() + '”', icon: 'search', href: '/acronyms/search?search_term=' + encodeURIComponent(this.q.trim()), hint: 'Acronyms' }] });
+							groups.push({ name: 'Search', items: [{ label: 'See all results for “' + this.q.trim() + '”', icon: 'search', href: '/search?q=' + encodeURIComponent(this.q.trim()), hint: 'Everything' }, { label: 'Search acronyms for “' + this.q.trim() + '”', icon: 'search', href: '/acronyms/search?search_term=' + encodeURIComponent(this.q.trim()), hint: 'Acronyms' }] });
 						}
 					}
 					var idx = 0;

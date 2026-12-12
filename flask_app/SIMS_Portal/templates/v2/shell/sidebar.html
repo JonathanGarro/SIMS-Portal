@@ -18,7 +18,7 @@
 				<button class="app-nav__toggle" type="button" aria-controls="app-nav-admin" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="{{ 'true' if section.open else 'false' }}" x-on:click="open = !open"><span class="sr-only">Show admin pages</span>{{ c.icon('chev', cls='app-nav__chev', directional=true) }}</button>
 			</div>
 			<ul class="app-nav">
-				<li><a class="app-nav__link" href="/admin/manage_profiles"{% if request.path.startswith('/admin') or request.path.startswith('/manual_refresh') %} aria-current="true"{% endif %} title="Admin">{{ c.icon('shield') }}<span class="app-nav__label">Admin portal</span></a></li>
+				<li><a class="app-nav__link" href="/admin/inbox"{% if request.path.startswith('/admin') or request.path.startswith('/manual_refresh') %} aria-current="true"{% endif %} title="Admin">{{ c.icon('shield') }}<span class="app-nav__label">Admin portal</span></a></li>
 			</ul>
 			<ul class="app-nav__sub" id="app-nav-admin"{% if not section.open %} x-cloak{% endif %} x-show="open">
 				{%- for item in section['items'] %}

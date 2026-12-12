@@ -48,6 +48,7 @@ def shell_nav():
 	sections = [{'key': 'work', 'label': None, 'items': work}, {'key': 'resources', 'label': 'Resources', 'items': resources}]
 	if current_user.is_authenticated and current_user.is_admin:
 		admin = [
+			_nav_item('Inbox', 'portal_admin.admin_inbox', 'inbox', match=('/admin/inbox',)),
 			_nav_item('Profiles', '/admin/manage_profiles', 'users'),
 			_nav_item('Approve members', '/admin/approve_members', 'check'),
 			_nav_item('Badges', '/admin/assign_badge', 'award', match=('/admin/assign_badge', '/admin/upload_badges')),

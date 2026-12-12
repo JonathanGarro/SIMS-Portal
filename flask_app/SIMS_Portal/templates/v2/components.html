@@ -316,11 +316,11 @@
 {%- set type_icons = {'Map': 'map', 'Infographic': 'chart', 'Dashboard': 'dashboard', 'Mobile Data Collection': 'phone', 'Assessment': 'file', 'Internal Analysis': 'chart', 'External Report': 'book', 'Code Snippet': 'code'} -%}
 <article class="ui-card ui-card--link ui-product-card">
 	<div class="ui-product-card__thumb">
-		{%- if thumb %}<img src="{{ thumb }}" alt="" loading="lazy" decoding="async">
-		{%- else %}<div class="ui-product-card__type-tile">{{ icon(type_icons.get(type, 'file')) }}<span>{{ type or 'Product' }}</span></div>{% endif %}
+		<div class="ui-product-card__type-tile">{{ icon(type_icons.get(type, 'file')) }}<span>{{ type or 'Product' }}</span></div>
+		{%- if thumb %}<img src="{{ thumb }}" alt="" loading="lazy" decoding="async" onerror="this.remove()">{% endif %}
 	</div>
 	<div class="ui-product-card__body">
-		{%- if type or emergency %}<span class="u-overline u-truncate">{{ type }}{% if type and emergency %} · {% endif %}{{ emergency }}</span>{% endif %}
+		{%- if type or emergency %}<span class="u-overline u-truncate">{{ type or '' }}{% if type and emergency %} · {% endif %}{{ emergency or '' }}</span>{% endif %}
 		<h{{ level }} class="ui-product-card__title"><a class="ui-stretched" href="{{ href }}">{{ title }}</a></h{{ level }}>
 		{%- if visibility or size %}
 		<div class="ui-product-card__meta">{% if visibility %}{{ visibility_pill(visibility) }}{% else %}<span></span>{% endif %}{% if size %}<span class="u-mono">{{ size }}</span>{% endif %}</div>
