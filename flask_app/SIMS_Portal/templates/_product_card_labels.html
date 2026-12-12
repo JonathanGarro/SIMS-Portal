@@ -1,6 +1,6 @@
 {# Type and visibility labels on a product card. Needs `product`, a Portfolio. #}
 {% set visibility_text, visibility_classes, visibility_help = product_visibility_label(product) %}
 <div class='pb-4 d-flex flex-wrap align-items-center gap-2'>
-	<button type="button" class="btn btn-secondary btn-sm">{{product.type}}</button>
+	<span class="badge text-bg-secondary product-type">{{product.type}}</span>
 	<span class="badge {{ visibility_classes }} product-visibility" title="{{ visibility_help }}">{{ visibility_text }}</span>
 </div>
