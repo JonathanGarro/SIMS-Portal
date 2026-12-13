@@ -76,6 +76,11 @@ def run_process_inactive_members():
 	process_inactive_members()
 
 
+def run_slack_availability_prompts():
+	from SIMS_Portal.slack.tasks import run_availability_prompts
+	run_availability_prompts()
+
+
 def run_github_issue_sync():
 	from SIMS_Portal.tasks.utils import refresh_all_active_githubs
 	refresh_all_active_githubs()
@@ -88,6 +93,7 @@ JOBS = [
 	('run_set_user_inactive', run_alert_inactive_members, {'trigger': 'cron', 'day_of_week': 'thu', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_process_inactive_members', run_process_inactive_members, {'trigger': 'cron', 'day_of_week': 'tue', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_github_issue_sync', run_github_issue_sync, {'trigger': 'cron', 'hour': '6,18'}),
+	('run_slack_availability_prompts', run_slack_availability_prompts, {'trigger': 'cron', 'day_of_week': 'fri', 'hour': 10, 'timezone': 'America/New_York'}),
 ]
 
 
@@ -98,6 +104,7 @@ JOB_DESCRIPTIONS = {
 	'run_set_user_inactive': ('Alert Inactive Members', 'Thursdays at 9 AM Eastern'),
 	'run_process_inactive_members': ('Mark Inactive Members', 'Tuesdays at 9 AM Eastern'),
 	'run_github_issue_sync': ('GitHub Issue Sync', '6 AM and 6 PM Eastern'),
+	'run_slack_availability_prompts': ('Weekly Availability Question (Slack)', 'Fridays at 10 AM Eastern'),
 }
 
 

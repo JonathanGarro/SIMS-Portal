@@ -50,6 +50,7 @@ TASK_MODULES = (
 	'SIMS_Portal.jobs.scheduled',
 	'SIMS_Portal.portfolios.tasks',
 	'SIMS_Portal.notifications',
+	'SIMS_Portal.slack.tasks',
 )
 
 DEFAULT_QUEUE = 'default'

@@ -88,6 +88,8 @@ def create_app(config_class=Config):
 	from SIMS_Portal.ui_version import init_ui_version
 	init_ui_version(app)
 	init_api(app)
+	from SIMS_Portal.slack import init_app as init_slack
+	init_slack(app)
 	init_admin(app, db)
 	init_cli(app)
 	init_jobs(app)

@@ -94,3 +94,10 @@
 .auth-fieldset legend { padding: 0; margin: 0; float: inline-start; width: 100%; color: var(--color-text-muted); }
 .auth-row { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 576px) { .auth-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Sign in with Slack (shown only when the Slack app is configured) */
+.auth-or { display: flex; align-items: center; gap: var(--space-3); margin-block: var(--space-5); color: var(--color-text-muted); font-size: var(--fs-sm); }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; border-block-start: 1px solid var(--color-border); }
+.auth-slack { width: 100%; justify-content: center; gap: var(--space-2); }
+.auth-slack__logo { width: 20px; height: 20px; flex: none; }
+.auth-slack__note { margin-block-start: var(--space-2); }

@@ -303,10 +303,12 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 		
 		# tell the member (Slack DM, or email if they have no Slack), and ask the latest
 		# SIMS Remote Coordinator to review it if it should be public; sent by the job queue
-		notify(user_info, 'product_uploaded', title=form.title.data, public_requested=public_requested)
-		if latest_emergency_simsco and public_requested:
-			notify(latest_emergency_simsco.User, 'product_review_requested',
-			       emergency_name=emergency_info.emergency_name, emergency_id=emergency_id)
+		notify(user_info, 'product_uploaded', title=form.title.data, public_requested=public_requested, product_id=product.id)
+		if public_requested:
+			# every coordinator whose rights are in force; with Slack buttons, one decision updates every copy
+			for coordinator in active_coordinators(emergency_info):
+				notify(coordinator, 'product_review_requested', emergency_name=emergency_info.emergency_name,
+				       emergency_id=emergency_id, product_id=product.id)
 		
 		flash('New product successfully uploaded.', 'success')
 		redirect_url = '/assignment/{}'.format(assignment_id)

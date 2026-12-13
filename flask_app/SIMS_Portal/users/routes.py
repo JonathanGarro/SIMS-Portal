@@ -110,6 +110,8 @@ def register():
 		return redirect(url_for('main.dashboard'))
 	form = RegistrationForm()
 	if request.method == 'GET':
+		from SIMS_Portal.slack.signin import prefill_registration
+		prefill_registration(form)  # after "Sign in with Slack" found no account
 		return render_template('register.html', title='Register for SIMS', form=form)
 	else:
 		if form.validate_on_submit():
@@ -149,7 +151,12 @@ def register():
 				new_log = Log(message=log_message, user_id=0)
 				db.session.add(new_log)
 				db.session.commit()
-				
+
+				# tell the admins (Slack DM with an Approve button, or email); never fail the registration over it
+				from SIMS_Portal.slack.messages import notify_admins_of_registration
+				notify_admins_of_registration(user)
+				session.pop('slack_signup', None)
+
 				return redirect(url_for('users.login'))
 		else:
 			flash('Please correct the errors in the registration form.', 'danger')

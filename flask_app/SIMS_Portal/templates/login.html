@@ -30,6 +30,14 @@
 				{{ f.checkbox(form.remember) }}
 				{{ form.submit(class='ui-btn ui-btn--primary ui-btn--lg auth-submit', value='Log in') }}
 			</form>
+			{% if slack_signin_enabled() %}
+			<div class="auth-or" role="separator"><span>or</span></div>
+			<a class="ui-btn ui-btn--secondary ui-btn--lg auth-slack" href="{{ url_for('slack.signin_start', next=request.args.get('next')) }}">
+				<svg class="auth-slack__logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#E01E5A" d="M5.04 15.17a2.52 2.52 0 1 1-2.52-2.52h2.52zm1.27 0a2.52 2.52 0 0 1 5.04 0v6.31a2.52 2.52 0 1 1-5.04 0z"/><path fill="#36C5F0" d="M8.83 5.04a2.52 2.52 0 1 1 2.52-2.52v2.52zm0 1.27a2.52 2.52 0 0 1 0 5.04H2.52a2.52 2.52 0 1 1 0-5.04z"/><path fill="#2EB67D" d="M18.96 8.83a2.52 2.52 0 1 1 2.52 2.52h-2.52zm-1.27 0a2.52 2.52 0 0 1-5.04 0V2.52a2.52 2.52 0 1 1 5.04 0z"/><path fill="#ECB22E" d="M15.17 18.96a2.52 2.52 0 1 1-2.52 2.52v-2.52zm0-1.27a2.52 2.52 0 0 1 0-5.04h6.31a2.52 2.52 0 1 1 0 5.04z"/></svg>
+				Sign in with Slack
+			</a>
+			<p class="auth-fine auth-slack__note">Uses your SIMS Slack account. Only members who already have a Portal account are signed in; anyone else is taken to registration.</p>
+			{% endif %}
 			<div class="auth-alt">
 				<p class="u-m-0"><span class="u-medium">New to the portal?</span> If you're already a SIMS member on Slack, <a href="{{ url_for('users.register') }}">create an account</a>.</p>
 			</div>

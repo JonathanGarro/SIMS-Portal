@@ -13,6 +13,7 @@ This folder is ideation for a major redesign of the SIMS Portal. It lives on the
 | [06-big-ideas.md](06-big-ideas.md) | Big ideas | Vision, north-star outcomes, 26 scored ideas, wild ideas, top 5 |
 | [08-caching-deploy-notes.md](08-caching-deploy-notes.md) | Caching and deploy | Versioned static URLs, the Cache-Control policy, CloudFront changes to make by hand, the CSS/JS size budget |
 | [09-jobs-storage-deploy.md](09-jobs-storage-deploy.md) | Jobs, storage, notifications | Built in phase 1: the Postgres job queue and `flask worker`, S3 storage and automatic covers, `notify()`, and the AWS changes production needs |
+| [10-slack-app.md](10-slack-app.md) | Slack app | Built in phase 2: Sign in with Slack, approve/reject from Slack, the weekly availability DM, and the Slack app settings to create by hand |
 
 ## Before any 2.0 work: security fixes on `main`
 
