@@ -1,0 +1,48 @@
+{#- Small pieces for requests (docs/v2/11-requests.md). Import as rq. -#}
+{% import 'v2/components.html' as c %}
+
+
+{#- status: colour, icon and word, never colour alone -#}
+{%- macro status(req, size=none) -%}
+{%- set tones = {'new': ('warning', 'inbox'), 'triaged': ('info', 'check'), 'assigned': ('info', 'user'), 'in_progress': ('active', 'activity'), 'delivered': ('success', 'checkc'), 'closed': ('closed', 'checkc'), 'declined': ('neutral', 'x')} -%}
+{%- set t = tones.get(req.status, ('neutral', none)) -%}
+{{ c.badge(req.status_label, t[0], icon_name=t[1], size=size) }}
+{%- endmacro -%}
+
+{#- priority: shown when it isn't normal -#}
+{%- macro priority(req, size=none, always=false) -%}
+{%- if req.priority == 'urgent' %}{{ c.badge('Urgent', 'danger', icon_name='alert', size=size) }}
+{%- elif req.priority == 'high' %}{{ c.badge('High', 'warning', icon_name='arrow-up', size=size) }}
+{%- elif req.priority == 'low' %}{{ c.badge('Low', 'neutral', size=size) }}
+{%- elif always %}{{ c.badge('Normal', 'neutral', size=size) }}{% endif -%}
+{%- endmacro -%}
+
+{#- due date, flagged in words when it has passed on an open request -#}
+{%- macro due(req, today) -%}
+{%- if req.due_date -%}
+	{%- set days = (req.due_date - today).days -%}
+	{%- if req.is_open and days < 0 -%}<span class="rq-due is-overdue">{{ c.icon('alert', size='sm') }}Overdue · <time datetime="{{ req.due_date.isoformat() }}">{{ req.due_date.day }} {{ req.due_date.strftime('%b') }}</time></span>
+	{%- elif req.is_open and days == 0 -%}<span class="rq-due is-soon">{{ c.icon('clock', size='sm') }}Due today</span>
+	{%- elif req.is_open and days == 1 -%}<span class="rq-due is-soon">{{ c.icon('clock', size='sm') }}Due tomorrow</span>
+	{%- else -%}<span class="rq-due"><time datetime="{{ req.due_date.isoformat() }}">{{ req.due_date.day }} {{ req.due_date.strftime('%b') }}</time></span>
+	{%- endif -%}
+{%- else -%}<span class="u-subtle">No date</span>{%- endif -%}
+{%- endmacro -%}
+
+{%- macro requester(req) -%}
+{{ req.requester_name or 'Someone' }}{% if req.requester_org %} · {{ req.requester_org }}{% elif req.requester_type_label %} · {{ req.requester_type_label }}{% endif %}
+{%- endmacro -%}
+
+{#- a link that opens the request in the ops room drawer (htmx), or its page without JS -#}
+{%- macro open_link(req, label=none, cls='') -%}
+<a class="{{ cls }}" href="{{ url_for('work_requests.view_request', request_id=req.id) }}" hx-get="{{ url_for('work_requests.view_request', request_id=req.id) }}" hx-target="#rq-drawer-body" hx-swap="innerHTML" data-drawer-open="rq-drawer">{{ label or req.title }}</a>
+{%- endmacro -%}
+
+{#- a small POST form for one action; htmx swaps `target` (outerHTML) -#}
+{%- macro action(url, label, target, variant='secondary', icon_name=none, fields={}, sr=none, size='sm') -%}
+<form class="rq-inline" method="POST" action="{{ url }}" hx-post="{{ url }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	{%- for k, v in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+	<button class="ui-btn ui-btn--{{ variant }}{% if size %} ui-btn--{{ size }}{% endif %}" type="submit">{% if icon_name %}{{ c.icon(icon_name) }}{% endif %}<span>{{ label }}</span>{% if sr %}<span class="sr-only">: {{ sr }}</span>{% endif %}</button>
+</form>
+{%- endmacro -%}

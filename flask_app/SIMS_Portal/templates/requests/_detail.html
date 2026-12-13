@@ -1,0 +1,180 @@
+{#- One request: what, who asked, who is on it, what was delivered, actions and activity.
+    In the ops room drawer (#rq-drawer-body) and on the request's own page (standalone).
+    Forms swap #rq-detail; work_requests.routes._respond also refreshes the board.
+    Needs: req, emergency, today, labels, assignable, linkable, error; standalone (optional). -#}
+{% import 'v2/components.html' as c %}
+{% import 'requests/macros.html' as rq %}
+{%- set standalone = standalone|default(false) -%}
+{%- set h = 'h2' if standalone else 'h3' -%}
+{%- set can_triage = can_triage_request(current_user, req) -%}
+{%- set can_work = can_work_on_request(current_user, req) -%}
+{%- set mine = is_request_assignee(current_user, req) -%}
+{%- set target = 'rq-detail' -%}
+{%- macro post(endpoint, label, variant='secondary', icon_name=none, fields={}) -%}{{ rq.action(url_for('work_requests.' ~ endpoint, request_id=req.id, **kwargs), label, target, variant=variant, icon_name=icon_name, fields=fields) }}{%- endmacro -%}
+<div class="rq-detail" id="rq-detail">
+	{%- if not standalone %}
+	<div class="rq-detail__head">
+		<p class="u-overline u-m-0"><a href="{{ url_for('emergencies.view_emergency', id=emergency.id) }}">{{ emergency.emergency_name }}</a> · #{{ req.id }}</p>
+		<{{ h }} class="rq-detail__title">{{ req.title }}</{{ h }}>
+	</div>
+	{%- endif %}
+	<div class="u-cluster rq-detail__badges">
+		{{ rq.status(req) }}{{ rq.priority(req, always=true) }}
+		{%- if req.product_type %}{{ c.tag(req.product_type) }}{% endif %}
+		<span class="u-text-sm">{{ c.icon('cal', size='sm') }} {{ rq.due(req, today) }}</span>
+	</div>
+
+	{%- if error %}{{ c.alert(error.message, tone='danger') }}{% endif %}
+	{%- if req.status in ('declined', 'closed') and req.status_reason %}
+	{{ c.alert(req.status_reason, title=('Declined: ' if req.status == 'declined' else 'Closed: '), tone='neutral') }}
+	{%- endif %}
+
+	{%- if req.details %}<p class="rq-detail__text u-measure">{{ req.details }}</p>{% endif %}
+
+	<dl class="ui-dl">
+		<dt>Asked by</dt>
+		<dd>{{ req.requester_name or 'Not given' }}{% if req.requester_type_label %} <span class="u-muted">· {{ req.requester_type_label }}{% if req.requester_org %}, {{ req.requester_org }}{% endif %}</span>{% elif req.requester_org %} <span class="u-muted">· {{ req.requester_org }}</span>{% endif %}
+			{%- if req.requester_email and can_view_requester_contact(current_user, req) %}<br><a class="u-ltr" href="mailto:{{ req.requester_email }}">{{ req.requester_email }}</a>{% endif %}</dd>
+		<dt>Received</dt>
+		<dd><time datetime="{{ req.created_at.isoformat() }}">{{ req.created_at.day }} {{ req.created_at.strftime('%b %Y, %H:%M') }} UTC</time> · {{ {'intake': 'through the field intake link', 'api': 'through the API', 'portal': 'on the Portal'}.get(req.source, req.source) }}</dd>
+		{%- if req.delivered_at %}
+		<dt>Delivered</dt>
+		<dd><time datetime="{{ req.delivered_at.isoformat() }}">{{ req.delivered_at.day }} {{ req.delivered_at.strftime('%b %Y, %H:%M') }} UTC</time></dd>
+		{%- endif %}
+	</dl>
+
+	{#- ---- next step, by role and status ---- #}
+	{%- if can_triage and req.status == 'new' %}
+	<section class="ui-card ui-card--attention rq-step" aria-labelledby="rq-triage-h">
+		<div class="ui-card__body u-stack u-stack--sm">
+			<{{ h }} class="rq-step__title" id="rq-triage-h">Triage this request</{{ h }}>
+			<p class="u-text-sm u-muted u-m-0">Accept it with a priority and due date, then put someone on it or let a member volunteer. Or decline it below, with a reason.</p>
+			{% include 'requests/_triage_form.html' %}
+		</div>
+	</section>
+	{%- endif %}
+
+	<div class="u-cluster rq-detail__actions">
+		{%- if req.status == 'assigned' and can_work %}{{ post('set_status', 'Start work', variant='primary', icon_name='activity', fields={'status': 'in_progress'}) }}{% endif %}
+		{%- if can_volunteer_for_request(current_user, req) %}{{ post('volunteer', 'Volunteer for this', variant='primary', icon_name='plus') }}{% endif %}
+		{%- if req.status == 'delivered' and can_triage %}{{ post('set_status', 'Close', variant='primary', icon_name='checkc', fields={'status': 'closed'}) }}{% endif %}
+		{%- if req.status == 'delivered' and can_work %}{{ post('set_status', 'Needs more work', fields={'status': 'in_progress'}) }}{% endif %}
+		{%- if req.status in ('delivered', 'closed', 'declined') and can_triage %}{{ post('set_status', 'Reopen', icon_name='refresh', fields={'status': 'triaged'}) }}{% endif %}
+		{%- if mine and req.is_open %}{{ post('unassign', 'Leave this request', variant='ghost', user_id=current_user.id) }}{% endif %}
+	</div>
+
+	{#- ---- people ---- #}
+	<section class="rq-section" aria-labelledby="rq-people-h">
+		<{{ h }} class="rq-section__title" id="rq-people-h">On it {{ c.count(req.assignees|length) }}</{{ h }}>
+		{%- if req.assignees %}
+		<ul class="rq-people">
+			{%- for a in req.assignees %}
+			<li>
+				{{ c.person(a.user.firstname ~ ' ' ~ a.user.lastname, href=url_for('users.view_profile', id=a.user.id), size=24, sub=('Volunteered' if a.volunteered else none)) }}
+				{%- if can_triage and req.is_open and a.user_id != current_user.id %}
+				<form class="rq-inline" method="POST" action="{{ url_for('work_requests.unassign', request_id=req.id, user_id=a.user_id) }}" hx-post="{{ url_for('work_requests.unassign', request_id=req.id, user_id=a.user_id) }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+					<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+					<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="submit" aria-label="Take {{ a.user.firstname }} {{ a.user.lastname }} off this request" title="Take off this request">{{ c.icon('x') }}</button>
+				</form>
+				{%- endif %}
+			</li>
+			{%- endfor %}
+		</ul>
+		{%- elif req.is_open %}
+		<p class="u-text-sm u-muted u-m-0">{% if req.status == 'new' %}Nobody yet. A coordinator triages it first.{% else %}Nobody yet. Any member can volunteer.{% endif %}</p>
+		{%- endif %}
+		{%- if can_triage and req.is_open and assignable %}
+		<form class="rq-row-form" method="POST" action="{{ url_for('work_requests.assign', request_id=req.id) }}" hx-post="{{ url_for('work_requests.assign', request_id=req.id) }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<label class="sr-only" for="rq-assign-{{ req.id }}">Member to put on this request</label>
+			<select class="ui-select ui-select--sm" id="rq-assign-{{ req.id }}" name="user_id" required>
+				<option value="">Someone on this response…</option>
+				{%- for u in assignable %}<option value="{{ u.id }}">{{ u.firstname }} {{ u.lastname }}</option>{% endfor %}
+			</select>
+			<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('user') }}<span>Assign</span></button>
+		</form>
+		{%- endif %}
+	</section>
+
+	{#- ---- delivery ---- #}
+	<section class="rq-section" aria-labelledby="rq-products-h">
+		<{{ h }} class="rq-section__title" id="rq-products-h">Delivered {{ c.count(req.products|length) }}</{{ h }}>
+		{%- if req.products %}
+		<ul class="rq-products">
+			{%- for p in req.products %}
+			<li>{{ c.icon('file', size='sm') }}<a href="{{ url_for('portfolios.view_portfolio', id=p.id) }}">{{ p.title }}</a> {{ c.visibility_pill(product_visibility(p)) }}</li>
+			{%- endfor %}
+		</ul>
+		{%- elif not linkable or not can_work %}
+		<p class="u-text-sm u-muted u-m-0">No product linked yet.</p>
+		{%- endif %}
+		{%- if can_work and linkable and req.status != 'declined' %}
+		<form class="rq-row-form" method="POST" action="{{ url_for('work_requests.link_product', request_id=req.id) }}" hx-post="{{ url_for('work_requests.link_product', request_id=req.id) }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<label class="sr-only" for="rq-product-{{ req.id }}">Product that answers this request</label>
+			<select class="ui-select ui-select--sm" id="rq-product-{{ req.id }}" name="product_id" required aria-describedby="rq-product-{{ req.id }}-help">
+				<option value="">A product for {{ emergency.emergency_name }}…</option>
+				{%- for p in linkable %}<option value="{{ p.id }}">{{ p.title }}{% if p.type %} ({{ p.type }}){% endif %}</option>{% endfor %}
+			</select>
+			<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('link') }}<span>Link product</span></button>
+		</form>
+		<p class="ui-help u-m-0" id="rq-product-{{ req.id }}-help">{% if req.is_open %}Linking a product marks the request delivered.{% else %}Add another product that answers it.{% endif %} Upload it to the emergency first.</p>
+		{%- elif can_work and req.status != 'declined' %}
+		<p class="ui-help u-m-0">Upload the product to {{ emergency.emergency_name }} first; then link it here to mark the request delivered.</p>
+		{%- endif %}
+	</section>
+
+	{#- ---- coordinator: change priority, decline, close without delivery ---- #}
+	{%- if can_triage and req.is_open %}
+	<details class="rq-more">
+		<summary>{{ c.icon('settings', size='sm') }}Coordinator actions</summary>
+		<div class="u-stack u-stack--lg rq-more__body">
+			{%- if req.status != 'new' %}{% include 'requests/_triage_form.html' %}{% endif %}
+			<form class="u-stack u-stack--sm" method="POST" action="{{ url_for('work_requests.set_status', request_id=req.id) }}" hx-post="{{ url_for('work_requests.set_status', request_id=req.id) }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+				{% call c.field('Reason', 'rq-reason-' ~ req.id, help='Required. The requester may be told, so write it for them.') %}
+				<textarea class="ui-textarea" id="rq-reason-{{ req.id }}" name="reason" rows="2" required aria-describedby="rq-reason-{{ req.id }}-help"></textarea>
+				{% endcall %}
+				<div class="u-cluster">
+					<button class="ui-btn ui-btn--danger ui-btn--sm" type="submit" name="status" value="declined">Decline</button>
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" name="status" value="closed">Close without delivery</button>
+				</div>
+			</form>
+		</div>
+	</details>
+	{%- endif %}
+
+	{#- ---- activity and comments ---- #}
+	<section class="rq-section" aria-labelledby="rq-activity-h">
+		<{{ h }} class="rq-section__title" id="rq-activity-h">Activity</{{ h }}>
+		{% call c.timeline(label='What happened to this request, oldest first') %}
+			{%- for ev in req.events %}
+			{%- set who = (ev.user.firstname ~ ' ' ~ ev.user.lastname) if ev.user else (req.requester_name or 'Someone') %}
+			{%- set subject = (ev.subject_user.firstname ~ ' ' ~ ev.subject_user.lastname) if ev.subject_user else 'someone' %}
+			{% call c.timeline_item(time=ev.created_at.day ~ ' ' ~ ev.created_at.strftime('%b · %H:%M'), kind={'created': 'alert', 'status': 'status', 'product': 'product', 'assigned': 'deployment', 'volunteered': 'deployment', 'unassigned': 'deployment'}.get(ev.kind, 'note'), datetime=ev.created_at.isoformat()) %}
+				{%- if ev.kind == 'created' %}<strong>{{ who }}</strong> asked for this{% if req.source == 'intake' %} through the intake link{% endif %}
+				{%- elif ev.kind == 'status' %}<strong>{{ who }}</strong> {% if ev.to_status == 'delivered' %}delivered it{% elif ev.from_status in ('delivered', 'closed', 'declined') and ev.to_status in ('triaged', 'assigned') %}reopened it{% else %}set it to {{ labels.status.get(ev.to_status, ev.to_status)|lower }}{% endif %}{% if ev.body %}: <q>{{ ev.body }}</q>{% endif %}
+				{%- elif ev.kind == 'triage' %}<strong>{{ who }}</strong>: {{ ev.body }}
+				{%- elif ev.kind == 'assigned' %}<strong>{{ who }}</strong> put {{ 'themself' if ev.subject_user_id == ev.user_id else subject }} on it
+				{%- elif ev.kind == 'volunteered' %}<strong>{{ who }}</strong> volunteered
+				{%- elif ev.kind == 'unassigned' %}{% if ev.subject_user_id == ev.user_id %}<strong>{{ who }}</strong> left it{% else %}<strong>{{ who }}</strong> took {{ subject }} off it{% endif %}
+				{%- elif ev.kind == 'product' %}<strong>{{ who }}</strong> linked {% if ev.product %}<a href="{{ url_for('portfolios.view_portfolio', id=ev.product.id) }}">{{ ev.product.title }}</a>{% else %}a product{% endif %}
+				{%- elif ev.kind == 'comment' %}<strong>{{ who }}</strong><p class="rq-comment">{{ ev.body }}</p>
+				{%- endif %}
+			{% endcall %}
+			{%- endfor %}
+		{% endcall %}
+		{%- if can_comment_on_request(current_user, req) %}
+		<form class="u-stack u-stack--sm rq-comment-form" method="POST" action="{{ url_for('work_requests.comment', request_id=req.id) }}" hx-post="{{ url_for('work_requests.comment', request_id=req.id) }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			{% call c.field('Add a comment', 'rq-comment-' ~ req.id) %}
+			<textarea class="ui-textarea" id="rq-comment-{{ req.id }}" name="body" rows="2" required maxlength="5000"></textarea>
+			{% endcall %}
+			<div><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('message') }}<span>Comment</span></button></div>
+		</form>
+		{%- endif %}
+	</section>
+	{%- if not standalone %}
+	<p class="u-text-sm u-m-0"><a href="{{ url_for('work_requests.view_request', request_id=req.id) }}">Open as a page{{ c.icon('arrow', size='sm', directional=true) }}</a></p>
+	{%- endif %}
+</div>

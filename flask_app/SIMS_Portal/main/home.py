@@ -212,6 +212,23 @@ def your_week(user):
 				'admin', 'info', 'activity', f'{open_reviews} response review item{"s" if open_reviews != 1 else ""} to process',
 				url_for('portal_admin.admin_process_reviews'), 'Process'))
 
+	# requests (docs/v2/11-requests.md): mine that are due soon, and new ones to triage
+	from SIMS_Portal.work_requests import service as requests_service
+	my_requests = requests_service.my_open_requests(user)
+	for req, emergency in my_requests:
+		if req.due_date and (req.due_date - today).days <= 3:
+			overdue = req.due_date < today
+			days = (req.due_date - today).days
+			if overdue:
+				when = f'was due {req.due_date.day} {req.due_date.strftime("%b")}'
+			else:
+				when = 'is due ' + ('today' if days == 0 else 'tomorrow' if days == 1 else req.due_date.strftime('%A'))
+			tasks.append(_task('request', 'danger' if overdue else 'warning', 'clock', f'"{req.title}" for {emergency.emergency_name} {when}',
+				url_for('work_requests.view_request', request_id=req.id), 'Open', 'Link the product to the request when it is ready.'))
+	for emergency, n in requests_service.triage_queue(user):
+		tasks.append(_task('review', 'warning', 'inbox', f'{n} new request{"s" if n != 1 else ""} to triage for {emergency.emergency_name}',
+			url_for('emergencies.view_emergency', id=emergency.id, _anchor='requests'), 'Triage'))
+
 	if not user.password_compliant:
 		tasks.append(_task('account', 'warning', 'lock', 'Choose a longer password (16 characters or more)',
 			url_for('users.change_password'), 'Change password'))
@@ -226,9 +243,10 @@ def your_week(user):
 		tasks.append(_task('profile', 'neutral', 'user', 'Complete your profile: add your ' + _join(profile_gaps),
 			url_for('users.update_profile'), 'Edit profile', 'Coordinators use it to find the right person.'))
 
-	order = {'review': 0, 'admin': 1, 'availability': 2, 'account': 3, 'upload': 4, 'waiting': 5, 'profile': 6}
+	order = {'review': 0, 'request': 0, 'admin': 1, 'availability': 2, 'account': 3, 'upload': 4, 'waiting': 5, 'profile': 6}
 	tasks.sort(key=lambda t: order.get(t['kind'], 9))
-	return {'cards': cards, 'tasks': tasks, 'emergency_ids': emergency_ids}
+	return {'cards': cards, 'tasks': tasks, 'emergency_ids': emergency_ids, 'requests': my_requests,
+		'requests_to_pick_up': requests_service.open_requests_for_volunteers(emergency_ids)}
 
 
 def _join(words):

@@ -97,6 +97,27 @@ def _product_rejected(user, title, product_id, reviewer_name, reason, note=None)
 	return Message(f'{title} was not approved for public sharing', text)
 
 
+@message('request_submitted')
+def _request_submitted(user, emergency_name, title, requester, priority, url, due=None):
+	due_text = f', needed by {due}' if due else ''
+	return Message(
+		f'New request for {emergency_name}: {title}',
+		'{} asked SIMS for *{}* on {} ({} priority{}). As a SIMS Remote Coordinator for this emergency, please '
+		'triage it: accept it and find someone, or decline it with a reason. <{}|Open the request.>'.format(
+			requester, title, emergency_name, priority.lower(), due_text, url),
+	)
+
+
+@message('request_assigned')
+def _request_assigned(user, emergency_name, title, assigned_by, url, due=None):
+	due_text = f' It is needed by {due}.' if due else ''
+	return Message(
+		f'You are on a request for {emergency_name}: {title}',
+		'Hi {}, {} put you on the request *{}* for {}.{} Link the product to the request when it is ready, '
+		'and it is marked delivered. <{}|Open the request.>'.format(user.firstname, assigned_by, title, emergency_name, due_text, url),
+	)
+
+
 # what each kind is, for the notification settings page (every kind needs an entry)
 KIND_LABELS = {
 	'account_approved': ('Registration approved', 'When an admin approves your SIMS Portal account.'),
@@ -104,6 +125,8 @@ KIND_LABELS = {
 	'product_review_requested': ('Products to review', "When a member asks for a product to be shared publicly on an emergency you coordinate."),
 	'product_approved': ('Product approved', 'When a product you made or worked on is approved for public sharing.'),
 	'product_rejected': ('Product kept members only', 'When a reviewer keeps your product members only, with their reason.'),
+	'request_submitted': ('New requests', 'When someone asks SIMS for help on an emergency you coordinate.'),
+	'request_assigned': ('Requests you are on', 'When a coordinator puts you on a request.'),
 }
 
 

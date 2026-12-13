@@ -233,6 +233,40 @@ PATHS = {
 			},
 		),
 	},
+	'/requests': {'get': _op(
+		'listRequests', 'Requests', 'List requests',
+		'Work asked of the SIMS network: maps, dashboards and analysis for one emergency, with who is on it and what was '
+		'delivered. Members only. Requests on removed emergencies are hidden. The requester\'s email is included only for '
+		'the emergency\'s coordinators (and the requester), with a session or a token with the contacts scope.',
+		'Request', access='member', collection=True, params=[
+			_query('emergency_id', 'Only this emergency.', {'type': 'integer'}),
+			_query('status', 'This status, or open (new to in progress) or done (delivered, closed, declined).',
+				{'type': 'string', 'enum': ['new', 'triaged', 'assigned', 'in_progress', 'delivered', 'closed', 'declined', 'open', 'done']}),
+			_query('priority', 'Only this priority.', {'type': 'string', 'enum': ['urgent', 'high', 'normal', 'low']}),
+			_query('assignee_id', 'Only requests this member is on.', {'type': 'integer'}),
+			_param('updated_since'),
+		],
+	)},
+	'/requests/{request_id}': {'get': _op(
+		'getRequest', 'Requests', 'One request', 'The same fields as the list.', 'Request',
+		access='member', params=[_path_id('request_id', 'request')], extra_responses=NOT_FOUND,
+	)},
+	'/requests/{request_id}/status': {'post': _op(
+		'updateRequestStatus', 'Requests', 'Move a request through its lifecycle',
+		'Set status to triaged (accept a new request, or reopen a done one), in_progress, closed or declined. '
+		'Coordinators of the emergency triage, close, decline and reopen; the people on the request (and coordinators) '
+		'start it. A reason is required to decline, or to close a request that was not delivered. assigned and '
+		'delivered are not set here: assigning someone, or linking the product that answers it, sets them. '
+		'Needs the write scope; from the browser, send the CSRF token in X-CSRFToken.',
+		'Request', access='member', scope='write', params=[_path_id('request_id', 'request')],
+		request_body={'required': True, 'content': {'application/json': {'schema': _ref('RequestStatusInput')}}},
+		extra_responses={
+			'404': _problem('No such request, or you may not see it.'),
+			'409': _problem('The request can not move to that status from where it is now.'),
+			'415': _problem('The body is not JSON.'),
+			'422': _problem('A field is not valid, or a reason is needed; see errors.'),
+		},
+	)},
 	'/acronyms': {'get': _op(
 		'listAcronyms', 'Acronyms', 'List acronyms',
 		'Approved acronyms in English, French and Spanish. Public.',
@@ -387,6 +421,39 @@ SCHEMAS = {
 		},
 		'example': {'emergency_id': 12, 'week': 'next', 'days': ['Monday', 'Wednesday']},
 	},
+	'Request': {
+		'type': 'object',
+		'required': ['id', 'title', 'status', 'priority'],
+		'properties': {
+			'id': {'type': 'integer'}, 'title': STRING, 'details': NULLABLE_STRING, 'product_type': NULLABLE_STRING,
+			'priority': {'type': 'string', 'enum': ['urgent', 'high', 'normal', 'low']},
+			'due_date': DATE,
+			'status': {'type': 'string', 'enum': ['new', 'triaged', 'assigned', 'in_progress', 'delivered', 'closed', 'declined']},
+			'status_reason': {**NULLABLE_STRING, 'description': 'Why it was declined, or closed without delivery.'},
+			'emergency': REF,
+			'requester': {'type': 'object', 'properties': {
+				'name': NULLABLE_STRING,
+				'org_type': {'type': ['string', 'null'], 'enum': ['ns', 'ifrc', 'partner', 'field', 'sims', None]},
+				'org': NULLABLE_STRING, 'member': REF,
+				'email': {**NULLABLE_STRING, 'description': "The emergency's coordinators and the requester only; session or contacts scope."},
+			}},
+			'source': {'type': 'string', 'enum': ['portal', 'intake', 'api']},
+			'assignees': {'type': 'array', 'items': {'type': 'object', 'properties': {'id': {'type': 'integer'}, 'name': STRING, 'volunteered': {'type': 'boolean'}}}},
+			'products': {'type': 'array', 'items': {'type': 'object', 'properties': {'id': {'type': 'integer'}, 'title': STRING}}},
+			'created_at': DATETIME, 'updated_at': DATETIME, 'triaged_at': DATETIME,
+			'delivered_at': {**DATETIME, 'description': 'When the first product was linked.'}, 'closed_at': DATETIME,
+			'url': {'type': 'string', 'format': 'uri'},
+		},
+	},
+	'RequestStatusInput': {
+		'type': 'object',
+		'required': ['status'],
+		'properties': {
+			'status': {'type': 'string', 'enum': ['triaged', 'in_progress', 'closed', 'declined']},
+			'reason': {'type': 'string', 'description': 'Required to decline, or to close without a delivery.'},
+		},
+		'example': {'status': 'declined', 'reason': 'Out of scope for remote support; the field team has a GIS officer.'},
+	},
 	'Acronym': {
 		'type': 'object',
 		'properties': {
@@ -443,7 +510,7 @@ def build_spec(base_url=''):
 			'contact': {'name': 'SIMS Portal admins', 'url': f'{base_url}/portal_admins'},
 		},
 		'servers': [{'url': f'{base_url}/api/v1'}],
-		'tags': [{'name': name} for name in ('About', 'Emergencies', 'Products', 'Templates', 'Members', 'Assignments', 'Availability', 'Acronyms', 'National Societies')],
+		'tags': [{'name': name} for name in ('About', 'Emergencies', 'Products', 'Templates', 'Members', 'Assignments', 'Availability', 'Requests', 'Acronyms', 'National Societies')],
 		'paths': PATHS,
 		'components': {
 			'schemas': SCHEMAS,

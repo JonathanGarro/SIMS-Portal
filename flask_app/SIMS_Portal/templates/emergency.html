@@ -5,7 +5,7 @@
 {% import "v2/components.html" as c %}
 {% import "emergencies/macros.html" as em %}
 {% from 'partials/forms.html' import post_button %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
 {% block body_class %}is-v2{% endblock %}
 {% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency.emergency_name, none)]) }}{% endblock %}
 {% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/emergencies.js') }}"></script>{% endblock %}
@@ -17,17 +17,18 @@
 {%- set day_n = ((today - e.created_at).days + 1) if e.created_at else none -%}
 {%- set coordinators = team.coordinator -%}
 {%- set reported = availability_results is not none -%}
-{%- set show_requests = issues_list or can_coordinate -%}
+{%- set rqm = request_board.metrics -%}
+{%- set show_requests = is_active or rqm.received or issues_list or can_coordinate -%}
 {%- set upload_href = '/portfolio/new_from_assignment/' ~ my_assignment.id ~ '/' ~ current_user.id ~ '/' ~ e.id if my_assignment else none -%}
 
 {#- ---- tabs: closed responses promote products and learning ---- -#}
 {%- if is_active -%}
 	{%- set tab_items = [('overview', 'Overview'), ('people', 'People', none, people_count), ('products', 'Products', none, all_products|length), ('availability', 'Availability')] -%}
-	{%- if show_requests %}{% set tab_items = tab_items + [('requests', 'Requests', none, open_issues|length)] %}{% endif -%}
+	{%- if show_requests %}{% set tab_items = tab_items + [('requests', 'Requests', none, rqm.open)] %}{% endif -%}
 	{%- set tab_items = tab_items + [('learning', 'Learning')] -%}
 {%- else -%}
 	{%- set tab_items = [('overview', 'Overview'), ('products', 'Products', none, all_products|length), ('learning', 'Learning', none, learning_count + existing_reviews|length), ('people', 'People', none, people_count)] -%}
-	{%- if show_requests %}{% set tab_items = tab_items + [('requests', 'Requests', none, open_issues|length)] %}{% endif -%}
+	{%- if show_requests %}{% set tab_items = tab_items + [('requests', 'Requests', none, rqm.open)] %}{% endif -%}
 {%- endif -%}
 
 {#- ---- header meta ---- -#}
@@ -126,7 +127,7 @@
 						<span class="ui-kpi__delta">{{ available_this_week|length }} reported{% if available_next_week_count %} · {{ available_next_week_count }} for next week{% endif %}</span>
 					</a>
 					{%- if show_requests %}
-					{{ c.kpi('Open requests', open_issues|length, delta=(issues_list|length ~ ' GitHub issues in all') if issues_list else 'GitHub issues', href='#requests') }}
+					{{ c.kpi('Open requests', rqm.open, delta=(rqm.delivered ~ ' delivered' ~ (' · median ' ~ rqm.median_label if rqm.median_label else '')) if rqm.received else 'none received yet', href='#requests') }}
 					{%- else %}
 					{{ c.kpi('Learning', learning_count + existing_reviews|length, delta='reviews logged', href='#learning') }}
 					{%- endif %}
@@ -326,14 +327,16 @@
 			{#- ================= REQUESTS (GitHub issues) ================= -#}
 			{%- if show_requests %}
 			<section class="em-panel" id="panel-requests" role="tabpanel" aria-labelledby="tab-requests" x-show="tab === 'requests'" x-cloak x-data="{ closed: {{ 'true' if not open_issues else 'false' }} }">
+				{% include 'requests/_tab.html' %}
+				{%- if issues_list or e.github_repo or can_coordinate %}
 				<div class="ui-section-head">
-					<h2 class="ui-section-head__title">Requests {{ c.count(open_issues|length, 'open') }}</h2>
+					<h2 class="ui-section-head__title">GitHub issues {{ c.count(open_issues|length, 'open') }}</h2>
 					<span class="u-cluster">
 						{%- if e.github_repo %}<a class="ui-section-head__link" href="https://github.com/Surge-Information-Management-Support/{{ e.github_repo }}/issues" target="_blank" rel="noopener">Open on GitHub{{ c.icon('external', size='sm') }}</a>{% endif %}
 						{%- if can_coordinate %}{{ post_button('/emergency/refresh_github/' ~ e.id, 'Sync from GitHub', 'ui-btn ui-btn--secondary ui-btn--sm') }}{% endif %}
 					</span>
 				</div>
-				<p class="u-text-sm u-muted u-measure em-lead">Information requests and tasks are tracked as issues in the response's GitHub repository{% if e.github_repo %} (<bdi class="u-mono" dir="ltr">{{ e.github_repo }}</bdi>){% endif %}. They sync every few hours.</p>
+				<p class="u-text-sm u-muted u-measure em-lead">Some teams also track tasks as issues in the response's GitHub repository{% if e.github_repo %} (<bdi class="u-mono" dir="ltr">{{ e.github_repo }}</bdi>){% endif %}. They sync every few hours.</p>
 				{%- if issues_list %}
 				{%- set closed_n = issues_list|length - open_issues|length %}
 				{%- if closed_n and open_issues %}
@@ -363,9 +366,10 @@
 				{%- elif e.github_repo %}
 				{{ c.empty_state('No issues synced yet.', body='Issues opened in the repository show here after the next sync.', icon_name='inbox') }}
 				{%- else %}
-				{% call c.empty_state('No GitHub repository linked.', body='Link the response repository on the emergency record to track requests here.', icon_name='link') %}
+				{% call c.empty_state('No GitHub repository linked.', body='Teams that track tasks as GitHub issues can link the response repository on the emergency record.', icon_name='link') %}
 					{{ c.button('Edit emergency', href='/emergency/edit/' ~ e.id, size='sm', icon_name='edit') }}
 				{% endcall %}
+				{%- endif %}
 				{%- endif %}
 			</section>
 			{%- endif %}

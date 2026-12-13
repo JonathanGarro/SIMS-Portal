@@ -1,0 +1,37 @@
+{#- "Your requests" on the home page: open requests the member is on, and triaged ones on
+    their responses that nobody has picked up. Needs: week (main.home.your_week). -#}
+{% import 'v2/components.html' as c %}
+{% import 'requests/macros.html' as rq %}
+{%- set mine = week.requests or [] -%}
+{%- set spare = week.requests_to_pick_up or [] -%}
+{%- if mine or spare %}
+{%- set today = local_now.date() if local_now is defined else none %}
+<section class="ui-section rq-home" aria-labelledby="rq-home-title">
+	{{ c.section_head('Your requests', id='rq-home-title') }}
+	<div class="ui-card">
+		<div class="ui-card__body">
+			{%- if mine %}
+			<ul class="rq-home__list">
+				{%- for req, e in mine %}
+				<li class="rq-home__item">
+					<div class="rq-home__main">
+						<a class="rq-home__title" href="{{ url_for('work_requests.view_request', request_id=req.id) }}">{{ req.title }}</a>
+						<span class="u-text-xs u-muted">{{ e.emergency_name }}{% if req.product_type %} · {{ req.product_type }}{% endif %}</span>
+					</div>
+					{{ rq.priority(req, size='sm') }}{{ rq.status(req, size='sm') }}
+					{%- if today %}<span class="u-text-sm">{{ rq.due(req, today) }}</span>{% endif %}
+				</li>
+				{%- endfor %}
+			</ul>
+			{%- else %}
+			<p class="u-text-sm u-muted u-m-0">You are not on any open request.</p>
+			{%- endif %}
+			{%- if spare %}
+			<p class="u-text-sm u-mb-0"><strong>Nobody is on these yet:</strong>
+				{%- for req in spare %} <a href="{{ url_for('work_requests.view_request', request_id=req.id) }}">{{ req.title }}</a>{% if not loop.last %},{% endif %}{% endfor %}.
+				Open one to volunteer.</p>
+			{%- endif %}
+		</div>
+	</div>
+</section>
+{%- endif %}

@@ -34,6 +34,7 @@ from SIMS_Portal.permissions import (
 )
 from SIMS_Portal.portfolios.utils import emergency_products_query, is_public_product
 from SIMS_Portal.learnings.utils import request_learnings
+from SIMS_Portal.work_requests.service import board_context as request_board_context
 from SIMS_Portal.tasks.utils import GitHubSyncError, get_issues, github_issues_for_repo
 
 
@@ -320,6 +321,7 @@ def view_emergency(id):
 		show_slack_modal=show_slack_modal,
 		today=today,
 		chk_form=UpdateEmergenyChecklistForm(),
+		request_board=request_board_context(emergency, current_user),
 	)
 
 @emergencies.route('/emergency/manage_checklist/update/task/<int:emergency_id>/<int:task_id>', methods=['POST'])
