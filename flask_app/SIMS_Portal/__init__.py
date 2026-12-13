@@ -74,8 +74,10 @@ def create_app(config_class=Config):
 	from SIMS_Portal.password_policy import init_password_policy
 	from SIMS_Portal.scheduler import init_scheduler
 	from SIMS_Portal.security import init_security_headers
+	from SIMS_Portal.static_assets import init_static_assets
 
 	init_security_headers(app)
+	init_static_assets(app)
 	init_password_policy(app)
 	_register_blueprints(app)
 	init_admin(app, db)

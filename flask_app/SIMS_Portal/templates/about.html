@@ -125,7 +125,7 @@
 			.attr('stroke', token('--map-border')).attr('stroke-width', 0.5)
 			.append('title').text(function (d) { var n = counts.get(d.id) || 0; return (d.properties && d.properties.name ? d.properties.name + ': ' : '') + n + ' activation' + (n === 1 ? '' : 's'); });
 	}
-	Promise.all([d3.json('/static/data/response-locations-base.json'), d3.json('/data/response_history.json')])
+	Promise.all([d3.json({{ url_for('static', filename='data/response-locations-base.json')|tojson }}), d3.json('/data/response_history.json')])
 		.then(function (r) { data = r; draw(); });
 	new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
