@@ -12,12 +12,16 @@ from email.utils import format_datetime
 
 from flask import request
 
-# endpoint -> its /api/v1 successor
+# endpoint -> its /api/v1 successor ({name} is filled from the URL's own arguments)
 LEGACY_ENDPOINTS = {
 	'emergencies.api_get_emergencies': '/api/v1/emergencies',
 	'portfolios.api_get_products': '/api/v1/products',
 	'users.api_get_users': '/api/v1/members',
 	'acronym.search_acronyms_api': '/api/v1/acronyms',
+	# still read by the classic UI's own pages (the checklist admin page and the dashboard
+	# map), so they stay until those pages are retired
+	'main.get_user': '/api/v1/members/{user_id}',
+	'main.get_active_emergencies': '/api/v1/emergencies?status=Active',
 }
 
 DEPRECATED_ON = datetime(2026, 12, 13, tzinfo=timezone.utc)
@@ -38,5 +42,5 @@ def init_deprecation_headers(app):
 	def add_deprecation_headers(response):
 		successor = LEGACY_ENDPOINTS.get(request.endpoint or '')
 		if successor:
-			response.headers.update(deprecation_headers(successor))
+			response.headers.update(deprecation_headers(successor.format(**(request.view_args or {}))))
 		return response

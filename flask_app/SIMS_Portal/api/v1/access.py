@@ -20,34 +20,40 @@ The rules mirror what today's pages show, never more:
   browser session. A token never carries admin rights, so a leaked admin token is
   no worse than a member's.
 
-These functions are written to be swapped for the shared helpers in
-SIMS_Portal/permissions.py once that lands; keep the names and signatures.
+Where a rule is the same as the site's, it delegates to SIMS_Portal/permissions.py
+(called with `viewer.user`), and only the API's own narrowing stays here: token scopes,
+admin rights for browser sessions only, and member records limited to listed accounts.
+Rules the site doesn't have (anonymous emergency lists, assignment visibility) or that
+differ on purpose are kept here and say why. Keep the names and signatures.
 """
 from sqlalchemy import and_, or_, true
 
-from SIMS_Portal import db
+from SIMS_Portal import db, permissions
 from SIMS_Portal.models import Assignment, Emergency, Portfolio, User
+from SIMS_Portal.permissions import COORDINATOR_ROLE, REMOVED
 
-REMOVED = 'Removed'
-CLOSED_EMERGENCY_STATUSES = ('Closed', 'Removed')
+CLOSED_EMERGENCY_STATUSES = ('Closed', REMOVED)
 # accounts that appear in the API at all (Pending and Removed never do)
 LISTED_MEMBER_STATUSES = ('Active', 'Inactive')
-COORDINATOR_ROLE = 'SIMS Remote Coordinator'
 
 
 # ---------- general ----------
 
 def is_member(viewer):
-	return bool(viewer.is_authenticated)
+	return permissions.is_signed_in(viewer.user)
 
 
 def can_see_admin_only(viewer):
-	"""Removed emergencies and products: an admin in a browser session only."""
-	return bool(viewer.is_admin)
+	"""Removed emergencies and products: an admin in a browser session only (never a token)."""
+	return viewer.via == 'session' and permissions.is_admin(viewer.user)
 
 
 def is_coordinator_for(viewer, emergency_id):
-	"""SIMS Remote Coordinator on this emergency (any assignment status, as the emergency page does)."""
+	"""
+	SIMS Remote Coordinator on this emergency, with any assignment status. Not used by an
+	endpoint yet. Unlike permissions.is_sims_co, coordinator rights don't expire here; switch
+	to is_sims_co before using it to grant anything.
+	"""
 	if not viewer.is_authenticated:
 		return False
 	return db.session.query(Assignment.id).filter(
@@ -66,6 +72,10 @@ def emergency_filter(viewer):
 
 
 def can_view_emergency(viewer, emergency):
+	"""
+	Anyone may read the public facts of an emergency that isn't Removed (as on /about), so
+	this differs from permissions.can_view_emergency, which guards the members-only page.
+	"""
 	return emergency is not None and (emergency.emergency_status != REMOVED or can_see_admin_only(viewer))
 
 
@@ -93,9 +103,8 @@ def can_view_product(viewer, product, emergency):
 		return False
 	if product.product_status == REMOVED:
 		return can_see_admin_only(viewer)
-	if not viewer.is_authenticated:
-		return product.product_status == 'Approved' and bool(product.external)
-	return True
+	# public products for everyone, the rest for members (the site's rule)
+	return permissions.can_view_product(viewer.user, product)
 
 
 def can_see_product_author(viewer):
@@ -114,14 +123,16 @@ def member_filter(viewer):
 
 
 def can_view_member(viewer, member):
-	return member is not None and is_member(viewer) and member.status in LISTED_MEMBER_STATUSES
+	"""Members see any profile (permissions.can_view_profile); the API lists Active and Inactive accounts only."""
+	return (member is not None and is_member(viewer) and member.status in LISTED_MEMBER_STATUSES
+	        and permissions.can_view_profile(viewer.user, member))
 
 
 def can_see_contact_details(viewer, member=None):
 	"""Email and Slack ID. Always for the member's own record."""
-	if not viewer.is_authenticated:
+	if not permissions.can_view_member_contact(viewer.user, member):
 		return False
-	if member is not None and member.id == viewer.user.id:
+	if member is not None and permissions.is_self(viewer.user, member):
 		return True
 	return viewer.has_scope('contacts')
 
@@ -159,7 +170,7 @@ def can_report_availability(viewer, member_id, emergency):
 	return (
 		is_member(viewer)
 		and viewer.has_scope('write')
-		and member_id == viewer.user.id
+		and permissions.is_self(viewer.user, member_id)
 		and emergency is not None
 		and emergency.emergency_status not in CLOSED_EMERGENCY_STATUSES
 	)

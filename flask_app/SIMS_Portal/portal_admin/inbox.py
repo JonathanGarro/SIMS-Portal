@@ -76,22 +76,36 @@ def _pending_members(now):
 
 
 def _pending_products(now):
-	"""Products asking to be shared publicly, grouped by emergency (approval is per emergency)."""
-	groups = (db.session.query(Emergency.id, Emergency.emergency_name, func.count(Portfolio.id), func.min(Portfolio.created_at))
+	"""
+	Products asking to be shared publicly, grouped by emergency (approval is per emergency).
+	The wait runs from the latest request (a resubmission resets it), and each emergency's
+	line says how many have waited past the 48-hour review target.
+	"""
+	from SIMS_Portal.portfolios.reviews import REMIND_AFTER_HOURS
+
+	since = func.coalesce(Portfolio.review_requested_at, Portfolio.created_at)
+	overdue = func.count(Portfolio.id).filter(since < now - timedelta(hours=REMIND_AFTER_HOURS))
+	groups = (db.session.query(Emergency.id, Emergency.emergency_name, func.count(Portfolio.id), func.min(since), overdue)
 	          .join(Portfolio, Portfolio.emergency_id == Emergency.id)
 	          .filter(Portfolio.product_status == 'Pending Approval')
 	          .group_by(Emergency.id, Emergency.emergency_name)
-	          .order_by(func.min(Portfolio.created_at).asc().nullslast())
+	          .order_by(func.min(since).asc().nullslast())
 	          .all())
-	count = sum(n for _, _, n, _ in groups)
-	dates = [d for *_, d in groups if d]
+	count = sum(n for _, _, n, _, _ in groups)
+	dates = [d for _, _, _, d, _ in groups if d]
 	oldest = min(dates) if dates else None
-	items = [{'label': name, 'sub': f'{n} product' + ('' if n == 1 else 's'), 'when': first,
-	          'href': f'/portfolio/review/{emergency_id}'} for emergency_id, name, n, first in groups[:PREVIEW]]
+
+	def sub(n, late):
+		text = f'{n} product' + ('' if n == 1 else 's')
+		return text + (f', {late} waiting over {REMIND_AFTER_HOURS} h' if late else '')
+
+	items = [{'label': name, 'sub': sub(n, late), 'when': first,
+	          'href': f'/portfolio/review/{emergency_id}'} for emergency_id, name, n, first, late in groups[:PREVIEW]]
 	href = items[0]['href'] if len(groups) == 1 else None
 	queue = _queue('products', 'Products awaiting public sharing', count, oldest, href,
 	               'Open the review page', items, 'No products waiting for review.', now)
 	queue['groups'] = len(groups)
+	queue['overdue'] = sum(late for *_, late in groups)
 	return queue
 
 

@@ -11,7 +11,7 @@
 {% block content %}
 <div class="ui-page ui-page--narrow pf-page">
 	{% call c.page_header('Review products', eyebrow=em.emergency_name,
-	                      lead='Members supporting this response asked for these products to be shared publicly. Approve them for the public portfolio, or keep them visible to members only.') %}
+	                      lead='Members supporting this response asked for these products to be shared publicly. Approve them for the public portfolio, or keep them visible to members only and tell the member why. Please review within 48 hours.') %}
 		{{ c.button('Approval guidance', href='https://learn-sims.org/portal-documentation/portfolio-overview/#approval-guidance', icon_name='help', variant='ghost') }}
 	{% endcall %}
 
@@ -32,13 +32,31 @@
 				<div class="u-cluster u-text-sm u-muted">
 					{%- if item.User %}{{ c.person(item.User.firstname ~ ' ' ~ item.User.lastname, href='/profile/view/' ~ item.User.id, size=20) }}{% else %}<span>Unattributed</span>{% endif %}
 					{%- if p.created_at %}<span aria-hidden="true">·</span><time datetime="{{ p.created_at.strftime('%Y-%m-%d') }}">{{ p.created_at.strftime('%-d %b %Y') }}</time>{% endif %}
+					{%- set since = review_waiting_since(p) %}
+					{%- if since %}<span aria-hidden="true">·</span>{% if is_review_overdue(p) %}{{ c.badge('Waiting ' ~ review_wait_in_words(since), 'warning', icon_name='clock', title='Reviews are due within 48 hours') }}{% else %}<span>Waiting {{ review_wait_in_words(since) }}</span>{% endif %}{% endif %}
 				</div>
 				{%- if p.description %}<p class="u-m-0 u-clamp-2 u-text-sm">{{ p.description }}</p>{% endif %}
+				{%- set events = histories.get(p.id, []) if histories else [] %}
+				{%- set last = events[-1] if events else none %}
+				{%- if last and last[0].action == 'resubmitted' %}
+				{%- set earlier = events|selectattr('0.action', 'equalto', 'rejected')|list %}
+				{% call c.alert(title='Asked again after changes.', tone='info', icon_name='refresh') %}
+					{%- if earlier %}Kept members only before: {{ reject_reasons.get(earlier[-1][0].reason, earlier[-1][0].reason) }}.{% endif %}
+					{%- if last[0].note %} The member says: “{{ last[0].note }}”{% endif %}
+				{% endcall %}
+				{%- endif %}
 				<div class="pf-queue__actions">
 					<form method="POST" action="{{ url_for('portfolios.approve_portfolio', prod_id=p.id, dis_id=item.Emergency.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('globe') }}<span>Approve for public</span></button></form>
-					<form method="POST" action="{{ url_for('portfolios.reject_portfolio', prod_id=p.id, dis_id=item.Emergency.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('lock') }}<span>Keep members only</span></button></form>
 					{{ c.button('Open', href=url_for('portfolios.view_portfolio', id=p.id), size='sm', variant='ghost', icon_name='arrow') }}
 				</div>
+				<details class="pf-reject">
+					<summary class="ui-btn ui-btn--secondary ui-btn--sm">{{ c.icon('lock') }}<span>Keep members only…</span></summary>
+					<form method="POST" action="{{ url_for('portfolios.reject_portfolio', prod_id=p.id, dis_id=item.Emergency.id) }}" class="u-stack u-stack--sm pf-reject__form">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						{% include "portfolio/_reject_fields.html" %}
+						<div>{{ c.button('Keep members only', type='submit', icon_name='lock', size='sm') }}</div>
+					</form>
+				</details>
 			</div>
 		</li>
 		{%- endfor %}

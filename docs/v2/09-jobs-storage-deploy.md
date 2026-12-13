@@ -137,7 +137,9 @@ Wired through it so far, with the same recipients and the same wording as before
 | Product uploaded from an assignment (`portfolios/routes.py`) | `product_uploaded` | The credited member |
 | Same, when public sharing was requested | `product_review_requested` | The emergency's latest SIMS Remote Coordinator |
 
-Product approval tells no one today (04 §1). That is left as it is; adding a `product_approved` kind is a one-function change when wanted.
+**Product reviews** (`portfolios/reviews.py`, migration `l3a9c5e1d7f2`): `decide_product_review(product, reviewer, outcome, reason=None, note=None, via='web')` and `resubmit_product_review(product, member, note=None)` are the only way a review decision is made, for the web pages and the Slack buttons alike. They check permissions, require a reason (from `REJECT_REASONS`, plus a note for "other") to reject, record each step in `product_review_event` (who, when, outcome, reason, how long it waited, web or Slack) and log it. The kinds `product_approved` (uploader and collaborators) and `product_rejected` (uploader, with the reason) and the coordinator message on resubmission are sent **only when `NOTIFY_PRODUCT_DECISIONS=1`**. It is off by default, because today nobody is told; turn it on when the wording has been agreed. Waiting time runs from `portfolio.review_requested_at` (a resubmission) or `created_at`, and shows on the review page, the emergency page and the admin inbox (48 h target, 5-day escalation).
+
+**Settings page:** `/profile/notifications` (account menu, "Notifications"): a default channel and, per kind, "same as default", Slack then email, Slack only, email only or off. It also lists the member's last 10 notifications from `notification_log`. A new kind needs an entry in `KIND_LABELS` (a test checks).
 
 **Email.** Nothing sends email today (`Flask-Mail` is in `requirements.txt` but never imported). The fallback uses the standard library's `smtplib`, set up with `MAIL_SERVER`, `MAIL_PORT` (587), `MAIL_USE_TLS` (on), `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_DEFAULT_SENDER`. While `MAIL_SERVER` is unset, members without Slack are logged as skipped, which matches today's behaviour. Once it is set, they start getting these messages by email.
 
@@ -227,7 +229,7 @@ Amazon SES in the same region: verify the `rcrcsims.org` domain (DKIM CNAMEs, SP
 
 - Direct browser-to-S3 upload with progress (presigned POST), a "Generating preview…" state, and a cover status the page can poll (04 §13.1-13.2).
 - A Scheduled Jobs page section for the queue (counts, failures, a retry button) in place of the CLI.
-- A notification settings page, the remaining ~15 `send_slack_dm` callers, and Slack Block Kit buttons (04 §13.6).
+- The remaining ~15 `send_slack_dm` callers, and Slack Block Kit buttons (04 §13.6).
 - The admin Manual refresh buttons through the queue.
 - Webhooks (GitHub, Slack) that verify, enqueue and return 2xx (05 §3).
 - Storing old local and Dropbox originals in S3 during the backfill, so every product has an `original` asset.

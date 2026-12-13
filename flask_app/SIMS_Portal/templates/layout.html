@@ -83,6 +83,7 @@
 							<div class="ui-menu__sep"></div>
 							<a class="ui-menu__item" href="{{ url_for('users.profile') }}">{{ c.icon('user') }}Your profile</a>
 							<a class="ui-menu__item" href="{{ url_for('users.update_profile') }}">{{ c.icon('edit') }}Edit profile</a>
+							<a class="ui-menu__item" href="{{ url_for('notification_settings.manage') }}">{{ c.icon('bell') }}Notifications</a>
 							<div class="ui-menu__sep"></div>
 							<div class="ui-menu__label u-overline">Theme</div>
 							<button class="ui-menu__item" type="button" x-bind:aria-pressed="$store.prefs.theme === 'light' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('light')">{{ c.icon('sun') }}Light</button>
