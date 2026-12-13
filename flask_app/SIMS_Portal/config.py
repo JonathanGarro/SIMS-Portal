@@ -144,3 +144,25 @@ class Config:
 	MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
 	MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
 	MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER', 'SIMS Portal <no-reply@rcrcsims.org>')
+
+	# --- IFRC GO (SIMS_Portal/go) ---------------------------------------------------------
+	# The GO API the activation wizard searches and the GO sync job reads. Set GO_API_BASE_URL
+	# to an empty string to turn every GO feature off (the wizard then offers the blank form,
+	# and the ops room panels say GO is not connected). GO_API_TOKEN is an optional read-only
+	# service token (`Authorization: Token ...`); without it only GO's public data is read.
+	GO_API_BASE_URL = os.environ.get('GO_API_BASE_URL', 'https://goadmin.ifrc.org/api/v2').rstrip('/')
+	GO_API_TOKEN = os.environ.get('GO_API_TOKEN') or None
+	GO_API_TIMEOUT = float(os.environ.get('GO_API_TIMEOUT', '15'))
+	# how long a GO event search is kept in memory, so typing in the wizard doesn't hammer GO
+	GO_SEARCH_CACHE_SECONDS = int(os.environ.get('GO_SEARCH_CACHE_SECONDS', '600'))
+	# the sync skips an event checked more recently than this (the hourly cron and an
+	# activation can both ask for it)
+	GO_SYNC_MIN_INTERVAL_MINUTES = int(os.environ.get('GO_SYNC_MIN_INTERVAL_MINUTES', '30'))
+
+	# --- activation wizard setup steps (SIMS_Portal/activation) ----------------------------
+	# GitHub: new response repos go in this organisation, generated from GITHUB_TEMPLATE_REPO
+	# ("owner/name") when it is set, otherwise created empty.
+	GITHUB_ORGANIZATION = os.environ.get('GITHUB_ORGANIZATION', 'Surge-Information-Management-Support')
+	GITHUB_TEMPLATE_REPO = os.environ.get('GITHUB_TEMPLATE_REPO') or None
+	# Dropbox: new response folders are made under this path and shared by link
+	DROPBOX_EMERGENCY_ROOT = os.environ.get('DROPBOX_EMERGENCY_ROOT', '/SIMS Portal/Emergencies')

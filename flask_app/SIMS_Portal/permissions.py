@@ -196,6 +196,22 @@ def can_delete_emergency(user, emergency=None):
 	return is_admin(user)
 
 
+def can_activate_emergency(user):
+	"""Start a new emergency record (the activation wizard or the blank form). Today's rule,
+	unchanged: any signed-in member (Pending and Removed accounts can't sign in)."""
+	return is_signed_in(user)
+
+
+def can_manage_emergency_setup(user, emergency, started_by=None):
+	"""See and re-run an emergency's setup steps: its coordinators and admins, and the
+	member who activated it (who is not a coordinator until someone logs that assignment)."""
+	if emergency is None or not is_signed_in(user):
+		return False
+	if emergency.emergency_status == REMOVED:
+		return is_admin(user)
+	return can_coordinate(user, emergency) or (started_by is not None and is_self(user, started_by))
+
+
 def can_view_story(user, emergency):
 	"""Response stories are public, except for removed emergencies."""
 	if emergency is None:
@@ -460,7 +476,7 @@ def admin_required(view):
 TEMPLATE_GLOBALS = (
 	is_signed_in, is_admin, is_self, is_sims_co, can_coordinate, active_coordinators,
 	can_view_emergency, can_edit_emergency, can_manage_emergency_checklist, can_sync_emergency_github,
-	can_close_emergency, can_delete_emergency, can_view_story, can_write_story, can_delete_story,
+	can_close_emergency, can_delete_emergency, can_activate_emergency, can_manage_emergency_setup, can_view_story, can_write_story, can_delete_story,
 	can_log_op_review, can_process_op_review, can_assign_emergency_badges,
 	can_create_assignment, can_edit_assignment, can_change_coordinator_assignment, can_remove_assignment,
 	can_upload_to_assignment, can_write_learning,

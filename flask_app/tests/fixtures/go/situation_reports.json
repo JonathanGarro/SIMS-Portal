@@ -1,0 +1,8 @@
+{
+  "count": 1,
+  "next": null,
+  "previous": null,
+  "results": [
+    {"created_at": "2026-12-08T00:00:00Z", "name": "Testland floods situation report 2", "document": null, "document_url": "https://example.org/go/sitrep/2.pdf", "event": 7421, "type": {"id": 1, "type": "Situation Report"}, "visibility": 3, "is_pinned": false, "id": 21}
+  ]
+}

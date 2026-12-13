@@ -1,0 +1,29 @@
+{#- GO event search results for the activation wizard (htmx fragment).
+    Needs: results (normalised GO events), error, q, linked ({go id: Emergency}). -#}
+{% import 'v2/components.html' as c %}
+{%- if error %}
+{{ c.alert(error, tone='warning') }}
+{%- elif not results %}
+{{ c.empty_state('No GO events match ' ~ ('"' ~ q ~ '"' if q else 'yet') ~ '.', body='Try the country name or the GO event number. If GO has no record yet, use the blank form and add the GO id later.', icon_name='search') }}
+{%- else %}
+<p class="sr-only">{{ results|length }} GO event{{ '' if results|length == 1 else 's' }}{% if q %} for {{ q }}{% endif %}.</p>
+<ul class="act-events">
+	{%- for ev in results %}
+	{%- set mine = linked.get(ev.id) %}
+	<li class="act-event">
+		<div class="act-event__main">
+			<a class="act-event__name ui-stretched" href="{{ url_for('activation.activate', go_event=ev.id) }}">{{ ev.name or 'GO event ' ~ ev.id }}</a>
+			<span class="act-event__meta u-text-sm u-muted">
+				<bdi class="u-mono" dir="ltr">GO {{ ev.id }}</bdi>
+				{%- if ev.dtype_name %} · {{ ev.dtype_name }}{% endif %}
+				{%- if ev.countries %} · {% for country in ev.countries[:3] %}{{ country.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if ev.countries|length > 3 %} +{{ ev.countries|length - 3 }}{% endif %}{% endif %}
+				{%- if ev.disaster_start_date %} · <bdi dir="ltr">{{ ev.disaster_start_date }}</bdi>{% endif %}
+				{%- if ev.appeal_codes %} · <bdi class="u-mono" dir="ltr">{{ ev.appeal_codes|join(', ') }}</bdi>{% endif %}
+			</span>
+		</div>
+		{%- if mine %}<span class="ui-above">{{ c.badge('Has a record', tone='info', icon_name='link', title='Already linked to ' ~ mine.emergency_name) }}</span>{% endif %}
+		{{ c.icon('arrow', size='sm', directional=true, cls='u-subtle') }}
+	</li>
+	{%- endfor %}
+</ul>
+{%- endif %}

@@ -50,6 +50,8 @@ TASK_MODULES = (
 	'SIMS_Portal.jobs.scheduled',
 	'SIMS_Portal.portfolios.tasks',
 	'SIMS_Portal.notifications',
+	'SIMS_Portal.go.sync',
+	'SIMS_Portal.activation.steps',
 )
 
 DEFAULT_QUEUE = 'default'

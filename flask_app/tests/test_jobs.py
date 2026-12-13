@@ -283,7 +283,7 @@ def test_every_scheduled_job_is_known_to_the_scheduled_task():
 	from SIMS_Portal.scheduler import JOBS
 	assert 'run_scheduled_job' in jobs.TASKS
 	assert {job_id for job_id, _, _ in JOBS} == {'run_surge_alert_refresh', 'run_auto_badge_assigners', 'run_set_user_inactive',
-	                                             'run_process_inactive_members', 'run_github_issue_sync'}
+	                                             'run_process_inactive_members', 'run_github_issue_sync', 'run_go_sync'}
 
 
 def test_unknown_scheduled_job_fails_without_retrying(app):

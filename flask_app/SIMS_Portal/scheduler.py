@@ -76,6 +76,11 @@ def run_process_inactive_members():
 	process_inactive_members()
 
 
+def run_go_sync():
+	from SIMS_Portal.go.sync import run_go_sync as sync
+	sync()
+
+
 def run_github_issue_sync():
 	from SIMS_Portal.tasks.utils import refresh_all_active_githubs
 	refresh_all_active_githubs()
@@ -88,6 +93,7 @@ JOBS = [
 	('run_set_user_inactive', run_alert_inactive_members, {'trigger': 'cron', 'day_of_week': 'thu', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_process_inactive_members', run_process_inactive_members, {'trigger': 'cron', 'day_of_week': 'tue', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_github_issue_sync', run_github_issue_sync, {'trigger': 'cron', 'hour': '6,18'}),
+	('run_go_sync', run_go_sync, {'trigger': 'cron', 'minute': '20'}),
 ]
 
 
@@ -98,6 +104,7 @@ JOB_DESCRIPTIONS = {
 	'run_set_user_inactive': ('Alert Inactive Members', 'Thursdays at 9 AM Eastern'),
 	'run_process_inactive_members': ('Mark Inactive Members', 'Tuesdays at 9 AM Eastern'),
 	'run_github_issue_sync': ('GitHub Issue Sync', '6 AM and 6 PM Eastern'),
+	'run_go_sync': ('IFRC GO Sync', 'Every hour at 20 past (GO data for active emergencies)'),
 }
 
 

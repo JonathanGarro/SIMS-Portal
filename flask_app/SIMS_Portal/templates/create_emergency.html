@@ -11,6 +11,7 @@
 	{% call c.page_header('New emergency', eyebrow='Emergencies', lead='Create the record for a response SIMS is supporting. Coordinators and supporters are added afterwards with Log assignment.') %}{% endcall %}
 	<div class="ui-split">
 		<div class="ui-split__main">
+			{% call c.alert(tone='info', title='Starting from an IFRC GO event?') %}<a href="{{ url_for('activation.activate') }}">Use the activation wizard</a>: it fills this in from GO and sets up Slack, GitHub, Dropbox and the checklist.{% endcall %}
 			{%- if form.errors %}{{ c.alert('Some fields need attention. They are marked below.', tone='danger', title='Not saved.') }}{% endif %}
 			{% with creating = true, cancel_href = url_for('emergencies.view_all_emergencies') %}{% include 'emergencies/_emergency_form.html' %}{% endwith %}
 		</div>

@@ -1,0 +1,47 @@
+/* Activation wizard and the "setting up" panel (emergencies/activate.html, setup.html).
+   Prefix act-. Logical properties only. */
+.act { display: flex; flex-direction: column; gap: var(--space-6); }
+
+.act-steps__list { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); list-style: none; margin: 0; padding: 0; }
+.act-steps__item { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--fs-sm); }
+.act-steps__n {
+	display: inline-grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%;
+	border: 1px solid var(--color-border-strong); font-weight: var(--fw-semibold); background: var(--color-surface);
+}
+.act-steps__item.is-done .act-steps__n { background: var(--color-surface-sunken); }
+.act-steps__item.is-current, .act-steps__item[aria-current="step"] { color: var(--color-text); font-weight: var(--fw-semibold); }
+.act-steps__item.is-current .act-steps__n { border-color: var(--color-text); border-width: 2px; }
+
+.act-panel { display: flex; flex-direction: column; gap: var(--space-4); }
+.act-panel__title { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
+.act-search__row { display: flex; align-items: center; gap: var(--space-3); }
+.act-search__row .ui-input { flex: 1 1 auto; }
+
+.act-events { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.act-event { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); min-block-size: var(--row-h); }
+.act-event + .act-event { border-block-start: 1px solid var(--color-border); }
+.act-event:hover { background: var(--color-surface-hover); }
+.act-event__main { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-inline-size: 0; }
+.act-event__name { font-weight: var(--fw-medium); color: var(--color-text); text-decoration: none; }
+.act-event__name:hover { text-decoration: underline; }
+
+.act-dl { margin: 0; }
+.act-option { display: flex; flex-direction: column; gap: var(--space-3); padding-block: var(--space-3); border-block-start: 1px solid var(--color-border); }
+.act-option__check { display: inline-flex; align-items: center; gap: var(--space-3); min-block-size: 44px; cursor: pointer; }
+.act-option__check input { inline-size: 1.125rem; block-size: 1.125rem; }
+.act-option__body { padding-inline-start: var(--space-7); }
+.act-checks { margin: 0; padding: 0; border: 0; }
+.act-checks__list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.act-checks__list li { display: flex; align-items: center; gap: var(--space-2); }
+
+.act-setup__list { list-style: none; margin: 0; padding: 0; }
+.act-setup__item {
+	display: grid; gap: var(--space-2) var(--space-4); align-items: center; padding-block: var(--space-3);
+	grid-template-columns: minmax(8rem, 12rem) auto minmax(0, 1fr) auto;
+}
+.act-setup__item + .act-setup__item { border-block-start: 1px solid var(--color-border); }
+.act-setup__action { margin: 0; }
+@media (max-width: 767px) {
+	.act-setup__item { grid-template-columns: 1fr auto; }
+	.act-setup__detail { grid-column: 1 / -1; }
+}
