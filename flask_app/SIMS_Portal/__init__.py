@@ -153,6 +153,7 @@ def _register_blueprints(app):
 	from SIMS_Portal.reviews.routes import reviews
 	from SIMS_Portal.stories.routes import stories
 	from SIMS_Portal.users.routes import users
+	from SIMS_Portal.watch.routes import watch
 
-	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym):
+	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym, watch):
 		app.register_blueprint(blueprint)

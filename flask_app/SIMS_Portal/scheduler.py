@@ -76,6 +76,16 @@ def run_process_inactive_members():
 	process_inactive_members()
 
 
+def run_watch_refresh():
+	from SIMS_Portal.watch.service import refresh_watch
+	refresh_watch()
+
+
+def run_watch_digest():
+	from SIMS_Portal.watch.service import send_watch_digest
+	send_watch_digest()
+
+
 def run_github_issue_sync():
 	from SIMS_Portal.tasks.utils import refresh_all_active_githubs
 	refresh_all_active_githubs()
@@ -88,6 +98,8 @@ JOBS = [
 	('run_set_user_inactive', run_alert_inactive_members, {'trigger': 'cron', 'day_of_week': 'thu', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_process_inactive_members', run_process_inactive_members, {'trigger': 'cron', 'day_of_week': 'tue', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_github_issue_sync', run_github_issue_sync, {'trigger': 'cron', 'hour': '6,18'}),
+	('run_watch_refresh', run_watch_refresh, {'trigger': 'cron', 'minute': '5,35'}),
+	('run_watch_digest', run_watch_digest, {'trigger': 'cron', 'hour': '7', 'minute': '15'}),
 ]
 
 
@@ -98,6 +110,8 @@ JOB_DESCRIPTIONS = {
 	'run_set_user_inactive': ('Alert Inactive Members', 'Thursdays at 9 AM Eastern'),
 	'run_process_inactive_members': ('Mark Inactive Members', 'Tuesdays at 9 AM Eastern'),
 	'run_github_issue_sync': ('GitHub Issue Sync', '6 AM and 6 PM Eastern'),
+	'run_watch_refresh': ('GDACS Watch Refresh', 'Every 30 minutes (backs off when GDACS is down)'),
+	'run_watch_digest': ('Watch Board Digest for Admins', 'Every day at 7:15 AM Eastern'),
 }
 
 

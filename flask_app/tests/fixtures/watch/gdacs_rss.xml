@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#" xmlns:gdacs="http://www.gdacs.org" xmlns:glide="http://glidenumber.net" xmlns:georss="http://www.georss.org/georss" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>GDACS RSS information</title>
+    <link>http://www.gdacs.org/</link>
+    <item>
+      <title>Red notification for tropical cyclone ILSE-26. Population affected by Category 1 (120 km/h) wind speeds or higher is 125000.</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=TC&amp;eventid=1000001</link>
+      <gdacs:datemodified>Sat, 12 Dec 2026 16:00:00 GMT</gdacs:datemodified>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Thu, 10 Dec 2026 06:00:00 GMT</gdacs:fromdate>
+      <gdacs:todate>Sat, 12 Dec 2026 12:00:00 GMT</gdacs:todate>
+      <guid isPermaLink="false">TC1000001</guid>
+      <geo:Point><geo:lat>11.5</geo:lat><geo:long>124.8</geo:long></geo:Point>
+      <gdacs:eventtype>TC</gdacs:eventtype>
+      <gdacs:alertlevel>Red</gdacs:alertlevel>
+      <gdacs:alertscore>3</gdacs:alertscore>
+      <gdacs:eventname>ILSE-26</gdacs:eventname>
+      <gdacs:eventid>1000001</gdacs:eventid>
+      <gdacs:episodeid>8</gdacs:episodeid>
+      <gdacs:severity unit="km/h" value="220">Super Typhoon (maximum wind speed of 220 km/h)</gdacs:severity>
+      <gdacs:population unit="Pop74" value="125000">Population affected by Category 1 (120 km/h) wind speeds or higher is 125000</gdacs:population>
+      <gdacs:iso3>PHL</gdacs:iso3>
+      <gdacs:country>Philippines</gdacs:country>
+      <gdacs:glide />
+    </item>
+    <item>
+      <title>Green earthquake (Magnitude 6.9M, Depth:10km) in Fiji</title>
+      <gdacs:datemodified>Fri, 11 Dec 2026 22:00:00 GMT</gdacs:datemodified>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Fri, 11 Dec 2026 21:14:05 GMT</gdacs:fromdate>
+      <gdacs:eventtype>EQ</gdacs:eventtype>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:alertscore>1</gdacs:alertscore>
+      <gdacs:eventid>1200003</gdacs:eventid>
+      <gdacs:episodeid>1300002</gdacs:episodeid>
+      <gdacs:population unit="" value="48000">48000 people affected in MMI VII</gdacs:population>
+      <gdacs:iso3>FJI</gdacs:iso3>
+      <gdacs:country>Fiji</gdacs:country>
+    </item>
+    <item>
+      <title>Green forest fire notification in Australia</title>
+      <gdacs:datemodified>Sat, 12 Dec 2026 12:00:24 GMT</gdacs:datemodified>
+      <gdacs:eventtype>WF</gdacs:eventtype>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:eventid>1034999</gdacs:eventid>
+      <gdacs:episodeid>1</gdacs:episodeid>
+      <gdacs:population unit="" value="0" />
+      <gdacs:iso3>AUS</gdacs:iso3>
+      <gdacs:country>Australia</gdacs:country>
+    </item>
+  </channel>
+</rss>
