@@ -1,0 +1,31 @@
+{% extends "layout.html" %}
+{#- Attach a learn-sims.org article (how the product was made) to a product. No classic copy:
+    the old page was empty and crashed on submit. -#}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Portfolio', url_for('portfolios.all_products')), (product.title, url_for('portfolios.view_portfolio', id=product.id)), ('Add a walkthrough', none)]) }}{% endblock %}
+
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Add a walkthrough', eyebrow=product.title, lead='List the learn-sims.org article that explains how this product was made. It shows on the product page and under Documentation.') %}{% endcall %}
+
+	{% call c.card() %}
+	<form action="" method="POST" class="adm-form" novalidate>
+		{{ form.hidden_tag() }}
+		{{ adm.wtf_field(form.article_name, label='Article title', help='The same title as on learn-sims.org.', required=true) }}
+		{{ adm.wtf_field(form.url, label='Article URL', required=true) }}
+		<div class="adm-form adm-form--inline">
+			{{ adm.wtf_field(form.category, cls='ui-select', label='Category', required=true) }}
+			{{ adm.wtf_field(form.author_id, cls='ui-select', required=true, help=none if is_admin(current_user) else 'You can list your own articles. Ask an admin to list someone else’s.') }}
+		</div>
+		{{ adm.wtf_field(form.summary, cls='ui-textarea', label='Summary', help='One or two sentences: the same text as the "Excerpt" box in WordPress.', required=true) }}
+		<div class="u-cluster">
+			{{ form.submit(class='ui-btn ui-btn--primary') }}
+			{{ c.button('Cancel', href=url_for('portfolios.view_portfolio', id=product.id), variant='ghost') }}
+		</div>
+	</form>
+	{% endcall %}
+</div>
+{% endblock %}

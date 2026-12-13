@@ -302,6 +302,22 @@ def can_upload_archive_product(user, emergency=None):
 	return is_admin(user)
 
 
+# ---- documentation (learn-sims.org articles listed on /documentation) -----------
+
+def can_add_documentation(user):
+	return is_signed_in(user)
+
+
+def can_set_documentation_author(user, author):
+	"""Credit an article to a member: yourself, or anyone if you're an admin."""
+	return is_admin(user) or (author is not None and is_self(user, author))
+
+
+def can_connect_documentation(user, product):
+	"""Attach a how-to article to a product: whoever may edit the product."""
+	return can_edit_product(user, product)
+
+
 # ---- members -------------------------------------------------------------------
 
 def can_view_profile(user, member):
@@ -465,6 +481,7 @@ TEMPLATE_GLOBALS = (
 	can_create_assignment, can_edit_assignment, can_change_coordinator_assignment, can_remove_assignment,
 	can_upload_to_assignment, can_write_learning,
 	can_view_product, can_edit_product, can_review_products, can_upload_archive_product,
+	can_add_documentation, can_set_documentation_author, can_connect_documentation,
 	can_view_profile, can_view_member_contact, can_view_member_private_fields, can_edit_profile,
 	can_delete_account, can_approve_members,
 	can_view_acronym, can_edit_acronym, can_approve_acronyms,

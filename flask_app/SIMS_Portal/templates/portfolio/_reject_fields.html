@@ -1,0 +1,16 @@
+{#- The reason a reviewer keeps a product members only: one of reject_reasons plus a note.
+    Used by the review queue (inline) and portfolio/reject.html. Needs p (the product),
+    reject_reasons, and optionally form (what was sent) and error. -#}
+{% import "v2/components.html" as c %}
+{%- set rid = 'pf-reason-' ~ p.id %}
+{%- set nid = 'pf-note-' ~ p.id %}
+<fieldset class="pf-reasons"{% if error %} aria-describedby="{{ rid }}-error"{% endif %}>
+	<legend class="ui-label">Reason <span class="u-muted">(required; the member sees it)</span></legend>
+	{%- for key, label in reject_reasons.items() %}
+	<label class="pf-reasons__option"><input type="radio" name="reason" value="{{ key }}" required{% if form and form.reason == key %} checked{% endif %}><span>{{ label }}</span></label>
+	{%- endfor %}
+	{%- if error %}<span class="ui-error" id="{{ rid }}-error">{{ c.icon('alert', size='sm') }}{{ error }}</span>{% endif %}
+</fieldset>
+{% call c.field('Note to the member', nid, help='What should change for it to be shared? Required for "Another reason".') %}
+	<textarea class="ui-textarea" id="{{ nid }}" name="note" rows="3" maxlength="2000" aria-describedby="{{ nid }}-help">{{ form.note if form and form.note else '' }}</textarea>
+{% endcall %}

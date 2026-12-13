@@ -14,7 +14,7 @@
 	<div class="ui-card__head"><h2 class="ui-card__title u-overline">Needs your attention</h2></div>
 	<ul class="em-attn__list">
 		{%- if 'review' in items %}
-		<li><span class="em-attn__ic em-attn__ic--warning">{{ c.icon('clock') }}</span><span><strong>{{ pending_products|length }} {{ 'product awaits' if pending_products|length == 1 else 'products await' }}</strong> review for public sharing<br><a href="/portfolio/review/{{ emergency.id }}">Review now</a></span></li>
+		<li><span class="em-attn__ic em-attn__ic--warning">{{ c.icon('clock') }}</span><span><strong>{{ pending_products|length }} {{ 'product awaits' if pending_products|length == 1 else 'products await' }}</strong> review for public sharing{% set ns = namespace(oldest=none) %}{% for pp in pending_products %}{% set w = review_waiting_since(pp) %}{% if w and (ns.oldest is none or w < ns.oldest) %}{% set ns.oldest = w %}{% endif %}{% endfor %}{% if ns.oldest %}, oldest waiting {{ review_wait_in_words(ns.oldest) }}{% endif %}<br><a href="/portfolio/review/{{ emergency.id }}">Review now</a></span></li>
 		{%- endif %}
 		{%- if 'availability' in items %}
 		<li><span class="em-attn__ic em-attn__ic--warning">{{ c.icon('cal') }}</span><span>You have <strong>not reported availability</strong> this week<br><a href="/availability/report/{{ emergency.id }}">Report your days</a></span></li>

@@ -144,3 +144,8 @@ class Config:
 	MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
 	MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
 	MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER', 'SIMS Portal <no-reply@rcrcsims.org>')
+	# Tell members the outcome of a product review (product_approved / product_rejected, with
+	# the reviewer's reason), and ask the emergency's coordinators again when a member
+	# resubmits. Off by default: today nobody is told. Set NOTIFY_PRODUCT_DECISIONS=1 to
+	# turn it on (portfolios/reviews.py). Members can still turn each kind off themselves.
+	NOTIFY_PRODUCT_DECISIONS = os.environ.get('NOTIFY_PRODUCT_DECISIONS', '0') == '1'

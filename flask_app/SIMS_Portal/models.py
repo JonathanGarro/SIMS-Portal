@@ -140,6 +140,28 @@ class ProductAsset(db.Model):
 		return f"ProductAsset({self.product_id}, {self.kind}, {self.storage_key})"
 
 
+class ProductReviewEvent(db.Model):
+	"""
+	One step in a product's public-sharing review (SIMS_Portal/portfolios/reviews.py):
+	the member asking again after changes, or a reviewer's decision with its reason.
+	"""
+	__tablename__ = 'product_review_event'
+	__table_args__ = (db.Index('ix_product_review_event_product_id_created_at', 'product_id', 'created_at'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False)
+	action = db.Column(db.String(20), nullable=False)  # 'requested', 'resubmitted', 'approved' or 'rejected'
+	actor_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))  # reviewer or member
+	reason = db.Column(db.String(50))  # rejections: a key of reviews.REJECT_REASONS
+	note = db.Column(db.Text)  # the reviewer's explanation, or the member's note on what changed
+	waited_seconds = db.Column(db.Integer)  # decisions: how long the request waited for it
+	via = db.Column(db.String(20), nullable=False, server_default='web')  # 'web' or 'slack'
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductReviewEvent({self.product_id}, {self.action}, {self.actor_id})"
+
+
 class NotificationLog(db.Model):
 	"""One notification sent (or skipped) through SIMS_Portal/notifications."""
 	__tablename__ = 'notification_log'
@@ -523,6 +545,9 @@ class Portfolio(db.Model):
 	collaborator_ids = db.Column(db.String(200))
 	approver_id = db.Column(db.Integer)
 	approver_message = db.Column(db.Text)
+	# when public sharing was last asked for (a resubmission after changes); empty means
+	# at upload, so the review wait runs from created_at
+	review_requested_at = db.Column(db.DateTime)
 	km_article_id = db.Column(db.Integer) # this has been retired as we moved away from int for documentation ID
 	learning_site_url = db.Column(db.String(1000)) # this has replaced the km_article_id
 

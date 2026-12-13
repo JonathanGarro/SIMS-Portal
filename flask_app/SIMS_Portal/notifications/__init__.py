@@ -75,6 +75,36 @@ def _product_review_requested(user, emergency_name, emergency_id):
 	)
 
 
+@message('product_approved')
+def _product_approved(user, title, product_id, reviewer_name, note=None):
+	text = ('Good news: *{}* has been approved for public sharing by {}. It now appears on the public portfolio. '
+	        '<https://rcrcsims.org/portfolio/view/{}|View the product.>').format(title, reviewer_name, product_id)
+	if note:
+		text += f'\nTheir note: {note}'
+	return Message(f'{title} is approved for public sharing', text)
+
+
+@message('product_rejected')
+def _product_rejected(user, title, product_id, reviewer_name, reason, note=None):
+	text = ('{} has kept *{}* visible to SIMS members only, and not on the public portfolio.\nReason: {}'
+	        ).format(reviewer_name, title, reason)
+	if note:
+		text += f'\nTheir note: {note}'
+	text += ('\nYou can make changes and ask for it to be shared again from the product page. '
+	         '<https://rcrcsims.org/portfolio/view/{}|Open the product.>').format(product_id)
+	return Message(f'{title} was not approved for public sharing', text)
+
+
+# what each kind is, for the notification settings page (every kind needs an entry)
+KIND_LABELS = {
+	'account_approved': ('Registration approved', 'When an admin approves your SIMS Portal account.'),
+	'product_uploaded': ('Product uploaded', 'Confirmation when a product is uploaded for one of your assignments.'),
+	'product_review_requested': ('Products to review', "When a member asks for a product to be shared publicly on an emergency you coordinate."),
+	'product_approved': ('Product approved', 'When a product you made or worked on is approved for public sharing.'),
+	'product_rejected': ('Product kept members only', 'When a reviewer keeps your product members only, with their reason.'),
+}
+
+
 # --- API --------------------------------------------------------------------------------
 
 def notify(user, kind, idempotency_key=None, **context):
@@ -96,6 +126,17 @@ def set_preference(user_id, channel, kind='*'):
 	pref.channel = channel
 	db.session.commit()
 	return pref
+
+
+def clear_preference(user_id, kind):
+	"""Forget a member's choice for one kind, so their '*' choice (or 'auto') applies again."""
+	db.session.query(NotificationPreference).filter_by(user_id=user_id, kind=kind).delete()
+	db.session.commit()
+
+
+def preferences_for(user_id):
+	"""A member's saved choices: {kind or '*': channel}."""
+	return {p.kind: p.channel for p in db.session.query(NotificationPreference).filter(NotificationPreference.user_id == user_id)}
 
 
 def preferred_channel(user_id, kind):

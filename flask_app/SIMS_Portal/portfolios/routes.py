@@ -17,8 +17,8 @@ from SIMS_Portal.models import (
 from SIMS_Portal.portfolios.forms import PortfolioUploadForm, NewDocumentationForm
 from SIMS_Portal.main.utils import send_error_message
 from SIMS_Portal.permissions import (
-	active_coordinators, can_edit_product, can_view_emergency, can_review_products, can_upload_archive_product,
-	can_upload_to_assignment, deny, is_admin
+	active_coordinators, can_add_documentation, can_connect_documentation, can_edit_product, can_review_products,
+	can_set_documentation_author, can_upload_archive_product, can_upload_to_assignment, can_view_emergency, deny, is_admin
 )
 from SIMS_Portal.portfolios.utils import (
 	get_full_portfolio, store_product_file, save_cover_image,
@@ -28,14 +28,24 @@ from SIMS_Portal.portfolios.utils import (
 )
 from SIMS_Portal.portfolios.covers import render_cover, encode_cover
 from SIMS_Portal.portfolios.tasks import after_product_upload
+from SIMS_Portal.portfolios.reviews import (
+	REJECT_REASONS, ReviewConflict, ReviewError, ReviewNotAllowed, can_resubmit, decide_product_review,
+	is_review_overdue, last_decision, resubmit_product_review, review_history, review_waiting_since, wait_seconds_in_words,
+)
 from SIMS_Portal.notifications import notify
 from SIMS_Portal.storage import get_storage, NotFound
+from SIMS_Portal.portal_admin.inbox import wait_in_words
 
 portfolios = Blueprint('portfolios', __name__)
 
 # templates tell covers from type tiles with these (see utils.product_cover_url)
 portfolios.add_app_template_global(product_cover_url)
 portfolios.add_app_template_global(product_file_size)
+# review waiting times and reasons (see reviews.py)
+portfolios.add_app_template_global(review_waiting_since)
+portfolios.add_app_template_global(is_review_overdue)
+portfolios.add_app_template_global(wait_in_words, 'review_wait_in_words')
+portfolios.add_app_template_global(wait_seconds_in_words, 'review_wait_seconds')
 
 
 
@@ -366,11 +376,17 @@ def view_portfolio(id):
 	related = _gallery_base(public=not current_user.is_authenticated).filter(
 		Portfolio.emergency_id == product.Portfolio.emergency_id, Portfolio.id != product.Portfolio.id,
 	).order_by(Portfolio.created_at.desc().nullslast()).limit(4).all()
+	# the review history is for the uploader, the emergency's reviewers and admins
+	p = product.Portfolio
+	sees_reviews = can_edit_product(current_user, p) or can_review_products(current_user, p.emergency_id)
 	return render_template(
 		'portfolio_view.html', title=product.Portfolio.title, product=product,
 		list_collaborators_user_info=collaborators or None, collaborators=collaborators,
 		is_collaborator=current_user.is_authenticated and any(u.id == current_user.id for u in collaborators),
 		can_review=can_review, related=related,
+		review_events=review_history(p.id) if sees_reviews else [],
+		last_review=last_decision(p.id) if sees_reviews else None,
+		may_resubmit=can_resubmit(current_user, p), reject_reasons=REJECT_REASONS,
 	)
 
 @portfolios.route('/portfolio/download/<int:id>')
@@ -455,79 +471,93 @@ def review_portfolio(dis_id):
 	if refused:
 		return refused
 	# get pending products for this emergency	
-	pending_list = db.session.query(Portfolio, Emergency, User).join(Emergency, Emergency.id == Portfolio.emergency_id).outerjoin(User, User.id == Portfolio.creator_id).filter(Portfolio.emergency_id == dis_id, Portfolio.product_status == 'Pending Approval').all()
+	# longest-waiting first; a resubmitted product waits from when it was resubmitted
+	waiting_since = func.coalesce(Portfolio.review_requested_at, Portfolio.created_at)
+	pending_list = db.session.query(Portfolio, Emergency, User).join(Emergency, Emergency.id == Portfolio.emergency_id).outerjoin(User, User.id == Portfolio.creator_id).filter(Portfolio.emergency_id == dis_id, Portfolio.product_status == 'Pending Approval').order_by(waiting_since.asc().nullslast(), Portfolio.id).all()
+	# what the members said when they resubmitted, and the earlier decision they answer
+	histories = {item.Portfolio.id: review_history(item.Portfolio.id) for item in pending_list}
 
 	return render_template('portfolio_approve.html', title='Review products', pending_list=pending_list, emergency_info=emergency_info,
-	                       emergency=db.session.get(Emergency, dis_id))
+	                       emergency=db.session.get(Emergency, dis_id), reject_reasons=REJECT_REASONS, histories=histories)
 	
+def _product_for_review(prod_id, dis_id):
+	"""The product, if it belongs to that emergency; else flash why and return None."""
+	product = db.session.get(Portfolio, prod_id)
+	if product is None or product.emergency_id != dis_id:
+		db.session.add(Log(message=f"[ERROR] User {current_user.id} tried to review product {prod_id} under emergency {dis_id}, which doesn't match.", user_id=current_user.id))
+		db.session.commit()
+		flash('That product is not associated with this emergency, or an ID number is wrong. Contact a site administrator.', 'warning')
+		return None
+	return product
+
+
 @portfolios.route('/portfolio/approve/<int:prod_id>/<int:dis_id>', methods=['POST'])
 @login_required
 def approve_portfolio(prod_id, dis_id):
 	refused = _refuse_reviewer(dis_id)
 	if refused:
 		return refused
-	product_info = db.session.query(Portfolio).filter(Portfolio.id==prod_id).first()
-
-	# check that product is associated with that disaster
-	check_record = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id == prod_id, Emergency.id == dis_id).first()
-	
-	
-	# check if current user is one of the event's coordinators, and that the product passed the route is associated with the emergency
-	if check_record:
+	product = _product_for_review(prod_id, dis_id)
+	if product is not None:
 		try:
-			db.session.query(Portfolio).filter(Portfolio.id == prod_id).update({'product_status':'Approved'})
-			db.session.commit()
-			
-			
-			log_message = f"[INFO] User {current_user.id} approved product {product_info.id} ({product_info.title})."
-			new_log = Log(message=log_message, user_id=current_user.id)
-			db.session.add(new_log)
-			db.session.commit()
-			
-			flash('Product has been approved for external viewers.', 'success')
-		except Exception as e:
-			log_message = f"[ERROR] User {current_user.id} tried to approve product {product_info.id} ({product_info.title}) but got an error: {e}."
-			new_log = Log(message=log_message, user_id=current_user.id)
-			db.session.add(new_log)
-			db.session.commit()
-			
-			flash('Error approving the product.', 'warning')
-		redirect_url = '/portfolio/review/{}'.format(dis_id)
-		return redirect(redirect_url)
-	else:
-		log_message = f"[ERROR] User {current_user.id} tried to approve product {prod_id} but got an error."
-		new_log = Log(message=log_message, user_id=current_user.id)
-		db.session.add(new_log)
-		db.session.commit()
-		
-		flash('Error approving the product. It looks like that product is not associated with this emergency, or an ID number is wrong. Contact a site administrator.', 'warning')
-		redirect_url = '/portfolio/review/{}'.format(dis_id)
-		return redirect(redirect_url)
+			decide_product_review(product, current_user, 'approved', note=request.form.get('note'))
+			flash(f'{product.title} has been approved for external viewers.', 'success')
+		except ReviewError as e:
+			flash(str(e), 'warning')
+	return redirect(url_for('portfolios.review_portfolio', dis_id=dis_id))
+
 
 @portfolios.route('/portfolio/reject/<int:prod_id>/<int:dis_id>', methods=['POST'])
 @login_required
 def reject_portfolio(prod_id, dis_id):
+	"""
+	Keep a product members only, with a reason the uploader is given. A POST without a
+	reason (the classic review page's Reject button) gets the form asking for one.
+	"""
 	refused = _refuse_reviewer(dis_id)
 	if refused:
 		return refused
-
-	# check that product is associated with that disaster
-	check_record = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id == prod_id, Emergency.id == dis_id).first()
-	
-	# check if current user is one of the event's coordinators, and that the product passed the route is associated with the emergency
-	if check_record:
-		try:
-			db.session.query(Portfolio).filter(Portfolio.id == prod_id).update({'product_status':'Personal'})
-			db.session.commit()
-			flash('Product has been rejected for public viewing.', 'success')
-		except:
-			flash('Error approving the product.', 'warning')
-		redirect_url = '/portfolio/review/{}'.format(dis_id)
-		return redirect(redirect_url)
+	product = _product_for_review(prod_id, dis_id)
+	if product is None:
+		return redirect(url_for('portfolios.review_portfolio', dis_id=dis_id))
+	reason = request.form.get('reason') or None
+	note = request.form.get('note') or ''
+	if product.product_status != 'Pending Approval':
+		flash(f'{product.title} is not waiting for review any more.', 'warning')
+		return redirect(url_for('portfolios.review_portfolio', dis_id=dis_id))
+	if reason is None and not note:
+		return render_template('portfolio/reject.html', title='Keep members only', product=product, emergency=db.session.get(Emergency, dis_id),
+		                       reject_reasons=REJECT_REASONS, form={}, error=None)
+	try:
+		decide_product_review(product, current_user, 'rejected', reason=reason, note=note)
+	except ReviewConflict as e:
+		flash(str(e), 'warning')
+	except ReviewError as e:
+		return render_template('portfolio/reject.html', title='Keep members only', product=product, emergency=db.session.get(Emergency, dis_id),
+		                       reject_reasons=REJECT_REASONS, form={'reason': reason, 'note': note}, error=str(e)), 400
 	else:
-		flash('Error approving the product. It looks like that product is not associated with this emergency, or an ID number is wrong. Contact a site administrator.', 'warning')
-		redirect_url = '/portfolio/review/{}'.format(dis_id)
-		return redirect(redirect_url)
+		flash(f'{product.title} stays visible to members only. The reason was recorded.', 'success')
+	return redirect(url_for('portfolios.review_portfolio', dis_id=dis_id))
+
+
+@portfolios.route('/portfolio/resubmit/<int:product_id>', methods=['POST'])
+@login_required
+def resubmit_portfolio(product_id):
+	"""The uploader asks for a members-only product to be shared publicly (again, after changes)."""
+	product = db.session.get(Portfolio, product_id)
+	if product is None or not can_view_product(product, current_user):
+		abort(404)
+	if not can_edit_product(current_user, product):
+		return deny()
+	try:
+		resubmit_product_review(product, current_user, note=request.form.get('note'))
+	except ReviewNotAllowed:
+		return deny()
+	except ReviewError as e:
+		flash(str(e), 'warning')
+	else:
+		flash(f"{product.title} is back in the review queue. The emergency's coordinators will review it.", 'success')
+	return redirect(url_for('portfolios.view_portfolio', id=product_id))
 
 @portfolios.route('/portfolio/emergency_more/<int:id>')
 @login_required
@@ -634,6 +664,16 @@ def view_documentation():
 
 	return render_template('documentation.html', title='Documentation', documentation=documentation)
 
+def _documentation_form():
+	"""The documentation form; members can only credit themselves, admins anyone."""
+	form = NewDocumentationForm()
+	if not is_admin(current_user):
+		form.author_id.query = db.session.query(User).filter(User.id == current_user.id).all()
+		if request.method == 'GET':
+			form.author_id.data = current_user._get_current_object()
+	return form
+
+
 @portfolios.route('/add_documentation', methods=['GET', 'POST'])
 @login_required
 def add_documentation():
@@ -642,63 +682,75 @@ def add_documentation():
 	connected to a portfolio product. When adding documentation that walks a user through how a certain
 	product was created, use the connect_documentation() route.
 	"""
-	form = NewDocumentationForm()
+	if not can_add_documentation(current_user):
+		return deny()
+	form = _documentation_form()
 	if request.method == 'GET':
 		return render_template('add_documentation.html', form=form)
-	else:
-		if form.validate_on_submit():
-			documentation = Documentation(
-				article_name = form.article_name.data,
-				summary = form.summary.data,
-				url = form.url.data,
-				category = form.category.data,
-				author_id = form.author_id.data.id,
-				featured = form.featured.data
-			)
-			db.session.add(documentation)
-			db.session.commit()
-			flash('New documentation added.', 'success')
-			
-			log_message = f"[INFO] User {current_user.id} added a new documentation link for {documentation.article_name}."
-			new_log = Log(message=log_message, user_id=current_user.id)
-			db.session.add(new_log)
-			db.session.commit()
-			
-			send_error_message(log_message)
-			
-			return redirect(url_for('portfolios.view_documentation'))
-		else:
-			flash('Please correct the errors in the documentation form.', 'danger')
-		return render_template('add_documentation.html', form=form)	
+	if form.validate_on_submit():
+		if not can_set_documentation_author(current_user, form.author_id.data):
+			return deny()
+		documentation = Documentation(
+			article_name = form.article_name.data,
+			summary = form.summary.data,
+			url = form.url.data,
+			category = form.category.data,
+			author_id = form.author_id.data.id,
+			featured = form.featured.data
+		)
+		db.session.add(documentation)
+		db.session.commit()
+		flash('New documentation added.', 'success')
+
+		log_message = f"[INFO] User {current_user.id} added a new documentation link for {documentation.article_name}."
+		new_log = Log(message=log_message, user_id=current_user.id)
+		db.session.add(new_log)
+		db.session.commit()
+
+		send_error_message(log_message)
+
+		return redirect(url_for('portfolios.view_documentation'))
+	flash('Please correct the errors in the documentation form.', 'danger')
+	return render_template('add_documentation.html', form=form)
+
 
 @portfolios.route('/portfolio/connect_documentation/<int:product_id>', methods=['GET', 'POST'])
 @login_required
 def connect_documentation(product_id):
 	"""
-	Add documentation from an existing product page.
+	Attach a learn-sims.org article explaining how a product was made. Its creator and
+	admins can; the article becomes the product's "Walkthrough" link if it has none.
 	"""
-	form = NewDocumentationForm()
-	if request.method == 'GET':
-		return render_template('connect_documentation.html', form=form)
-	else:
-		if form.validate_on_submit():
-			documentation = Documentation(
-				article_name = form.article_name.data,
-				summary = form.summary.data,
-				url = form.url.data,
-				category = form.category.data,
-				author_id = form.author_id.data.id,
-				wp_id = form.wp_id.data,
-				portfolio_id = product_id
-			)
-			db.session.add(documentation)
-			db.session.commit()
-			flash('New documentation added.', 'success')
-			return redirect(url_for('main.dashboard'))
-		else:
-			flash('Please correct the errors in the documentation form.', 'danger')
-		return render_template('connect_documentation.html', form=form)	
-		
+	product = db.session.get(Portfolio, product_id)
+	if product is None or not can_view_product(product, current_user):
+		abort(404)
+	if not can_connect_documentation(current_user, product):
+		return deny()
+	form = _documentation_form()
+	if form.validate_on_submit():
+		if not can_set_documentation_author(current_user, form.author_id.data):
+			return deny()
+		documentation = Documentation(
+			article_name=form.article_name.data,
+			summary=form.summary.data,
+			url=form.url.data,
+			category=form.category.data,
+			author_id=form.author_id.data.id,
+			featured=form.featured.data,
+			portfolio_id=product.id,
+		)
+		db.session.add(documentation)
+		if not product.learning_site_url:
+			product.learning_site_url = form.url.data
+		db.session.add(Log(message=f"[INFO] User {current_user.id} connected documentation {documentation.article_name} to product {product.id}.", user_id=current_user.id))
+		db.session.commit()
+		flash('Documentation connected to the product.', 'success')
+		return redirect(url_for('portfolios.view_portfolio', id=product.id))
+	if request.method == 'POST':
+		flash('Please correct the errors in the documentation form.', 'danger')
+	return render_template('portfolio/connect_documentation.html', title='Add a walkthrough', form=form, product=product)
+
+
 @portfolios.route('/api/portfolio', methods=['GET'])
 def api_get_products():
 	"""
