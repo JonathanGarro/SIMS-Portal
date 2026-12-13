@@ -465,3 +465,17 @@ def test_empty_board_after_a_successful_read_says_gdacs_had_nothing(member_clien
 	db.session.commit()
 	html = member_client.get('/watch').get_data(as_text=True)
 	assert 'Nothing on the watch board' in html and 'had no Orange or Red alert in this window when it was last read' in html
+
+
+def test_gdacs_query_leaves_out_tsunami_which_breaks_the_event_list():
+	params = feeds.gdacs_event_list_params()
+	assert 'TS' not in params['eventlist'].split(';')
+	assert params['eventlist'].split(';') == ['EQ', 'TC', 'FL', 'VO', 'DR', 'WF']
+
+
+def test_gdacs_no_content_means_no_events_not_a_failure(http):
+	http.responses[feeds.GDACS_EVENT_LIST_URL] = [FakeResponse(status=204, body=b'')]
+	assert feeds.fetch_gdacs_event_list() == []
+	service.refresh_watch()
+	state = db.session.get(WatchSource, 'gdacs')
+	assert state.failures == 0 and state.last_success_at is not None

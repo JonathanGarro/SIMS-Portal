@@ -33,6 +33,10 @@ GDACS_REPORT_URL = 'https://www.gdacs.org/report.aspx?eventtype={type}&eventid={
 RELIEFWEB_DISASTERS_URL = 'https://api.reliefweb.int/v2/disasters'
 
 GDACS_TYPES = ('EQ', 'TC', 'FL', 'VO', 'DR', 'WF', 'TS')
+# what the event list is asked for. Not TS: since late 2026 a query naming it times out on
+# GDACS's side (HTTP 400) or comes back empty, and GDACS reports tsunami risk on the
+# earthquake event anyway. TS stays in GDACS_TYPES for events the RSS feed carries.
+GDACS_QUERY_TYPES = tuple(t for t in GDACS_TYPES if t != 'TS')
 USER_AGENT = 'SIMS-Portal-watch/1.0'
 TIMEOUT = 30
 RETRIES = 3
@@ -148,7 +152,7 @@ def _gdacs_name(hazard, name, eventname):
 def gdacs_event_list_params(today=None, days=30, levels=('Orange', 'Red')):
 	today = today or date.today()
 	return {
-		'eventlist': ';'.join(GDACS_TYPES),
+		'eventlist': ';'.join(GDACS_QUERY_TYPES),
 		'alertlevel': ';'.join(levels),
 		'fromDate': (today - timedelta(days=days)).isoformat(),
 		'toDate': (today + timedelta(days=1)).isoformat(),
@@ -200,6 +204,8 @@ def parse_gdacs_geojson(data):
 
 def fetch_gdacs_event_list(today=None):
 	response = get(GDACS_EVENT_LIST_URL, params=gdacs_event_list_params(today))
+	if response.status_code == 204 or not response.content.strip():
+		return []  # GDACS answers 204 No Content when nothing matches
 	try:
 		data = response.json()
 	except ValueError as e:
