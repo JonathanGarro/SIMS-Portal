@@ -16,7 +16,8 @@ from tests.conftest import TEST_DATABASE_URL
 from tests.test_migrations import _flask_db
 
 FIXTURE = pathlib.Path(__file__).parent / 'fixtures' / 'production_schema_1f05ced78d0d.sql'
-DB_NAME = 'sims_test_reconcile'
+# next to the test database, so parallel runs against different test databases don't collide
+DB_NAME = TEST_DATABASE_URL.rsplit('/', 1)[1].split('?')[0] + '_reconcile'
 
 
 @pytest.fixture

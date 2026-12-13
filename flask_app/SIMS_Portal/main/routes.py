@@ -200,6 +200,10 @@ def get_active_emergencies():
 
 @main.route('/uploads/<path:name>')
 def download_file(name):
+    # product files live in the same bucket but are only handed out by
+    # portfolios.download_portfolio, after its permission check
+    if name.startswith('products/'):
+        abort(404)
     # badge art, story headers and the avatars and covers of public profiles and products
     # are public; anything else needs a login (see permissions.upload_visibility)
     from flask_login import current_user

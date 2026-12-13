@@ -5,6 +5,7 @@ from datetime import datetime
 from flask_login import UserMixin
 from sqlalchemy import event
 from sqlalchemy.sql import func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.hybrid import hybrid_property
 import requests
 
@@ -88,6 +89,85 @@ class JobRun(db.Model):
 
 	def __repr__(self):
 		return f"JobRun({self.job_id}, {self.trigger}, {self.status})"
+
+class Job(db.Model):
+	"""A background job in the Postgres-backed queue (see SIMS_Portal/jobs). Workers claim
+	rows with SELECT ... FOR UPDATE SKIP LOCKED, so several can run side by side."""
+	__tablename__ = 'job'
+	__table_args__ = (
+		db.Index('ix_job_claim', 'queue', 'status', 'run_at'),
+		db.UniqueConstraint('idempotency_key', name='uq_job_idempotency_key'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	name = db.Column(db.String(100), nullable=False)  # registered task name
+	queue = db.Column(db.String(50), nullable=False, server_default='default')
+	payload = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"))  # keyword arguments
+	status = db.Column(db.String(20), nullable=False, server_default='queued')  # queued, running, succeeded, failed, cancelled
+	attempts = db.Column(db.Integer, nullable=False, server_default='0')
+	max_attempts = db.Column(db.Integer, nullable=False, server_default='5')
+	run_at = db.Column(db.DateTime, nullable=False)  # UTC; not before this
+	idempotency_key = db.Column(db.String(200))  # a second enqueue with the same key returns this job
+	locked_at = db.Column(db.DateTime)  # UTC; when a worker claimed it
+	locked_by = db.Column(db.String(100))  # worker id (host:pid)
+	last_error = db.Column(db.Text)
+	result = db.Column(JSONB)  # what the task returned, if JSON-friendly (counts, ids)
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	finished_at = db.Column(db.DateTime)  # UTC
+
+	def __repr__(self):
+		return f"Job({self.id}, {self.name}, {self.status}, attempt {self.attempts}/{self.max_attempts})"
+
+
+class ProductAsset(db.Model):
+	"""A file the Portal stores for a product (the original upload, its cover), by storage key."""
+	__tablename__ = 'product_asset'
+	__table_args__ = (db.Index('ix_product_asset_product_id_kind', 'product_id', 'kind'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False)
+	kind = db.Column(db.String(20), nullable=False)  # 'original' or 'cover'
+	storage_key = db.Column(db.String(500), nullable=False)  # key in the storage backend (S3 key or local path)
+	filename = db.Column(db.String(300))  # the name the member uploaded it under
+	content_type = db.Column(db.String(150))
+	size_bytes = db.Column(db.BigInteger)
+	width = db.Column(db.Integer)
+	height = db.Column(db.Integer)
+	source = db.Column(db.String(20))  # covers: 'uploaded' by the member or 'generated'
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductAsset({self.product_id}, {self.kind}, {self.storage_key})"
+
+
+class NotificationLog(db.Model):
+	"""One notification sent (or skipped) through SIMS_Portal/notifications."""
+	__tablename__ = 'notification_log'
+	__table_args__ = (db.Index('ix_notification_log_user_id_created_at', 'user_id', 'created_at'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+	kind = db.Column(db.String(50), nullable=False)
+	channel = db.Column(db.String(20), nullable=False)  # 'slack', 'email' or 'none'
+	status = db.Column(db.String(20), nullable=False)  # 'sent', 'skipped' or 'failed'
+	error = db.Column(db.Text)  # why it was skipped or failed
+	job_id = db.Column(db.Integer)  # the queue job that delivered it (no FK: jobs are pruned)
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"NotificationLog({self.user_id}, {self.kind}, {self.channel}, {self.status})"
+
+
+class NotificationPreference(db.Model):
+	"""How a member wants to hear about one kind of notification ('*' = every kind)."""
+	__tablename__ = 'notification_preference'
+	__table_args__ = (db.UniqueConstraint('user_id', 'kind', name='uq_notification_preference_user_kind'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+	kind = db.Column(db.String(50), nullable=False, server_default='*')
+	channel = db.Column(db.String(20), nullable=False)  # 'auto', 'slack', 'email' or 'none'
+
 
 class Log(db.Model):
 	__tablename__ = 'log'

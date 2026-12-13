@@ -23,7 +23,7 @@ from SIMS_Portal.password_policy import (
 	SKIP_SESSION_KEY, can_skip_upgrade, meets_policy, safe_next_url, upgrade_deadline
 )
 from SIMS_Portal.users.utils import (
-	save_picture, send_slack_dm,
+	save_picture,
 	check_valid_slack_ids, send_reset_slack, search_location,
 	set_user_active
 )
@@ -690,9 +690,9 @@ def approve_user(id):
 		try:
 			db.session.query(User).filter(User.id==id).update({'status':'Active'})
 			db.session.commit()
-			message = "Hi {}, your SIMS registration has been approved by {} {}. You now have full access to the SIMS Portal. I recommend logging in and updating your profile to help others learn more about you.".format(check_slack_id.firstname, approver_info.firstname, approver_info.lastname)
-			user = check_slack_id.slack_id
-			send_slack_dm(message, user)
+			# Slack DM (or email if they have no Slack), sent by the job queue
+			from SIMS_Portal.notifications import notify
+			notify(check_slack_id, 'account_approved', approver_name=f'{approver_info.firstname} {approver_info.lastname}')
 			
 			log_message = f"[INFO] The registration request for user {id} has been approved."
 			new_log = Log(message=log_message, user_id=current_user.id)

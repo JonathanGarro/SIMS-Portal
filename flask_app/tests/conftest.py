@@ -12,7 +12,9 @@ Safety rails (all set up before the app package is imported):
     Slack, hitting GO/Molnix, etc.
 """
 import os
+import shutil
 import socket
+import tempfile
 from urllib.parse import urlparse
 
 import pytest
@@ -85,6 +87,13 @@ class TestConfig(Config):
 	REMEMBER_COOKIE_SECURE = False
 	# the suite tests the 2.0 pages; test_ui_version.py covers the classic (v1) ones
 	UI_DEFAULT_VERSION = 'v2'
+	# jobs run inline; files go to a throwaway folder; no Slack or email is configured
+	JOBS_EAGER = True
+	STORAGE_BACKEND = 'local'
+	STORAGE_LOCAL_ROOT = tempfile.mkdtemp(prefix='sims-test-storage-')
+	SIMS_PORTAL_SLACK_BOT = None
+	MAIL_SERVER = None
+	SCHEDULER_IN_WORKER = False
 
 
 @pytest.fixture(scope='session')
@@ -107,6 +116,7 @@ def app():
 	with app.app_context():
 		db.session.remove()
 		db.drop_all()
+	shutil.rmtree(TestConfig.STORAGE_LOCAL_ROOT, ignore_errors=True)
 
 
 class _BoundSession(orm.Session):

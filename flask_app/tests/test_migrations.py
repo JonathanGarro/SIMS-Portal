@@ -14,7 +14,8 @@ from sqlalchemy import create_engine, text
 from tests.conftest import TEST_DATABASE_URL
 
 FLASK_APP_DIR = pathlib.Path(__file__).resolve().parent.parent
-MIGRATIONS_DB = 'sims_test_migrations'
+# next to the test database, so parallel runs against different test databases don't collide
+MIGRATIONS_DB = TEST_DATABASE_URL.rsplit('/', 1)[1].split('?')[0] + '_migrations'
 
 
 @pytest.fixture

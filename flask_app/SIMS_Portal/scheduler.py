@@ -146,6 +146,10 @@ def init_scheduler(app):
 	"""Start the scheduler if enabled and this process wins the lock. Returns it, or None."""
 	if not app.config.get('SCHEDULER_ENABLED', not app.config['DEBUG']):
 		return None
+	if app.config.get('SCHEDULER_IN_WORKER'):
+		# `flask worker` runs these JOBS through the job queue instead (SIMS_Portal/jobs/worker.py)
+		app.logger.info('Scheduler runs in the worker service (SCHEDULER_IN_WORKER); not starting one here.')
+		return None
 	if not _acquire_scheduler_lock(app.config['SCHEDULER_LOCK_FILE']):
 		app.logger.info('Scheduler is running in another worker process; not starting one here.')
 		return None

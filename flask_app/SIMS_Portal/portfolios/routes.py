@@ -12,21 +12,24 @@ from sqlalchemy import desc, func, or_, and_, not_, extract
 from SIMS_Portal import db
 from SIMS_Portal.models import (
 	User, Assignment, Emergency, NationalSociety, Portfolio,
-	EmergencyType, Documentation, Log
+	EmergencyType, Documentation, Log, ProductAsset
 )
 from SIMS_Portal.portfolios.forms import PortfolioUploadForm, NewDocumentationForm
-from SIMS_Portal.users.utils import send_slack_dm
 from SIMS_Portal.main.utils import send_error_message
 from SIMS_Portal.permissions import (
 	active_coordinators, can_edit_product, can_view_emergency, can_review_products, can_upload_archive_product,
 	can_upload_to_assignment, deny, is_admin
 )
 from SIMS_Portal.portfolios.utils import (
-	get_full_portfolio, save_portfolio_to_dropbox, save_cover_image,
+	get_full_portfolio, store_product_file, save_cover_image,
 	can_view_product, deny_product_access, emergency_products_query,
-	make_cover_image, read_upload, product_cover_url, product_file_size,
+	read_upload, product_cover_url, product_file_size,
+	original_asset, legacy_file_path, COVER_PREFIX,
 )
 from SIMS_Portal.portfolios.covers import render_cover, encode_cover
+from SIMS_Portal.portfolios.tasks import after_product_upload
+from SIMS_Portal.notifications import notify
+from SIMS_Portal.storage import get_storage, NotFound
 
 portfolios = Blueprint('portfolios', __name__)
 
@@ -218,18 +221,32 @@ def _collaborators(portfolio):
 	return [users[i] for i in ids if i in users]
 
 
-def choose_cover(form, user_id, file_data, filename):
+def save_product(form, owner_tag, **fields):
 	"""
-	The product's image_file: the member's own cover if they uploaded one, otherwise one made
-	from the file (first PDF page, the image itself, or a typographic tile), otherwise (if
-	storing that fails too) the old '<FORMAT>.png' placeholder.
+	Store an upload and create its product. The file goes to storage now; if the member
+	didn't add a cover, the product starts with the old '<FORMAT>.png' placeholder (pages
+	draw a type tile) and a generate_cover job makes the real one from the file. Returns
+	the committed product, or None if storing the file failed (nothing is saved then).
 	"""
-	cover = None
-	if form.image_file.data:
-		cover = save_cover_image(form.image_file.data, user_id, form.type.data)
-	if not cover:
-		cover = make_cover_image(file_data, filename, user_id, form.type.data, form.title.data, form.format.data)
-	return cover or (form.format.data + '.png')
+	try:
+		stored = store_product_file(form.file.data, owner_tag, form.type.data)
+	except Exception as e:
+		current_app.logger.error(f'Storing an uploaded product file failed: {e}')
+		send_error_message(f'[ERROR] Storing an uploaded product file failed: {e}')
+		return None
+	cover = save_cover_image(form.image_file.data, owner_tag, form.type.data) if form.image_file.data else None
+
+	product = Portfolio(local_file=stored['file_filename'], dropbox_file=None,
+	                    image_file=cover or (form.format.data + '.png'), **fields)
+	db.session.add(product)
+	db.session.flush()
+	db.session.add(ProductAsset(product_id=product.id, kind='original', storage_key=stored['storage_key'],
+	                            filename=stored['filename'], content_type=stored['content_type'], size_bytes=stored['size_bytes']))
+	if cover:
+		db.session.add(ProductAsset(product_id=product.id, kind='cover', storage_key=cover, source='uploaded'))
+	db.session.commit()
+	after_product_upload(product, needs_cover=not cover)
+	return product
 
 
 @portfolios.route('/portfolio/new_from_assignment/<int:assignment_id>/<int:user_id>/<int:emergency_id>', methods=['GET', 'POST'])
@@ -247,8 +264,10 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 	emergency_info = db.session.get(Emergency, assignment.emergency_id)
 	latest_emergency_simsco = None
 	try:
-		# get SIMS Cos from this emergency, return the row with the latest end_date on the assignment
-		latest_emergency_simsco = db.session.query(Assignment, Emergency, User).join(Emergency, Emergency.id == Assignment.emergency_id).join(User, User.id == Assignment.user_id).filter(Emergency.id == emergency_id).filter(Assignment.role == 'SIMS Remote Coordinator').order_by(desc(Assignment.end_date)).first()
+		# of this emergency's SIMS Cos whose rights are still in force, the one whose
+		# coordinator assignment ends last
+		active_ids = [u.id for u in active_coordinators(emergency_info)] if emergency_info else []
+		latest_emergency_simsco = db.session.query(Assignment, Emergency, User).join(Emergency, Emergency.id == Assignment.emergency_id).join(User, User.id == Assignment.user_id).filter(Emergency.id == emergency_id).filter(Assignment.role == 'SIMS Remote Coordinator').filter(User.id.in_(active_ids)).order_by(desc(Assignment.end_date)).first()
 	except Exception as e:
 		log_message = f"[ERROR] User {current_user.id} tried to upload a product but got an error: {e}."
 		new_log = Log(message=log_message, user_id=current_user.id)
@@ -267,40 +286,27 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 	form = PortfolioUploadForm()
 	# a missing file fails validation (FileRequired), so the page re-renders with what was typed
 	if form.validate_on_submit():
-		file_data, filename = read_upload(form.file.data), form.file.data.filename
-		file = save_portfolio_to_dropbox(form.file.data, user_info.id, form.type.data)
-		cover_image = choose_cover(form, user_info.id, file_data, filename)
-		if form.external.data == True:
-			form.external.data = 1
-			status = 'Pending Approval'
-		else:
-			form.external.data = 0
-			status = 'Personal'
-		product = Portfolio(
-			local_file = file['file_filename'], title = form.title.data, creator_id = assignment.user_id, description = form.description.data, type = form.type.data, emergency_id = emergency_id, external = form.external.data, assignment_id = assignment_id, dropbox_file = file['share_link'], product_status = status, image_file = cover_image, format = form.format.data,
+		public_requested = bool(form.external.data)
+		product = save_product(
+			form, user_info.id, title=form.title.data, creator_id=assignment.user_id, description=form.description.data,
+			type=form.type.data, emergency_id=emergency_id, external=1 if public_requested else 0, assignment_id=assignment_id,
+			product_status='Pending Approval' if public_requested else 'Personal', format=form.format.data,
 		)
-		
-		db.session.add(product)
-		db.session.commit()
+		if product is None:
+			flash('Your file could not be saved. Please try again in a few minutes.', 'danger')
+			return render_template('create_portfolio_from_assignment.html', form=form, **upload_context)
 		
 		log_message = f"[INFO] User {current_user.id} uploaded product {product.id} ({product.title}) for user {assignment.user_id}'s assignment {assignment.id}."
 		new_log = Log(message=log_message, user_id=current_user.id)
 		db.session.add(new_log)
 		db.session.commit()
 		
-		# send user a Slack message
-		if user_info.slack_id is not None:
-			if form.external.data == True:
-				message = 'You have successfully posted {} to the portal! Since you have requested that it be publicly visible, it has been added to the review queue for a SIMS Remote Coordinator. In the meantime, the product will be visible to logged-in members on your profile page, on the page for this emergency, and on your individual assignment page.'.format(form.title.data)
-			else:
-				message = 'You have successfully posted {} to the portal! It has been marked as "Personal", and is now visible to logged-in members on your profile page, on the page for this emergency, and on your individual assignment page.'.format(form.title.data)
-			user = user_info.slack_id
-			send_slack_dm(message, user)
-		
-		if latest_emergency_simsco and latest_emergency_simsco.User.slack_id is not None and form.external.data == True:
-			message = 'A remote supporter for {} has posted a product that they have requested to be made publicly available. As a SIMS Remote Coordinator for this emergency, you are asked to review it and either approve or reject it. <https://rcrcsims.org/portfolio/review/{}|Click here to review the product.>'.format(emergency_info.emergency_name, emergency_id)
-			user = latest_emergency_simsco.User.slack_id
-			send_slack_dm(message, user)
+		# tell the member (Slack DM, or email if they have no Slack), and ask the latest
+		# SIMS Remote Coordinator to review it if it should be public; sent by the job queue
+		notify(user_info, 'product_uploaded', title=form.title.data, public_requested=public_requested)
+		if latest_emergency_simsco and public_requested:
+			notify(latest_emergency_simsco.User, 'product_review_requested',
+			       emergency_name=emergency_info.emergency_name, emergency_id=emergency_id)
 		
 		flash('New product successfully uploaded.', 'success')
 		redirect_url = '/assignment/{}'.format(assignment_id)
@@ -325,17 +331,15 @@ def new_portfolio_for_emergency(emergency_id):
 	form = PortfolioUploadForm()
 	# a missing file fails validation (FileRequired), so the page re-renders with what was typed
 	if form.validate_on_submit():
-		file_data, filename = read_upload(form.file.data), form.file.data.filename
-		file = save_portfolio_to_dropbox(form.file.data, 'archive', form.type.data)
-		cover_image = choose_cover(form, 'archive', file_data, filename)
-		product = Portfolio(
-			title=form.title.data, description=form.description.data, type=form.type.data, format=form.format.data,
-			local_file=file['file_filename'], dropbox_file=file['share_link'], image_file=cover_image,
+		product = save_product(
+			form, 'archive', title=form.title.data, description=form.description.data, type=form.type.data, format=form.format.data,
 			emergency_id=emergency_id, creator_id=None, assignment_id=None,
 			external=bool(form.external.data), product_status='Approved', approver_id=current_user.id,
 		)
-		db.session.add(product)
-		db.session.commit()
+		if product is None:
+			flash('The file could not be saved. Please try again in a few minutes.', 'danger')
+			return render_template('create_portfolio_from_assignment.html', title='Upload Archive Product', form=form, archive_emergency=emergency_info,
+			                       emergency=emergency_info, cancel_url=url_for('emergencies.view_emergency', id=emergency_id))
 
 		log_message = f"[INFO] User {current_user.id} uploaded archive product {product.id} ({product.title}) to emergency {emergency_id} with no author."
 		db.session.add(Log(message=log_message, user_id=current_user.id))
@@ -376,8 +380,30 @@ def download_portfolio(id):
 		abort(404)
 	if not can_view_product(product, current_user):
 		return deny_product_access()
-	# send_from_directory refuses paths outside the folder and 404s on missing files
-	return send_from_directory(os.path.join(current_app.root_path, 'static/assets/portfolio'), product.local_file, as_attachment=True)
+	asset = original_asset(product)
+	if asset is not None:
+		# S3: a redirect to a short-lived presigned URL; local disk: the file itself
+		name = asset.filename or product.local_file
+		_, ext = os.path.splitext(name)
+		download_name = f"{product.title}{ext}" if product.title and ext else name
+		try:
+			return get_storage().download_response(asset.storage_key, filename=download_name, content_type=asset.content_type)
+		except NotFound:
+			abort(404)
+	# uploads from before storage were kept on this server's disk
+	# (send_from_directory refuses paths outside the folder and 404s on missing files)
+	return send_from_directory(os.path.dirname(legacy_file_path(product)), product.local_file, as_attachment=True)
+
+@portfolios.route('/portfolio/cover/<path:key>')
+def stored_cover(key):
+	"""A cover from the storage backend (used with local storage; on S3, /uploads/<key> serves them)."""
+	if not key.startswith(COVER_PREFIX + '/'):
+		abort(404)
+	try:
+		data, content_type = get_storage().read(key)
+	except Exception:
+		abort(404)
+	return current_app.response_class(data, mimetype=content_type)
 
 @portfolios.route('/portfolio/delete/<int:id>', methods=['POST'])
 @login_required

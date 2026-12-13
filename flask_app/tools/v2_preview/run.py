@@ -53,6 +53,9 @@ class PreviewConfig(Config):
 	ANALYTICS_ENABLED = False  # local page views never reach Google Analytics
 	# the preview opens on 2.0; the switch in either UI still flips to the classic Portal
 	UI_DEFAULT_VERSION = os.environ.get('UI_DEFAULT_VERSION', 'v2')
+	# uploads and covers stay on disk (instance/storage), jobs run inline, no Dropbox
+	STORAGE_BACKEND = 'local'
+	JOBS_EAGER = True
 
 
 assert 'localhost' in DB or '127.0.0.1' in DB, 'The preview only runs against a local database.'
