@@ -1,0 +1,46 @@
+{
+  "emergencies--light": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Heading levels should only increase by one"
+      }
+    ]
+  },
+  "members-table--light": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Page should contain a level-one heading"
+      }
+    ]
+  },
+  "emergencies--dark": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Heading levels should only increase by one"
+      }
+    ]
+  },
+  "members-table--dark": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Page should contain a level-one heading"
+      }
+    ]
+  }
+}

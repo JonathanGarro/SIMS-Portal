@@ -104,6 +104,10 @@ def _init_templating(app):
 	app.add_template_global(product_visibility_label)
 	app.add_template_global(product_visibility)
 
+	# the access rules (can_edit_emergency(current_user, e), is_admin(current_user), ...)
+	from SIMS_Portal import permissions
+	permissions.init_app(app)
+
 	from SIMS_Portal.v2_shell import init_shell_templating
 	init_shell_templating(app)
 

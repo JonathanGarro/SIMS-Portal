@@ -3,7 +3,8 @@
     rendered for signed-in members. -#}
 {%- from 'partials/forms.html' import post_button -%}
 {%- set signed_in = current_user.is_authenticated -%}
-{%- set is_admin = signed_in and current_user.is_admin -%}
+{%- set admin_edit = is_admin(current_user) -%}
+{%- set show_contact = can_view_member_contact(current_user, user_info) -%}
 {%- set full_name = user_info.firstname ~ ' ' ~ user_info.lastname -%}
 {%- set first = user_info.firstname -%}
 {%- set checklist_card %}
@@ -62,9 +63,9 @@
 					<button class="ui-menu__item prof-danger-item" type="button" data-drawer-open="prof-delete">{{ c.icon('trash') }}Delete account</button>
 				{% endcall %}
 			{%- else %}
-				{%- if signed_in and user_info.slack_id %}{{ c.button('Message on Slack', href=m.slack_href(user_info.slack_id), variant='primary', icon_name='message', attrs={'target': '_blank', 'rel': 'noopener'}) }}{% endif %}
-				{%- if signed_in and user_info.email %}{{ c.button('Email', href='mailto:' ~ user_info.email, icon_name='inbox', cls='ui-btn--keep') }}{% endif %}
-				{%- if is_admin %}
+				{%- if show_contact and user_info.slack_id %}{{ c.button('Message on Slack', href=m.slack_href(user_info.slack_id), variant='primary', icon_name='message', attrs={'target': '_blank', 'rel': 'noopener'}) }}{% endif %}
+				{%- if show_contact and user_info.email %}{{ c.button('Email', href='mailto:' ~ user_info.email, icon_name='inbox', cls='ui-btn--keep') }}{% endif %}
+				{%- if admin_edit %}
 				{% call c.menu('Admin actions') %}
 					<a class="ui-menu__item" href="{{ url_for('users.update_specified_profile', id=user_info.id) }}">{{ c.icon('edit') }}Edit this profile</a>
 					<a class="ui-menu__item" href="{{ url_for('users.save_user_location', user_id=user_info.id) }}">{{ c.icon('pin') }}Set work location</a>
@@ -181,12 +182,12 @@
 			{% endcall %}
 			{%- endif %}
 
-			{%- set has_links = user_info.github or user_info.linked_in or (signed_in and (user_info.email or user_info.slack_id)) %}
+			{%- set has_links = user_info.github or user_info.linked_in or (show_contact and (user_info.email or user_info.slack_id)) %}
 			{%- if has_links %}
 			{% call c.card('Contact', level=2, sunken=true) %}
 				<ul class="ui-list">
-					{%- if signed_in and user_info.slack_id %}<li><a href="{{ m.slack_href(user_info.slack_id) }}" target="_blank" rel="noopener">{{ c.icon('message', size='sm') }} Slack</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endif %}
-					{%- if signed_in and user_info.email %}<li><a href="mailto:{{ user_info.email }}" class="u-truncate">{{ c.icon('inbox', size='sm') }} <bdi class="u-ltr">{{ user_info.email }}</bdi></a></li>{% endif %}
+					{%- if show_contact and user_info.slack_id %}<li><a href="{{ m.slack_href(user_info.slack_id) }}" target="_blank" rel="noopener">{{ c.icon('message', size='sm') }} Slack</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endif %}
+					{%- if show_contact and user_info.email %}<li><a href="mailto:{{ user_info.email }}" class="u-truncate">{{ c.icon('inbox', size='sm') }} <bdi class="u-ltr">{{ user_info.email }}</bdi></a></li>{% endif %}
 					{%- if user_info.github %}<li><a href="https://github.com/{{ user_info.github }}" rel="noopener">{{ c.icon('code', size='sm') }} GitHub</a><span class="ui-list__end u-mono u-text-xs u-muted">{{ user_info.github }}</span></li>{% endif %}
 					{%- if user_info.linked_in %}<li><a href="https://www.linkedin.com/in/{{ user_info.linked_in }}" rel="noopener">{{ c.icon('link', size='sm') }} LinkedIn</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endif %}
 				</ul>

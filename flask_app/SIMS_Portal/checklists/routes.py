@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from flask import (
-	abort, request, render_template, url_for, flash, redirect,
+	request, render_template, url_for, flash, redirect,
 	jsonify, Blueprint
 )
 from flask_login import (
@@ -17,16 +17,14 @@ from SIMS_Portal.main.forms import (
 )
 
 
+from SIMS_Portal.permissions import require_admin
+
 checklists = Blueprint('checklists', __name__)
 
 
-@checklists.before_request
-@login_required
-def require_admin():
-	# every route here is part of the admin checklist tool; several (including the
-	# delete routes) had no admin check at all
-	if current_user.is_admin != 1:
-		abort(403)
+# every route here is part of the admin checklist tool; several (including the
+# delete routes) had no admin check at all
+checklists.before_request(require_admin)
 
 
 @checklists.route('/admin/manage_checklist', methods=['GET', 'POST'])
@@ -313,9 +311,6 @@ def update_task_status(assignment_id):
         db.session.commit()
         return jsonify({'success': True})
     """Update the completion status and date of a task"""
-    if not current_user.is_admin:
-        abort(403)
-
     from SIMS_Portal.models import AssignmentChecklist
     assignment = db.get_or_404(AssignmentChecklist, assignment_id)
 
@@ -442,10 +437,6 @@ def unmark_subtask(subtask_id, emergency_id):
     corresponding AssignmentSubTask by joining to AssignmentChecklist filtered by
     the emergency, then clear completion fields.
     """
-    # only admins may unmark via this admin endpoint
-    if not current_user.is_admin:
-        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
-
     try:
         # find the specific AssignmentSubTask for this emergency and subtask
         assigned_subtask = AssignmentSubTask.query.join(AssignmentChecklist).filter(
@@ -470,9 +461,6 @@ def unmark_subtask(subtask_id, emergency_id):
 @login_required
 def override_subtask_date(subtask_id, emergency_id):
     """Override the completion date of a subtask"""
-    if not current_user.is_admin:
-        return jsonify({'success': False, 'message': 'Unauthorized'}), 403
-
     try:
         data = request.get_json() or {}
         new_date_str = data.get('new_date')
@@ -508,9 +496,6 @@ def override_subtask_date(subtask_id, emergency_id):
 @checklists.route('/admin/manage_checklist/update_emergency_checklist', methods=['POST', 'GET'])
 @login_required
 def update_emergency_checklist():
-    if not current_user.is_admin:
-        abort(403)
-
     assign_form = AssignChecklistToEmergencyForm()
     active_emergencies = Emergency.query.filter_by(emergency_status='Active').all()
     assign_form.emergency_id.choices = [(e.id, e.emergency_name) for e in active_emergencies]

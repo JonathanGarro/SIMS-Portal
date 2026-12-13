@@ -36,7 +36,7 @@
 			<td class="is-end" data-label="Actions">
 				<div class="adm-actions">
 					{% set relevant_link = safe_web_url(acronym.relevant_link) %}{% if relevant_link %}{{ c.button('Relevant link', href=relevant_link, variant='ghost', size='sm', icon_name='external', icon_only=true) }}{% endif %}
-					{% if user_is_admin or (user_info and user_info.id == acronym.added_by) %}{{ c.button('Edit ' ~ (acronym.acronym_eng or 'acronym'), href='/acronym/edit/' ~ acronym.id, variant='ghost', size='sm', icon_name='edit', icon_only=true) }}{% endif %}
+					{% if can_edit_acronym(user_info, acronym) %}{{ c.button('Edit ' ~ (acronym.acronym_eng or 'acronym'), href='/acronym/edit/' ~ acronym.id, variant='ghost', size='sm', icon_name='edit', icon_only=true) }}{% endif %}
 				</div>
 			</td>
 		</tr>

@@ -213,34 +213,11 @@ def fetch_slack_channels():
 
 def check_sims_co(emergency_id):
 	"""
-	Check if the current user is a SIMS Remote Coordinator for a given emergency.
-	
-	Queries the database to find all SIMS Remote Coordinators assigned to a specific emergency.
-	It then checks if the current user is among those coordinators and returns a boolean value.
-	
-	Parameters:
-	emergency_id (int): The ID of the emergency to check for SIMS Remote Coordinators.
-	
-	Returns:
-	bool: True if the current user is a SIMS Remote Coordinator for the given emergency, False otherwise.
-	
-	Side Effects:
-	None
-	
-	Raises:
-	None
+	Kept for older callers: whether the current user is a SIMS Remote Coordinator of the
+	emergency with rights in force. New code should call permissions.is_sims_co(user, emergency).
 	"""
-	
-	sims_co_ids = db.session.query(User, Assignment, Emergency).join(Assignment, Assignment.user_id == User.id).join(Emergency, Emergency.id == Assignment.emergency_id).filter(Emergency.id == emergency_id, Assignment.role == 'SIMS Remote Coordinator').all()
-	sims_co_list = []
-	for coordinator in sims_co_ids:
-		sims_co_list.append(coordinator.User.id)
-	if current_user.id in sims_co_list:
-		user_is_sims_co = True
-	else:
-		user_is_sims_co = False
-		
-	return user_is_sims_co
+	from SIMS_Portal.permissions import is_sims_co
+	return is_sims_co(current_user, emergency_id)
 
 def save_new_badge(file, name):
 	"""

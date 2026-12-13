@@ -13,6 +13,7 @@ from SIMS_Portal.models import Acronym, User, Log, NationalSociety
 from SIMS_Portal.users.utils import new_acronym_alert
 from SIMS_Portal import db
 from SIMS_Portal.acronym.forms import NewAcronymForm, EditAcronymForm
+from SIMS_Portal.permissions import admin_required, can_edit_acronym, can_view_acronym, deny, is_admin
 
 acronym = Blueprint('acronym', __name__)
 
@@ -40,11 +41,7 @@ def acronyms():
     all_acronyms = db.session.query(Acronym).filter(Acronym.approved_by > 0).order_by(Acronym.acronym_eng)
     paginated_acronyms = all_acronyms.paginate(page=page, per_page=100)
     
-    # check if user is admin for edit power
-    try:
-        user_is_admin = current_user.is_admin
-    except:
-        user_is_admin = False
+    user_is_admin = is_admin(current_user)
     
     user_info = None  # initialize user_info to None
     try:
@@ -88,11 +85,7 @@ def search_acronyms():
         column_attribute.ilike(f'%{search_term}%')
     ).order_by(Acronym.acronym_eng).all()
 
-    # check if user is admin for edit power
-    try:
-        user_is_admin = current_user.is_admin
-    except:
-        user_is_admin = False
+    user_is_admin = is_admin(current_user)
 
     user_info = None  # initialize user_info to None
     try:
@@ -196,7 +189,7 @@ def view_acronym(id):
         if acronym_info is None: 
             abort(404)
         # pending (never approved) submissions are only visible to admins
-        if acronym_info.Acronym.approved_by is None and not (current_user.is_authenticated and current_user.is_admin == 1):
+        if not can_view_acronym(current_user, acronym_info.Acronym):
             abort(404)
     
         try:
@@ -313,7 +306,7 @@ def submit_acronym_member():
         return redirect(url_for('acronym.submit_acronym'))
 
 @acronym.route('/acronym/approve/<int:id>', methods=['POST'])
-@login_required
+@admin_required
 def approve_acronym(id):
     """
     Handle the approval of an acronym by an admin.
@@ -337,17 +330,13 @@ def approve_acronym(id):
                   approve the acronym.
     """
     
-    if current_user.is_admin == 1:
-        db.session.query(Acronym).filter(Acronym.id == id).update({'approved_by':current_user.id})
-        db.session.commit()
-        flash('Acronym has been approved and is now listed for all viewers.', 'success')
-        return redirect(url_for('portal_admin.admin_process_acronyms'))
-    else:
-        list_admins = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.is_admin == True).all()
-        return render_template('portal_admins.html', list_admins=list_admins)
+    db.session.query(Acronym).filter(Acronym.id == id).update({'approved_by':current_user.id})
+    db.session.commit()
+    flash('Acronym has been approved and is now listed for all viewers.', 'success')
+    return redirect(url_for('portal_admin.admin_process_acronyms'))
 
 @acronym.route('/acronym/delete/<int:id>', methods=['POST'])
-@login_required
+@admin_required
 def delete_acronym(id):
     """
     Handle the deletion of an acronym by an admin.
@@ -371,27 +360,24 @@ def delete_acronym(id):
             - If the acronym does not exist, the user is redirected to the acronym administration page.
     """
     
-    if current_user.is_admin != 1:
-        abort(403)
-    if current_user.is_admin == 1:
-        acronym_to_delete = db.session.query(Acronym).filter(Acronym.id == id).first()
-        if acronym_to_delete:
-            try:
-                db.session.delete(acronym_to_delete)
-                db.session.commit()
-                flash('Acronym has been deleted.', 'success')
-            except IntegrityError:
-                db.session.rollback()
-                flash('An error occurred while deleting the acronym.', 'danger')
-                
-                log_message = f"[ERROR] User {current_user.id} encountered an error when deleting acronym."
-                new_log = Log(message=log_message, user_id=current_user.id)
-                db.session.add(new_log)
-                db.session.commit()
-                
-                return redirect(url_for('portal_admin.admin_process_acronyms'))
-        
-        return redirect(url_for('portal_admin.admin_process_acronyms'))
+    acronym_to_delete = db.session.query(Acronym).filter(Acronym.id == id).first()
+    if acronym_to_delete:
+        try:
+            db.session.delete(acronym_to_delete)
+            db.session.commit()
+            flash('Acronym has been deleted.', 'success')
+        except IntegrityError:
+            db.session.rollback()
+            flash('An error occurred while deleting the acronym.', 'danger')
+            
+            log_message = f"[ERROR] User {current_user.id} encountered an error when deleting acronym."
+            new_log = Log(message=log_message, user_id=current_user.id)
+            db.session.add(new_log)
+            db.session.commit()
+            
+            return redirect(url_for('portal_admin.admin_process_acronyms'))
+    
+    return redirect(url_for('portal_admin.admin_process_acronyms'))
         
 @acronym.route('/acronym/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
@@ -432,6 +418,9 @@ def edit_acronym(id):
     # Check for the acronym ID
     if not acronym_info:
         abort(404)
+    # its submitter or an admin (the form used to open for any member)
+    if not can_edit_acronym(current_user, acronym_info):
+        return deny()
     
     if form.validate_on_submit():
         acronym_info.acronym_eng = form.acronym_eng.data if form.acronym_eng.data else None
@@ -448,18 +437,13 @@ def edit_acronym(id):
         acronym_info.field = form.field.data if form.field.data else None
         acronym_info.associated_ns = form.associated_ns.data.ns_go_id if form.associated_ns.data else None
         
-        if current_user.is_admin or acronym_info.added_by == current_user.id:
-            db.session.commit()
-            flash('Acronym record updated.', 'success')
-        
-            log_message = f"[INFO] User {current_user.id} edited acronym {acronym_info.id}."
-            new_log = Log(message=log_message, user_id=current_user.id)
-            db.session.add(new_log)
-            db.session.commit()
-            
-            return redirect(url_for('acronym.view_acronym', id=id))
-        else:
-            abort(403)
+        db.session.commit()
+        flash('Acronym record updated.', 'success')
+    
+        log_message = f"[INFO] User {current_user.id} edited acronym {acronym_info.id}."
+        new_log = Log(message=log_message, user_id=current_user.id)
+        db.session.add(new_log)
+        db.session.commit()
         
         return redirect(url_for('acronym.view_acronym', id=id))
     elif request.method == 'GET':

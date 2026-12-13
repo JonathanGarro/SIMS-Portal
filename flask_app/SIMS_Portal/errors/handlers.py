@@ -1,6 +1,5 @@
 from flask import Blueprint, render_template
-from SIMS_Portal import db
-from SIMS_Portal.models import User
+from SIMS_Portal.permissions import admin_contacts
 
 errors = Blueprint('errors', __name__)
 
@@ -10,8 +9,7 @@ def error_404(error):
 	
 @errors.app_errorhandler(403)
 def error_403(error):
-	list_of_admins = db.session.query(User).filter(User.is_admin == True, User.status == 'Active').all()
-	return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	return render_template('errors/403.html', list_of_admins=admin_contacts()), 403
 
 @errors.app_errorhandler(413)
 def error_413(error):

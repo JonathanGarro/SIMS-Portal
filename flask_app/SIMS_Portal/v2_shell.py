@@ -7,6 +7,8 @@ one testable place instead of in Jinja.
 from flask import g, get_flashed_messages, request, url_for
 from flask_login import current_user
 
+from SIMS_Portal.permissions import is_admin
+
 # Flash categories used across the app -> toast tones
 _TOAST_TONES = {
 	'success': 'success',
@@ -46,7 +48,7 @@ def shell_nav():
 		_nav_item('About SIMS', 'main.about', 'info', match=('/about',)),
 	]
 	sections = [{'key': 'work', 'label': None, 'items': work}, {'key': 'resources', 'label': 'Resources', 'items': resources}]
-	if current_user.is_authenticated and current_user.is_admin:
+	if is_admin(current_user):
 		admin = [
 			_nav_item('Inbox', 'portal_admin.admin_inbox', 'inbox', match=('/admin/inbox',)),
 			_nav_item('Profiles', '/admin/manage_profiles', 'users'),
@@ -116,7 +118,7 @@ def palette_data_for(user):
 	from SIMS_Portal.models import Emergency, User
 
 	emergencies = db.session.query(Emergency.id, Emergency.emergency_name, Emergency.emergency_status)
-	if not user.is_admin:
+	if not is_admin(user):
 		emergencies = emergencies.filter(Emergency.emergency_status != 'Removed')
 	emergencies = emergencies.order_by(Emergency.created_at.desc(), Emergency.id.desc()).all()
 	members = (db.session.query(User.id, User.firstname, User.lastname)

@@ -8,7 +8,7 @@
 {%- if is_active and can_coordinate and not team.coordinator %}{% set _ = items.append('no_coordinator') %}{% endif -%}
 {%- if can_coordinate and checklist and checklist.total and checklist.done < checklist.total %}{% set _ = items.append('checklist') %}{% endif -%}
 {%- if not is_active and can_coordinate and not check_for_story %}{% set _ = items.append('story') %}{% endif -%}
-{%- if not is_active and user_is_sims_co and not existing_reviews %}{% set _ = items.append('op_review') %}{% endif -%}
+{%- if not is_active and can_log_op_review(current_user, emergency) and not existing_reviews %}{% set _ = items.append('op_review') %}{% endif -%}
 {%- if items %}
 <section class="ui-card ui-card--attention em-attn" aria-label="Needs your attention">
 	<div class="ui-card__head"><h2 class="ui-card__title u-overline">Needs your attention</h2></div>

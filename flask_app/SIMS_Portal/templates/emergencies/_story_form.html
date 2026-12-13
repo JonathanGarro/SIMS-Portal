@@ -19,6 +19,6 @@
 	<div class="em-form__actions">
 		<button class="ui-btn ui-btn--primary" type="submit">{{ 'Publish story' if creating else 'Save story' }}</button>
 		{{ c.button('Cancel', href=url_for('emergencies.view_emergency', id=emergency_id)) }}
-		{%- if not creating and current_user.is_admin == 1 %}<button class="ui-btn ui-btn--danger u-push" type="button" data-drawer-open="em-story-delete">{{ c.icon('trash') }}<span>Delete story</span></button>{% endif %}
+		{%- if not creating and can_delete_story(current_user) %}<button class="ui-btn ui-btn--danger u-push" type="button" data-drawer-open="em-story-delete">{{ c.icon('trash') }}<span>Delete story</span></button>{% endif %}
 	</div>
 </form>

@@ -9,7 +9,7 @@
 {%- set emergency = emergency_info.Emergency -%}
 <div class="ui-page ui-page--narrow">
 	{% call c.page_header(record.title, eyebrow='Operational review', badge=c.badge(record.status, {'Open': 'info', 'Processed': 'success', 'Dropped': 'neutral'}.get(record.status, 'neutral'))) %}
-		{%- if current_user.is_admin == 1 and record.status == 'Open' %}{{ c.button('Process', href=url_for('reviews.process_op_review', id=record.id), variant='primary') }}{% endif %}
+		{%- if can_process_op_review(current_user, record) and record.status == 'Open' %}{{ c.button('Process', href=url_for('reviews.process_op_review', id=record.id), variant='primary') }}{% endif %}
 	{% endcall %}
 	<div class="u-stack u-stack--lg">
 		{% include 'emergencies/_review_record.html' %}

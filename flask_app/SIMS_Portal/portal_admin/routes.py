@@ -42,19 +42,24 @@ from SIMS_Portal.availability.utils import (
 )
 
 from SIMS_Portal.tasks.utils import refresh_all_active_githubs
+from SIMS_Portal.permissions import require_admin
 from SIMS_Portal.scheduler import JOBS as SCHEDULED_JOBS, JOB_DESCRIPTIONS, next_run_time, run_and_record
 
 portal_admin = Blueprint('portal_admin', __name__)
+
+# every page here is an admin tool: visitors are sent to sign in, members get a 403.
+# (/admin/process_acronyms and the GET side of several forms used to have no check.)
+portal_admin.before_request(require_admin)
 
 
 @portal_admin.route('/admin/send_slack_message', methods=['GET', 'POST'])
 @login_required
 def send_manual_slack_message():
 	message_form = ManualSlackMessage()
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		return render_template('admin_send_slack_message.html', message_form=message_form)
 
-	if request.method == 'POST' and current_user.is_admin == 1:
+	if request.method == 'POST':
 		if message_form.validate_on_submit():
 			message = message_form.message.data
 			selected_user = message_form.user_slack.data
@@ -75,12 +80,12 @@ def send_manual_slack_message():
 @login_required
 def admin_manage_profiles():
 	profile_form = AssignProfileTypesForm()
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		all_assigned_profiles = db.session.execute(text('SELECT user_id, firstname || \' \' || lastname as user_name, profile_id, max(tier) as max_tier, name FROM user_profile JOIN profile ON profile.id = user_profile.profile_id JOIN "user" ON "user".id = user_profile.user_id WHERE "user".status = \'Active\' GROUP BY user_id, profile_id, firstname, lastname, name ORDER BY user_name'))
 		return render_template('admin_profiles.html', profile_form=profile_form, all_assigned_profiles=all_assigned_profiles)
 
 	# assign profile to user
-	elif request.method == 'POST' and profile_form.user_name.data and current_user.is_admin == 1:
+	elif request.method == 'POST' and profile_form.user_name.data:
 
 		user_id = profile_form.user_name.data.id
 		try:
@@ -118,23 +123,20 @@ def admin_manage_profiles():
 				send_error_message(log_message)
 				flash('There was an error assigning the profile.', 'danger')
 			return redirect(url_for('portal_admin.admin_manage_profiles'))
-	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	flash('Choose a member.', 'danger')
+	return redirect(url_for('portal_admin.admin_manage_profiles'))
 
 
 @portal_admin.route('/admin/assign_badge', methods=['GET', 'POST'])
 @login_required
 def admin_assign_badge():
-	if current_user.is_admin != 1:
-		abort(403)
 	badge_form = BadgeAssignmentForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		assigned_badges = db.session.execute(text('SELECT u.id, u.firstname, u.lastname, string_agg(b.name, \', \') as badges FROM "user" u JOIN user_badge ub ON ub.user_id = u.id JOIN badge b ON b.id = ub.badge_id WHERE u.status = \'Active\' GROUP BY u.id ORDER BY u.firstname'))
 		return render_template('admin_assign_badge.html', assigned_badges=assigned_badges, badge_form=badge_form)
 
-	if request.method == 'POST' and badge_form.submit_badge.data and current_user.is_admin == True:
+	if request.method == 'POST' and badge_form.submit_badge.data:
 		if not badge_form.validate_on_submit():
 			flash('Please fill out all badge assignment fields.', 'danger')
 			return redirect(url_for('portal_admin.admin_assign_badge'))
@@ -148,19 +150,18 @@ def admin_assign_badge():
 			flash('Cannot add badge - user already has it.', 'danger')
 			current_app.logger.warning('The system raised an error when trying to assign a badge. Badge-{} was assigned to User-{}, but was given an error that they already have it.'.format(badge_id, user_id))
 			return redirect(url_for('portal_admin.admin_assign_badge'))
+	return redirect(url_for('portal_admin.admin_assign_badge'))
 
 
 @portal_admin.route('/admin/upload_badges', methods=['GET', 'POST'])
 @login_required
 def admin_upload_badges():
-	if current_user.is_admin != 1:
-		abort(403)
 	badge_upload_form = NewBadgeUploadForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		return render_template('admin_upload_badge.html', badge_upload_form=badge_upload_form)
 
-	elif request.method == 'POST' and badge_upload_form.name.data and current_user.is_admin == 1:
+	elif request.method == 'POST' and badge_upload_form.name.data:
 		if badge_upload_form.limited_edition.data == True:
 			is_limited_edition = 1
 		else:
@@ -177,13 +178,13 @@ def admin_upload_badges():
 		current_app.logger.info('A new badge called {} has been added to the Portal by User-{}.'.format(badge.name, current_user.id))
 		flash('New badge successfully created!', 'success')
 		return redirect(url_for('portal_admin.admin_upload_badges'))
+	flash('A badge needs a name.', 'danger')
+	return redirect(url_for('portal_admin.admin_upload_badges'))
 
 
 @portal_admin.route('/admin/approve_members', methods=['GET', 'POST'])
 @login_required
 def admin_approve_members():
-	if current_user.is_admin != 1:
-		abort(403)
 	pending_users = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.status=='Pending').all()
 
 	return render_template('admin_approve_members.html', pending_users=pending_users)
@@ -192,8 +193,6 @@ def admin_approve_members():
 @portal_admin.route('/admin/process_reviews')
 @login_required
 def admin_process_reviews():
-	if current_user.is_admin != 1:
-		abort(403)
 	open_reviews = db.session.query(Review, Emergency).join(Emergency, Emergency.id == Review.emergency_id).filter(Review.status == 'Open').order_by(Review.created_at, Review.id).all()
 
 	return render_template('admin_process_reviews.html', open_reviews=open_reviews)
@@ -202,15 +201,13 @@ def admin_process_reviews():
 @portal_admin.route('/admin/edit_skills', methods=['GET', 'POST'])
 @login_required
 def admin_edit_skills():
-	if current_user.is_admin != 1:
-		abort(403)
 	skill_form = SkillCreatorForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		all_skills = db.session.query(Skill.name, Skill.category).order_by(Skill.category, Skill.name).all()
 		return render_template('admin_edit_skills.html', skill_form=skill_form, all_skills=all_skills)
 
-	if request.method == 'POST' and skill_form.submit_skill.data and current_user.is_admin == 1:
+	if request.method == 'POST' and skill_form.submit_skill.data:
 		new_skill = Skill(
 			name = skill_form.name.data,
 			category = skill_form.category.data
@@ -225,6 +222,7 @@ def admin_edit_skills():
 
 		flash("New Skill Created.", "success")
 		return redirect(url_for('portal_admin.admin_edit_skills'))
+	return redirect(url_for('portal_admin.admin_edit_skills'))
 
 
 @portal_admin.route('/admin/process_acronyms', methods=['GET', 'POST'])
@@ -287,8 +285,6 @@ def _log_query(filters, with_severity=True):
 @portal_admin.route('/admin/view_logs', methods=['GET'])
 @login_required
 def view_logs():
-	if current_user.is_admin != 1:
-		abort(403)
 
 	filters = _log_filters(request.args)
 	query = _log_query(filters)
@@ -363,9 +359,6 @@ def _admin_inbox_context():
 @login_required
 def admin_inbox():
 	"""Everything waiting on an admin, in one place."""
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 	return render_template('admin/inbox.html', title='Admin inbox', **_admin_inbox_context())
 
 
@@ -373,8 +366,6 @@ def admin_inbox():
 @login_required
 def admin_inbox_queues():
 	"""The inbox cards alone, for htmx refreshes."""
-	if current_user.is_admin != 1:
-		abort(403)
 	return render_template('admin/_inbox_queues.html', **_admin_inbox_context())
 
 
@@ -383,12 +374,12 @@ def admin_inbox_queues():
 def assign_regional_focal_point():
 	form = RegionalFocalPointForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		current_focal_points = db.session.query(RegionalFocalPoint, User, Region).join(User, User.id == RegionalFocalPoint.focal_point_id).join(Region, Region.id == RegionalFocalPoint.regional_id).all()
 
 		return render_template('admin_assign_regional_focal_point.html', form=form, current_focal_points=current_focal_points)
 
-	if request.method == 'POST' and current_user.is_admin == 1:
+	if request.method == 'POST':
 		if form.validate_on_submit():
 			existing_record = db.session.query(RegionalFocalPoint).filter_by(regional_id=form.region.data.id).first()
 
@@ -492,9 +483,6 @@ MANUAL_REFRESH_TITLES = {name: title for name, title, _, _ in MANUAL_REFRESH_BAD
 @portal_admin.route('/manual_refresh')
 @login_required
 def manual_refresh_landing():
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 	return render_template(
 		'admin_manual_refresh.html',
 		task_groups=[
@@ -509,9 +497,6 @@ def manual_refresh_landing():
 @portal_admin.route('/manual_refresh/<func>', methods=['POST'])
 @login_required
 def manual_refresh(func):
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 	job = MANUAL_REFRESH_JOBS.get(func)
 	if job is None:
 		abort(404)
@@ -563,9 +548,6 @@ def _run_view(run, titles, names):
 @portal_admin.route('/admin/scheduled_jobs')
 @login_required
 def scheduled_jobs():
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 
 	recent = db.session.query(JobRun).order_by(JobRun.started_at.desc()).limit(50).all()
 	user_ids = {run.user_id for run in recent if run.user_id}

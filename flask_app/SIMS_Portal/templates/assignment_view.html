@@ -6,8 +6,8 @@
 {% set assignee = assignment_info.User %}
 {% set emergency = assignment_info.Emergency %}
 {% set member_name = assignee.firstname ~ ' ' ~ assignee.lastname %}
-{% set can_act = current_user.is_admin == 1 or current_user.id == a.user_id or sims_co_check == True %}
-{% set can_edit = current_user.is_admin == 1 or current_user.id == assignee.id or sims_co_check == True %}
+{% set can_act = can_upload_to_assignment(current_user, a) %}
+{% set can_edit = can_edit_assignment(current_user, a) %}
 {% set is_remote_support = a.role == 'Remote IM Support' %}
 {% set removed = a.assignment_status == 'Removed' %}
 
@@ -30,13 +30,15 @@
 			{% if can_edit %}
 			{{ c.button('Edit', href='/assignment/edit/' ~ a.id, icon_name='edit', cls='ui-btn--keep') }}
 			{% endif %}
-			{% if is_remote_support or (can_edit and not removed) %}{# learning review, delete #}
+			{% set can_learn = is_remote_support and can_write_learning(current_user, a) %}
+			{% set can_remove = can_remove_assignment(current_user, a) and not removed %}
+			{% if can_learn or can_remove %}{# learning review, delete #}
 			{% call c.menu('More assignment actions') %}
-				{% if is_remote_support %}
+				{% if can_learn %}
 				<a class="ui-menu__item" href="/learning/assignment/new/{{ a.user_id }}/{{ a.id }}">{{ c.icon('book') }}<span>Create learning review</span></a>
 				{% endif %}
-				{% if can_edit and not removed %}
-				{% if is_remote_support %}<div class="ui-menu__sep" role="separator"></div>{% endif %}
+				{% if can_remove %}
+				{% if can_learn %}<div class="ui-menu__sep" role="separator"></div>{% endif %}
 				{{ post_button('/assignment/delete/' ~ a.id, 'Delete assignment', 'ui-menu__item asg-danger') }}
 				{% endif %}
 			{% endcall %}
