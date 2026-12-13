@@ -212,6 +212,84 @@ def list_emergency_products(emergency_id):
 	return collection(rows, _serialize_product, count, next_cursor)
 
 
+# ---------- templates ----------
+
+def _template_query():
+	from SIMS_Portal.models import ProductTemplate
+	return db.session.query(Portfolio, ProductTemplate, Emergency, User) \
+		.join(ProductTemplate, ProductTemplate.product_id == Portfolio.id) \
+		.outerjoin(Emergency, Emergency.id == Portfolio.emergency_id) \
+		.outerjoin(User, User.id == Portfolio.creator_id)
+
+
+def _serialize_template(row):
+	from SIMS_Portal.library import lineage as lin
+	from SIMS_Portal.library.versions import versions_of
+	viewer = current_principal()
+	product, template, emergency, creator = row
+	user = access.as_user(viewer)
+	return s.template(viewer, product, template, emergency, creator,
+	                  used_in=lin.derived_query(product, user).count(), sources=lin.sources_of(product, user),
+	                  versions=versions_of(product))
+
+
+def _visible_template(template_id):
+	row = _template_query().filter(Portfolio.id == template_id).first()
+	if row is None or not access.can_view_template(current_principal(), row[1], row[0]):
+		raise _not_found('template')
+	return row
+
+
+@api_v1.route('/templates')
+@require()
+def list_templates():
+	from SIMS_Portal.library.vocab import HAZARDS, LANGUAGES, REGIONS, SOFTWARE
+	from SIMS_Portal.models import ProductTemplate
+	viewer = current_principal()
+	query = _template_query().filter(access.template_filter(viewer))
+	software = choice_arg('software', SOFTWARE)
+	if software:
+		query = query.filter(ProductTemplate.software.contains([software]))
+	hazard = choice_arg('hazard', HAZARDS)
+	if hazard:
+		query = query.filter(or_(ProductTemplate.hazards.contains([hazard]), ProductTemplate.hazards.contains(['Any hazard'])))
+	region = choice_arg('region', REGIONS)
+	if region:
+		query = query.filter(or_(ProductTemplate.regions.contains([region]), ProductTemplate.regions.contains(['Global'])))
+	language = choice_arg('language', LANGUAGES)
+	if language:
+		query = query.filter(ProductTemplate.languages.contains([language]))
+	product_type = text_arg('type')
+	if product_type:
+		query = query.filter(Portfolio.type == product_type)
+	public = bool_arg('public')
+	if public is not None:
+		query = query.filter(ProductTemplate.public.is_(public))
+	q = text_arg('q')
+	if q:
+		query = query.filter(or_(Portfolio.title.ilike(f'%{q}%'), Portfolio.description.ilike(f'%{q}%')))
+	rows, count, next_cursor = paginate_query(query, Portfolio.id)
+	return collection(rows, _serialize_template, count, next_cursor)
+
+
+@api_v1.route('/templates/<int:template_id>')
+@require()
+def get_template(template_id):
+	return item(_serialize_template(_visible_template(template_id)))
+
+
+@api_v1.route('/templates/<int:template_id>/derived')
+@require()
+def list_template_derived(template_id):
+	"""Products made from a template that the caller may see."""
+	from SIMS_Portal.models import ProductLineage
+	_visible_template(template_id)
+	query = _filtered_products(_product_query()).join(ProductLineage, ProductLineage.product_id == Portfolio.id) \
+		.filter(ProductLineage.source_id == template_id)
+	rows, count, next_cursor = paginate_query(query, Portfolio.id)
+	return collection(rows, _serialize_product, count, next_cursor)
+
+
 # ---------- members ----------
 
 def _directory(show_all):

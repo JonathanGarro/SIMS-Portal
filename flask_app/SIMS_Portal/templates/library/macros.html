@@ -1,0 +1,83 @@
+{#- Template library macros (lib- prefix). Import with {% import "library/macros.html" as lib with context %}. -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+
+{#- Library card. row: (Portfolio, Emergency, ProductTemplate, User, used, updated). -#}
+{%- macro card(row, level=3) -%}
+{%- set p = row.Portfolio -%}
+{%- set t = row.ProductTemplate -%}
+<article class="ui-card ui-card--link ui-product-card pf-card lib-card">
+	<div class="ui-product-card__thumb pf-card__thumb">{{ pf.cover(p) }}</div>
+	<div class="ui-product-card__body">
+		<span class="u-overline u-truncate">{{ p.type }}{% if t.software %} · {{ t.software[:2]|join(', ') }}{% endif %}</span>
+		<h{{ level }} class="ui-product-card__title"><a class="ui-stretched" href="{{ url_for('library.view_template', id=p.id) }}">{{ p.title }}</a></h{{ level }}>
+		<div class="ui-product-card__meta ui-product-card__meta--start">
+			<span class="lib-used">{{ c.icon('layers', size='sm') }}{% if row.used %}Used in {{ row.used }} product{{ 's' if row.used != 1 }}{% else %}Not used yet{% endif %}</span>
+		</div>
+		<div class="ui-product-card__meta">
+			{%- if current_user.is_authenticated %}{{ visibility(t) }}{% else %}<span></span>{% endif %}
+			{%- if row.updated %}<time class="u-nowrap u-text-xs u-muted" datetime="{{ row.updated.strftime('%Y-%m-%d') }}">{{ row.updated.strftime('%-d %b %Y') }}</time>{% endif %}
+		</div>
+	</div>
+</article>
+{%- endmacro -%}
+
+{%- macro visibility(t) -%}
+{%- if t.public %}{{ c.badge('Public', tone='public', icon_name='globe', size='sm') }}{% else %}{{ c.badge('Members only', tone='members', icon_name='lock', size='sm') }}{% endif -%}
+{%- endmacro -%}
+
+{#- A list of lineage refs (library/lineage.py _ref): title links, with "Template" marked. -#}
+{%- macro ref_list(refs, remove_for=none) -%}
+<ul class="lib-refs">
+	{%- for r in refs %}
+	<li class="lib-ref">
+		<span class="lib-ref__icon" aria-hidden="true">{{ c.icon('layers' if r.is_template else pf.type_icon(r.type), size='sm') }}</span>
+		<span class="lib-ref__text">
+			<a href="{{ r.url }}">{{ r.product.title }}</a>
+			<span class="u-subtle u-text-xs">{% if r.is_template %}Template{% else %}{{ r.type }}{% endif %}{% if r.emergency %} · {{ r.emergency.emergency_name }}{% endif %}</span>
+		</span>
+		{%- if remove_for %}
+		<form method="POST" action="{{ url_for('library.remove_lineage', id=remove_for.id, source_id=r.id) }}">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<button class="ui-btn ui-btn--ghost ui-btn--sm" type="submit" aria-label="Remove {{ r.product.title }} from the sources" title="Remove">{{ c.icon('x', size='sm') }}</button>
+		</form>
+		{%- endif %}
+	</li>
+	{%- endfor %}
+</ul>
+{%- endmacro -%}
+
+{#- The "made from" picker: chosen sources, a search, and results to tick. Lives inside a
+    form; ticked boxes post as derived_from. Works without JS for the first results. -#}
+{%- macro picker(exclude=none, selected=none, legend='Made from a template or an earlier product', optional=true) -%}
+{%- set chosen = selected if selected is not none else picker_selected() %}
+{%- set skip = chosen|map(attribute='id')|list + ([exclude.id] if exclude else []) %}
+<fieldset class="lib-picker" data-lib-picker>
+	<legend class="ui-label">{{ legend }}{% if optional %} <span class="u-muted">(optional)</span>{% endif %}</legend>
+	<p class="ui-help u-m-0" id="lib-picker-help">Credit what you started from. It shows on both products and tells the library what gets reused.</p>
+	<ul class="lib-picker__list lib-picker__chosen" data-lib-chosen aria-label="Chosen sources">
+		{%- for s in chosen %}{{ pick(s, checked=true) }}{% endfor %}
+	</ul>
+	<div class="ui-search lib-picker__search">
+		{{ c.icon('search') }}
+		<label class="sr-only" for="lib-picker-q">Search templates and products</label>
+		<input class="ui-input ui-input--sm" type="search" id="lib-picker-q" name="derived_q" placeholder="Search templates and products" autocomplete="off"
+		       aria-describedby="lib-picker-help" aria-controls="lib-picker-results"
+		       hx-get="{{ url_for('library.source_options') }}" hx-trigger="input changed delay:300ms, search" hx-target="#lib-picker-results"
+		       hx-swap="innerHTML" hx-include="[data-lib-chosen] input"{% if exclude %} hx-vals='{"exclude": "{{ exclude.id }}"}'{% endif %}>
+	</div>
+	<ul class="lib-picker__list" id="lib-picker-results" aria-live="polite">
+		{%- with results = search_sources_for_picker(skip) %}{% include "library/_source_results.html" %}{% endwith %}
+	</ul>
+</fieldset>
+{%- endmacro -%}
+
+{%- macro pick(s, checked=false) -%}
+<li class="lib-pick">
+	<input type="checkbox" name="derived_from" value="{{ s.id }}" id="lib-pick-{{ s.id }}{{ '-c' if checked }}"{% if checked %} checked{% endif %}>
+	<label for="lib-pick-{{ s.id }}{{ '-c' if checked }}">
+		<span class="lib-pick__title">{{ s.product.title }}</span>
+		<span class="u-subtle u-text-xs">{% if s.is_template %}Template{% if s.template.software %} · {{ s.template.software[:2]|join(', ') }}{% endif %}{% else %}{{ s.type }}{% endif %}{% if s.emergency %} · {{ s.emergency.emergency_name }}{% endif %}</span>
+	</label>
+</li>
+{%- endmacro -%}

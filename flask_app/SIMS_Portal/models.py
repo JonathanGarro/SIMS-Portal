@@ -134,10 +134,78 @@ class ProductAsset(db.Model):
 	width = db.Column(db.Integer)
 	height = db.Column(db.Integer)
 	source = db.Column(db.String(20))  # covers: 'uploaded' by the member or 'generated'
+	# the version this file belongs to ('original' and 'source' files); empty means version 1
+	# of a product that has never had a second version (see library/versions.py)
+	version_id = db.Column(db.Integer, db.ForeignKey('product_version.id', ondelete='CASCADE'), index=True)
 	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
 
 	def __repr__(self):
 		return f"ProductAsset({self.product_id}, {self.kind}, {self.storage_key})"
+
+
+class ProductVersion(db.Model):
+	"""
+	One version of a product's file. Products start with none (their file is version 1);
+	the first "upload new version" records version 1 from what is there, then version 2.
+	The product keeps its id and URL; downloads serve the newest version's file.
+	"""
+	__tablename__ = 'product_version'
+	__table_args__ = (db.UniqueConstraint('product_id', 'number', name='uq_product_version_number'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False)
+	number = db.Column(db.Integer, nullable=False)
+	note = db.Column(db.Text)  # the changelog entry ("fixed the legend")
+	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductVersion({self.product_id}, v{self.number})"
+
+
+class ProductTemplate(db.Model):
+	"""
+	A product offered for reuse in the template library: a map layout, a QGIS or ArcGIS
+	project, a report or infographic template, a dashboard, a script. Its files are the
+	product's ('original' and 'source' assets, by version). Members-only unless an admin
+	makes it public (for openly licensed templates).
+	"""
+	__tablename__ = 'product_template'
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False, unique=True)
+	software = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	hazards = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	regions = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	languages = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	tags = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	license = db.Column(db.String(100))
+	usage_notes = db.Column(db.Text)
+	public = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	updated_at = db.Column(db.DateTime, onupdate=func.now())
+
+	def __repr__(self):
+		return f"ProductTemplate({self.product_id})"
+
+
+class ProductLineage(db.Model):
+	"""`product_id` was made from `source_id` (a template or an earlier product)."""
+	__tablename__ = 'product_lineage'
+	__table_args__ = (
+		db.UniqueConstraint('product_id', 'source_id', name='uq_product_lineage_pair'),
+		db.CheckConstraint('product_id <> source_id', name='ck_product_lineage_not_self'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False, index=True)
+	source_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False, index=True)
+	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductLineage({self.product_id} <- {self.source_id})"
 
 
 class NotificationLog(db.Model):

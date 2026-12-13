@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+{#- Add a template (a new upload, or ?product=<id> to offer an existing product), or edit one. -#}
+{% import "v2/components.html" as c %}
+{% import "library/macros.html" as lib with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Template library', url_for('library.library_index')), (title, none)]) }}{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/library.js') }}" defer></script>{% endblock %}
+
+{%- macro err(field) -%}{% if field.errors %}<span class="ui-error" id="{{ field.id }}-error">{{ c.icon('alert', size='sm') }}{{ field.errors[0] }}</span>{% endif %}{%- endmacro -%}
+{%- macro checks(field, legend) -%}
+<fieldset class="lib-checks">
+	<legend class="ui-label">{{ legend }}</legend>
+	<div class="lib-checks__grid">
+		{%- for value, label in field.choices %}
+		<label class="lib-check"><input type="checkbox" name="{{ field.name }}" value="{{ value }}"{% if field.data and value in field.data %} checked{% endif %}><span>{{ label }}</span></label>
+		{%- endfor %}
+	</div>
+</fieldset>
+{%- endmacro -%}
+
+{% block content %}
+{%- set editing = template is defined and template %}
+<div class="ui-page ui-page--narrow pf-page lib-page">
+	{% call c.page_header(title, eyebrow=product.title if product and not editing else none,
+	                      lead=none if editing else ('Offer this product for reuse. Add the source files people need to adapt it.' if product else 'Share something others can start from: a map layout, a QGIS or ArcGIS project, a report or infographic template, a dashboard or a script.')) %}{% endcall %}
+
+	<form method="POST" enctype="multipart/form-data" novalidate class="u-stack u-stack--lg">
+		{{ form.hidden_tag() }}
+		{%- if not product %}
+		<div class="ui-field">
+			<label class="ui-label" for="file">Template file <span class="u-muted">(required)</span></label>
+			<input class="ui-input" type="file" id="file" name="file" required aria-describedby="file-help{% if form.file.errors %} file-error{% endif %}"{% if form.file.errors %} aria-invalid="true"{% endif %}>
+			<span class="ui-help" id="file-help">The main file: a PDF preview, the .qgz, .aprx, .ai, .indd, .xlsx, .pbix, .py or a .zip of everything. Up to 50 MB.</span>
+			{{ err(form.file) }}
+		</div>
+		{%- endif %}
+
+		<div class="ui-field">
+			<label class="ui-label" for="title">Title</label>
+			{{ form.title(class='ui-input', id='title', autocomplete='off', **{'aria-invalid': 'true' if form.title.errors else false, 'aria-describedby': 'title-error' if form.title.errors else false}) }}
+			{{ err(form.title) }}
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="type">Product type</label>
+			{{ form.type(class='ui-select', id='type', **{'aria-invalid': 'true' if form.type.errors else false, 'aria-describedby': 'type-error' if form.type.errors else false}) }}
+			{{ err(form.type) }}
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="description">What it is</label>
+			{{ form.description(class='ui-textarea', id='description', rows=4, **{'aria-describedby': 'description-help' ~ (' description-error' if form.description.errors else ''), 'aria-invalid': 'true' if form.description.errors else false}) }}
+			<span class="ui-help" id="description-help">What it makes, and what it needs (data, fonts, plugins).</span>
+			{{ err(form.description) }}
+		</div>
+
+		{{ checks(form.software, 'Software it needs') }}
+		{{ checks(form.hazards, 'Hazards it suits') }}
+		{{ checks(form.regions, 'Regions') }}
+		{{ checks(form.languages, 'Languages') }}
+
+		<div class="ui-field">
+			<label class="ui-label" for="tags">Tags</label>
+			{{ form.tags(class='ui-input', id='tags', autocomplete='off', placeholder='3W, sitrep, A3 landscape', **{'aria-describedby': 'tags-help'}) }}
+			<span class="ui-help" id="tags-help">Separate with commas.</span>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="license">Licence</label>
+			{{ form.license(class='ui-select', id='license', **{'aria-describedby': 'license-help'}) }}
+			<span class="ui-help" id="license-help">Only openly licensed templates can be made public, by an admin. Check any icons, fonts and basemaps it includes.</span>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="usage_notes">How to use it</label>
+			{{ form.usage_notes(class='ui-textarea', id='usage_notes', rows=5, **{'aria-describedby': 'usage_notes-help'}) }}
+			<span class="ui-help" id="usage_notes-help">Steps to adapt it, and any credit or usage conditions.</span>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="source_files">{{ 'Add source files' if editing else 'Source files' }} <span class="u-muted">(optional)</span></label>
+			<input class="ui-input" type="file" id="source_files" name="source_files" multiple aria-describedby="source_files-help">
+			<span class="ui-help" id="source_files-help">The editable files behind it (.qgz, .aprx, .ai, .indd, .xlsx, .pbix, .py, .zip). They are added to the current version.</span>
+		</div>
+
+		{%- if not editing %}
+		{{ lib.picker(exclude=product) }}
+		{%- endif %}
+
+		<div class="pf-upload__foot">
+			{{ c.button('Cancel', href=cancel_url, variant='ghost') }}
+			<button class="ui-btn ui-btn--primary" type="submit" name="submit" value="save">{{ c.icon('check') }}<span>{{ 'Save changes' if editing else 'Add to the library' }}</span></button>
+		</div>
+	</form>
+</div>
+{% endblock %}

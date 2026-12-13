@@ -30,6 +30,7 @@ from SIMS_Portal.portfolios.covers import render_cover, encode_cover
 from SIMS_Portal.portfolios.tasks import after_product_upload
 from SIMS_Portal.notifications import notify
 from SIMS_Portal.storage import get_storage, NotFound
+from SIMS_Portal.library.lineage import add_sources, parse_ids, template_of
 
 portfolios = Blueprint('portfolios', __name__)
 
@@ -242,6 +243,8 @@ def save_product(form, owner_tag, **fields):
 	db.session.flush()
 	db.session.add(ProductAsset(product_id=product.id, kind='original', storage_key=stored['storage_key'],
 	                            filename=stored['filename'], content_type=stored['content_type'], size_bytes=stored['size_bytes']))
+	# "made from": templates or earlier products the uploader picked (library/lineage.py)
+	add_sources(product, parse_ids(request.form.getlist('derived_from')), current_user)
 	if cover:
 		db.session.add(ProductAsset(product_id=product.id, kind='cover', storage_key=cover, source='uploaded'))
 	db.session.commit()
@@ -359,6 +362,8 @@ def view_portfolio(id):
 		return deny_product_access()
 	product = db.session.query(Portfolio, User, Emergency).outerjoin(User, User.id == Portfolio.creator_id).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id==id).first()
 	if product is None:
+		if record.emergency_id is None and template_of(record) is not None:
+			return redirect(url_for('library.view_template', id=id))  # a template with no emergency lives in the library
 		abort(404)
 	collaborators = _collaborators(product.Portfolio)
 	can_review = product.Portfolio.product_status == 'Pending Approval' and can_review_products(current_user, product.Portfolio.emergency_id)

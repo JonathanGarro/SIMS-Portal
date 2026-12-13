@@ -2,11 +2,12 @@
 {#- Product page: the cover large, with details and actions in the rail. -#}
 {% import "v2/components.html" as c %}
 {% import "portfolio/macros.html" as pf %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}">
+{% import "library/macros.html" as lib with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">
 {%- if product.Portfolio.product_status != 'Approved' or not product.Portfolio.external %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block body_class %}is-v2{% endblock %}
 {% block breadcrumbs %}{{ c.breadcrumb([('Portfolio', url_for('portfolios.all_products') if current_user.is_authenticated else url_for('portfolios.portfolio')), (product.Portfolio.title, none)]) }}{% endblock %}
-{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script>{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script><script src="{{ url_for('static', filename='js/v2/pages/library.js') }}" defer></script>{% endblock %}
 
 {% block content %}
 {%- set p = product.Portfolio %}
@@ -14,6 +15,9 @@
 {%- set size = product_file_size(p) %}
 {%- set fw = pf.format_word(p) %}
 {%- set is_owner = can_edit_product(current_user, p) %}
+{%- set template = template_of(p) %}
+{%- set lineage = lineage_of(p) %}
+{%- set versions = versions_of(p) %}
 <div class="ui-page pf-page">
 	{% call c.page_header(p.title, eyebrow=p.type ~ (' · ' ~ fw if fw else ''),
 	                      meta=[('siren', product.Emergency.emergency_name)] + ([('clock', 'Uploaded ' ~ p.created_at.strftime('%-d %B %Y'))] if p.created_at else []),
@@ -66,6 +70,15 @@
 					<dd>{{ p.type }}</dd>
 					{%- if fw %}<dt>Format</dt><dd class="u-mono">{{ fw }}</dd>{% endif %}
 					{%- if size %}<dt>File size</dt><dd class="u-num">{{ size }}</dd>{% endif %}
+					{%- if lineage.sources %}
+					<dt>Derived from</dt>
+					<dd>{% for r in lineage.sources %}<a href="{{ r.url }}">{{ r.product.title }}</a>{% if r.is_template %} <span class="u-subtle u-text-xs">(template)</span>{% endif %}{{ ', ' if not loop.last }}{% endfor %}</dd>
+					{%- endif %}
+					{%- if lineage.used_count %}
+					<dt>Used in</dt>
+					<dd><a href="#used">{{ lineage.used_count }} product{{ 's' if lineage.used_count != 1 }}</a></dd>
+					{%- endif %}
+					{%- if versions|length > 1 %}<dt>Version</dt><dd><a href="#versions">{{ versions[0].number }}</a></dd>{% endif %}
 					{%- if current_user.is_authenticated %}
 					<dt>Visibility</dt>
 					<dd><a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals">{{ {'public': 'Shared publicly', 'pending': 'Members only, awaiting review', 'members': 'Members only'}[visibility] }}</a></dd>
@@ -80,6 +93,11 @@
 					{%- else %}
 					<form method="POST" action="{{ url_for('portfolios.add_supporter_to_product', product_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="pf-linkbtn" type="submit">{{ c.icon('plus', size='sm') }}I worked on this: add to my profile</button></form>
 					{%- endif %}
+					{%- endif %}
+					{%- if template %}
+					<a href="{{ url_for('library.view_template', id=p.id) }}">{{ c.icon('layers', size='sm') }} In the template library</a>
+					{%- elif can_add_template(current_user, p) %}
+					<a href="{{ url_for('library.new_template', product=p.id) }}">{{ c.icon('layers', size='sm') }} Add to the template library</a>
 					{%- endif %}
 					<a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership">{{ c.icon('help', size='sm') }} About sharing products</a>
 					{%- if is_owner and p.product_status != 'Removed' %}
@@ -98,6 +116,24 @@
 				<p class="pf-prose">{{ p.description }}</p>
 			</section>
 			{%- endif %}
+
+			{%- set editable = can_edit_lineage(current_user, p) %}
+			{%- if lineage.sources or editable %}
+			<section class="u-stack" aria-labelledby="pf-lineage" id="lineage">
+				{{ c.section_head('Derived from', id='pf-lineage') }}
+				{%- if lineage.sources %}{{ lib.ref_list(lineage.sources, remove_for=p if editable else none) }}{% else %}<p class="u-m-0 u-muted">Made from a template or an earlier product? Say so, to credit it.</p>{% endif %}
+				{%- if editable %}{% include "library/_lineage_form.html" %}{% endif %}
+			</section>
+			{%- endif %}
+
+			{%- if lineage.used_in %}
+			<section class="u-stack" aria-labelledby="pf-used" id="used">
+				{{ c.section_head('Used in ' ~ lineage.used_count ~ ' product' ~ ('s' if lineage.used_count != 1 else ''), href=url_for('library.view_template', id=p.id) ~ '#used' if template and lineage.used_count > lineage.used_in|length else none, id='pf-used') }}
+				{{ lib.ref_list(lineage.used_in) }}
+			</section>
+			{%- endif %}
+
+			{%- if current_user.is_authenticated %}{% include "library/_versions.html" %}{% endif %}
 
 			{%- if related %}
 			<section class="u-stack" aria-labelledby="pf-related">
