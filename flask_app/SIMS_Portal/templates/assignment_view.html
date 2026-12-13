@@ -3,11 +3,11 @@
 {% from 'partials/forms.html' import post_button %}
 
 {% set a = assignment_info.Assignment %}
-{% set member = assignment_info.User %}
+{% set assignee = assignment_info.User %}
 {% set emergency = assignment_info.Emergency %}
-{% set member_name = member.firstname ~ ' ' ~ member.lastname %}
+{% set member_name = assignee.firstname ~ ' ' ~ assignee.lastname %}
 {% set can_act = current_user.is_admin == 1 or current_user.id == a.user_id or sims_co_check == True %}
-{% set can_edit = current_user.is_admin == 1 or current_user.id == member.id or sims_co_check == True %}
+{% set can_edit = current_user.is_admin == 1 or current_user.id == assignee.id or sims_co_check == True %}
 {% set is_remote_support = a.role == 'Remote IM Support' %}
 {% set removed = a.assignment_status == 'Removed' %}
 
@@ -18,14 +18,14 @@
 {% block content %}
 {%- set meta = [] -%}
 {%- if a.start_date -%}{% set _ = meta.append(('cal', a.start_date.strftime('%d %b %Y') ~ (' – ' ~ a.end_date.strftime('%d %b %Y') if a.end_date else ' – ongoing'))) %}{%- endif -%}
-{%- if member.place_label -%}{% set _ = meta.append(('pin', member.place_label)) %}{%- endif -%}
-{%- if member.time_zone -%}{% set _ = meta.append(('clock', member.time_zone)) %}{%- endif -%}
+{%- if assignee.place_label -%}{% set _ = meta.append(('pin', assignee.place_label)) %}{%- endif -%}
+{%- if assignee.time_zone -%}{% set _ = meta.append(('clock', assignee.time_zone)) %}{%- endif -%}
 <div class="ui-page">
 	{% call c.page_header(member_name, eyebrow='Assignment', lead=(a.role or 'Assignment') ~ ' for ' ~ emergency.emergency_name, meta=meta,
 	                      badge=c.badge('Removed', 'removed', icon_name='trash') if removed else (c.badge(a.assignment_status, 'success', dot=true) if a.assignment_status == 'Active' else none)) %}
 		{% if can_act %}
 			{% if is_remote_support %}
-			{{ c.button('Upload product', href='/portfolio/new_from_assignment/' ~ a.id ~ '/' ~ member.id ~ '/' ~ emergency.id, variant='primary', icon_name='upload') }}
+			{{ c.button('Upload product', href='/portfolio/new_from_assignment/' ~ a.id ~ '/' ~ assignee.id ~ '/' ~ emergency.id, variant='primary', icon_name='upload') }}
 			{% endif %}
 			{% if can_edit %}
 			{{ c.button('Edit', href='/assignment/edit/' ~ a.id, icon_name='edit', cls='ui-btn--keep') }}
@@ -56,7 +56,7 @@
 				<p class="asg-overview u-measure u-m-0">{{ a.assignment_details }}</p>
 				{% else %}
 				{% call c.alert(title='No overview yet', tone='neutral') %}
-					Add a few lines on what {{ member.firstname }} did in this assignment{% if can_edit %} with <a href="/assignment/edit/{{ a.id }}">Edit</a>{% endif %}. It helps reporting and the response history.
+					Add a few lines on what {{ assignee.firstname }} did in this assignment{% if can_edit %} with <a href="/assignment/edit/{{ a.id }}">Edit</a>{% endif %}. It helps reporting and the response history.
 				{% endcall %}
 				{% endif %}
 			</section>
@@ -73,7 +73,7 @@
 				</div>
 				{% else %}
 				{% call c.empty_state('No products from this assignment yet.', body='Products uploaded from this assignment show here.' if is_remote_support else 'Products are uploaded from Remote IM Support assignments.', icon_name='grid') %}
-					{% if can_act and is_remote_support %}{{ c.button('Upload product', href='/portfolio/new_from_assignment/' ~ a.id ~ '/' ~ member.id ~ '/' ~ emergency.id, size='sm', icon_name='upload') }}{% endif %}
+					{% if can_act and is_remote_support %}{{ c.button('Upload product', href='/portfolio/new_from_assignment/' ~ a.id ~ '/' ~ assignee.id ~ '/' ~ emergency.id, size='sm', icon_name='upload') }}{% endif %}
 				{% endcall %}
 				{% endif %}
 			</section>
@@ -83,7 +83,7 @@
 			{% call c.card(title='Details', level=2, id='assignment-details') %}
 			<dl class="ui-dl">
 				<dt>Member</dt>
-				<dd>{{ c.person(member_name, href='/profile/view/' ~ member.id, src=('/uploads/' ~ member.image_file) if member.image_file and member.image_file != 'default.png' else none, size=24) }}</dd>
+				<dd>{{ c.person(member_name, href='/profile/view/' ~ assignee.id, src=('/uploads/' ~ assignee.image_file) if assignee.image_file and assignee.image_file != 'default.png' else none, size=24) }}</dd>
 				<dt>Emergency</dt>
 				<dd><a href="/emergency/{{ emergency.id }}">{{ emergency.emergency_name }}</a></dd>
 				<dt>Role</dt>
@@ -96,11 +96,11 @@
 				<dt>Hours</dt>
 				<dd class="u-num">{{ a.hours }}</dd>
 				{% endif %}
-				{% if member.place_label %}
+				{% if assignee.place_label %}
 				<dt>Location</dt>
-				<dd>{{ member.place_label }}</dd>
+				<dd>{{ assignee.place_label }}</dd>
 				<dt>Time zone</dt>
-				<dd>{{ member.time_zone or '—' }}</dd>
+				<dd>{{ assignee.time_zone or '—' }}</dd>
 				{% endif %}
 			</dl>
 			{% endcall %}

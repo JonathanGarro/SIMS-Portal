@@ -83,6 +83,8 @@ class TestConfig(Config):
 	# the test client talks plain http, which never carries Secure cookies
 	SESSION_COOKIE_SECURE = False
 	REMEMBER_COOKIE_SECURE = False
+	# the suite tests the 2.0 pages; test_ui_version.py covers the classic (v1) ones
+	UI_DEFAULT_VERSION = 'v2'
 
 
 @pytest.fixture(scope='session')

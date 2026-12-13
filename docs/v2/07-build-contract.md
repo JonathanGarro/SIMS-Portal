@@ -284,3 +284,11 @@ Adding an icon: add the `<symbol>` to `v2/icons.html` (24×24 viewBox, `stroke="
 - The command palette searches emergencies, active members and national societies (`/search/palette.json`, login required, Removed emergencies hidden from non-admins) plus pages and actions. It does not search products or documentation yet. A search endpoint over those would be a good addition from the portfolio and resources work.
 - The topbar bell and notifications are not built (no data source yet).
 - `/__preview/styleguide` exists only in the preview runner, not in the production app.
+
+## 12. Classic (v1) and 2.0 side by side
+
+2.0 ships with the classic Portal as the default. Members switch with "Try the new SIMS Portal" (banner in the classic layout) and "Switch back to the classic Portal" (account menu, and the public footer for visitors). The choice is stored in `user.ui_version` and the `sims_ui` cookie; anyone who has not chosen gets `UI_DEFAULT_VERSION` (`v1` unless set; set `v2` to make 2.0 the default). Switches are logged. The admin inbox shows how many members use 2.0.
+
+- `templates/v1/` holds the classic templates as they were on `main` (only the stylesheet path, the analytics flag and the switch banner changed), and `static/v1/css/main.css` the classic stylesheet. Do not restyle them.
+- Routes still call `render_template('page.html')`. In v1 mode `VersionedEnvironment` (`SIMS_Portal/ui_version.py`) renders `v1/page.html` when it exists, and everything it extends, includes or imports from `v1/` too. A page with no classic copy (new 2.0 pages, htmx fragments) renders as 2.0 in either mode.
+- When you change what a route passes to its template, check that the classic page still renders: `tests/test_ui_version.py` requests every GET route in both UIs as a visitor, member and admin, and fails on a variable the classic template prints or loops over but the route no longer passes. Add the missing context in `SIMS_Portal/v1_compat.py` (an adapter per classic template), not in the route.
