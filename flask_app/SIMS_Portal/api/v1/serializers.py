@@ -172,3 +172,51 @@ def _absolute(path):
 		return path
 	from flask import request
 	return request.host_url.rstrip('/') + path
+
+
+def template(viewer, product, template, emergency=None, creator=None, used_in=0, sources=(), versions=()):
+	"""A template in the library. `versions` from library.versions.versions_of (newest first);
+	file download links only when the viewer may download them."""
+	current = versions[0] if versions else None
+	may_download = access.can_download_template(viewer, template, product)
+	data = {
+		'id': product.id,
+		'title': product.title,
+		'type': product.type,
+		'format': product.format,
+		'description': product.description,
+		'software': list(template.software or []),
+		'hazards': list(template.hazards or []),
+		'regions': list(template.regions or []),
+		'languages': list(template.languages or []),
+		'tags': list(template.tags or []),
+		'license': template.license,
+		'usage_notes': template.usage_notes,
+		'public': bool(template.public),
+		'emergency': emergency_ref(emergency),
+		'cover_url': _absolute(product_cover_url(product)),
+		'used_in': used_in,
+		'derived_from': [{'id': s['id'], 'title': s['product'].title, 'is_template': s['is_template']} for s in sources],
+		'current_version': None,
+		'versions': [],
+		'downloadable': may_download,
+		'created_at': iso_time(template.created_at),
+		'updated_at': iso_time(current.created_at if current and current.created_at else product.updated_at or product.created_at),
+		'url': url_for('library.view_template', id=product.id, _external=True),
+	}
+	for v in versions:
+		entry = {
+			'number': v.number,
+			'note': v.note,
+			'created_at': iso_time(v.created_at),
+			'files': [{
+				'id': f.id, 'kind': f.kind, 'filename': f.filename, 'size_bytes': f.size_bytes,
+				'download_url': url_for('library.download_file', id=product.id, asset_id=f.id, _external=True) if may_download else None,
+			} for f in v.files],
+		}
+		data['versions'].append(entry)
+		if v.current:
+			data['current_version'] = entry
+	if access.can_see_product_author(viewer):
+		data['creator'] = person_ref(creator)
+	return data

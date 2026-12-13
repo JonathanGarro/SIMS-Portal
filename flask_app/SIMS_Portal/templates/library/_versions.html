@@ -1,0 +1,32 @@
+{#- Version history with the changelog. Needs `versions` (versions_of) and `p` (the product);
+    each file is downloaded through library.download_file, which checks permission. -#}
+{% import "v2/components.html" as c %}
+{%- set may_upload = can_upload_product_version(current_user, p) %}
+{%- if versions|length > 1 or may_upload %}
+<section class="u-stack" aria-labelledby="lib-versions" id="versions">
+	{{ c.section_head('Versions', id='lib-versions') }}
+	{%- if may_upload %}<div>{{ c.button('Upload a new version', href=url_for('library.new_version', id=p.id), icon_name='upload', size='sm') }}</div>{% endif %}
+	<ol class="lib-versions" reversed>
+		{%- for v in versions %}
+		<li class="lib-version{% if v.current %} is-current{% endif %}">
+			<div class="lib-version__head">
+				<span class="u-strong">Version {{ v.number }}</span>
+				{%- if v.current %}{{ c.badge('Current', tone='success', size='sm') }}{% endif %}
+				<span class="u-subtle u-text-xs">{% if v.created_at %}<time datetime="{{ v.created_at.strftime('%Y-%m-%d') }}">{{ v.created_at.strftime('%-d %b %Y') }}</time>{% endif %}{% if v.created_by and current_user.is_authenticated %} · {{ v.created_by.firstname }} {{ v.created_by.lastname }}{% endif %}</span>
+			</div>
+			{%- if v.note %}<p class="u-m-0 u-text-sm">{{ v.note }}</p>{% endif %}
+			{%- if v.files %}
+			<ul class="lib-files">
+				{%- for f in v.files %}
+				<li>{% if can_download_product_file(current_user, p, f, template_of(p)) %}<a href="{{ url_for('library.download_file', id=p.id, asset_id=f.id) }}">{{ c.icon('download', size='sm') }}{{ f.filename or 'File' }}</a>{% else %}<span>{{ c.icon('lock', size='sm') }}{{ f.filename or 'File' }}</span>{% endif %}
+					<span class="u-subtle u-text-xs">{{ 'Source file' if f.kind == 'source' else 'File' }}</span></li>
+				{%- endfor %}
+			</ul>
+			{%- endif %}
+		</li>
+		{%- else %}
+		<li class="lib-version u-muted u-text-sm">This product's file is from before the Portal kept versions. Upload a new version to start the history.</li>
+		{%- endfor %}
+	</ol>
+</section>
+{%- endif %}

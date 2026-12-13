@@ -318,6 +318,91 @@ def can_connect_documentation(user, product):
 	return can_edit_product(user, product)
 
 
+def can_upload_product_version(user, product):
+	"""Upload a new version of a product's file (it keeps its URL): its creator, or an admin."""
+	return product is not None and product.product_status != REMOVED and can_edit_product(user, product)
+
+
+# ---- template library ----------------------------------------------------------
+# A template is a product with a ProductTemplate row. The library is members-only by
+# default; an admin can make an openly licensed template public, which lets visitors see
+# it and download its files. A public (approved) product that is also a template shows in
+# the library for visitors too, but its source files stay members-only unless the
+# template itself is public.
+
+def _emergency_removed(product):
+	from SIMS_Portal import db
+	from SIMS_Portal.models import Emergency
+
+	if product is None or not product.emergency_id:
+		return False
+	status = db.session.query(Emergency.emergency_status).filter(Emergency.id == product.emergency_id).scalar()
+	return status == REMOVED
+
+
+def can_view_template(user, template, product):
+	"""The template's library page."""
+	if template is None or product is None:
+		return False
+	if product.product_status == REMOVED or _emergency_removed(product):
+		return is_admin(user)
+	if is_signed_in(user):
+		return True
+	return bool(template.public) or is_public_product(product)
+
+
+def can_download_template(user, template, product):
+	"""A template's files (every version, source files included): members, or anyone when it is public."""
+	if template is None or product is None:
+		return False
+	if product.product_status == REMOVED or _emergency_removed(product):
+		return is_admin(user)
+	return is_signed_in(user) or bool(template.public)
+
+
+def can_add_template(user, product=None):
+	"""Add a new template to the library (any member), or offer an existing product as one (its owner)."""
+	if product is None:
+		return is_signed_in(user)
+	return product.product_status != REMOVED and can_edit_product(user, product)
+
+
+def can_edit_template(user, template, product):
+	"""Change a template's details, or take it out of the library: the product's owner, or an admin."""
+	return template is not None and can_edit_product(user, product)
+
+
+def can_publish_template(user, template=None):
+	"""Make a template public (for openly licensed ones) or members-only again: admins."""
+	return is_admin(user)
+
+
+def can_download_product_file(user, product, asset, template=None):
+	"""One stored file of a product: its file (any version) or a template's source file."""
+	if product is None or asset is None or asset.product_id != product.id:
+		return False
+	if asset.kind == 'original' and can_view_product(user, product):
+		return True
+	if asset.kind in ('original', 'source'):
+		if template is not None:
+			return can_download_template(user, template, product)
+		return is_signed_in(user) and can_view_product(user, product)
+	return False
+
+
+def can_edit_lineage(user, product):
+	"""Say which templates or products a product was made from: whoever may edit or upload it."""
+	if product is None or product.product_status == REMOVED:
+		return False
+	if can_edit_product(user, product):
+		return True
+	from SIMS_Portal import db
+	from SIMS_Portal.models import Assignment
+	if product.assignment_id:
+		return can_upload_to_assignment(user, db.session.get(Assignment, product.assignment_id))
+	return False
+
+
 # ---- members -------------------------------------------------------------------
 
 def can_view_profile(user, member):
@@ -388,7 +473,7 @@ def upload_visibility(key):
 	  emergency is removed).
 	* pictures/<name>: avatars, public when the member's profile is.
 	* product covers (portfolio_cover_images/... and older '...user<id>...' names at the
-	  top of the bucket): public when the product is.
+	  top of the bucket): public when the product is, or when it is a public template.
 	* anything else (an orphaned or unknown file): members.
 	"""
 	from SIMS_Portal import db
@@ -409,6 +494,11 @@ def upload_visibility(key):
 	products = db.session.query(Portfolio, Emergency.emergency_status).outerjoin(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.image_file == key).all()
 	if products:
 		if any(is_public_product(p) and status != REMOVED for p, status in products):
+			return 'public'
+		from SIMS_Portal.models import ProductTemplate
+		public_templates = {pid for (pid,) in db.session.query(ProductTemplate.product_id).filter(
+			ProductTemplate.product_id.in_([p.id for p, _ in products]), ProductTemplate.public.is_(True))}
+		if any(p.id in public_templates and p.product_status != REMOVED and status != REMOVED for p, status in products):
 			return 'public'
 		if all(p.product_status == REMOVED or status == REMOVED for p, status in products):
 			return 'admins'
@@ -482,6 +572,8 @@ TEMPLATE_GLOBALS = (
 	can_upload_to_assignment, can_write_learning,
 	can_view_product, can_edit_product, can_review_products, can_upload_archive_product,
 	can_add_documentation, can_set_documentation_author, can_connect_documentation,
+	can_upload_product_version, can_view_template, can_download_template, can_add_template, can_edit_template,
+	can_publish_template, can_download_product_file, can_edit_lineage,
 	can_view_profile, can_view_member_contact, can_view_member_private_fields, can_edit_profile,
 	can_delete_account, can_approve_members,
 	can_view_acronym, can_edit_acronym, can_approve_acronyms,

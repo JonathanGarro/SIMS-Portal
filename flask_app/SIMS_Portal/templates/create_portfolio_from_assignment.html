@@ -3,14 +3,15 @@
     archive_emergency, an admin's archive upload with no author. Drop the file, check what the
     Portal filled in, publish. The cover is made from the file unless an image is added. -#}
 {% import "v2/components.html" as c %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}">{% endblock %}
+{% import "library/macros.html" as lib with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">{% endblock %}
 {% block body_class %}is-v2{% endblock %}
 {% block breadcrumbs %}
 {%- if archive_emergency %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (archive_emergency.emergency_name, url_for('emergencies.view_emergency', id=archive_emergency.id)), ('Upload archive product', none)]) }}
 {%- elif assignment %}{{ c.breadcrumb([('Portfolio', url_for('portfolios.all_products')), ('Upload product', none)]) }}
 {%- else %}{{ c.breadcrumb([('Upload product', none)]) }}{% endif %}
 {% endblock %}
-{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script>{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script><script src="{{ url_for('static', filename='js/v2/pages/library.js') }}" defer></script>{% endblock %}
 
 {%- macro describedby(field, help=true) -%}
 {%- set ids = [] %}{% if help %}{% set _ = ids.append(field.id ~ '-help') %}{% endif %}{% if field.errors %}{% set _ = ids.append(field.id ~ '-error') %}{% endif %}{{ ids|join(' ') }}
@@ -75,6 +76,8 @@
 				<span class="ui-help" id="description-help">What it was made for, how it was used, data sources and how you made it.</span>
 				{%- if form.description.errors %}<span class="ui-error" id="description-error">{{ c.icon('alert', size='sm') }}Add a short description.</span>{% endif %}
 			</div>
+
+			{{ lib.picker() }}
 
 			<label class="pf-check" for="external">
 				{{ form.external(id='external') }}

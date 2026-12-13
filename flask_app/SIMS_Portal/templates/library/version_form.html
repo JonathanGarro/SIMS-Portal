@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{#- Upload a new version of a product's file. The product keeps its URL; old versions stay. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Template library', url_for('library.library_index')) if template else ('Portfolio', url_for('portfolios.all_products')), (product.title, cancel_url), ('New version', none)]) }}{% endblock %}
+
+{% block content %}
+{%- set next_number = (versions[0].number if versions else 1) + 1 %}
+<div class="ui-page ui-page--narrow pf-page lib-page">
+	{% call c.page_header('Upload version ' ~ next_number, eyebrow=product.title, lead='The link stays the same and downloads give the new file. Earlier versions stay in the history.') %}{% endcall %}
+
+	{%- if product.product_status == 'Approved' and product.external and not can_review_products(current_user, product.emergency_id) %}
+	{{ c.alert('A SIMS Remote Coordinator reviews the new version before it is public again. Until then only members see the product.', title='This product is public.', tone='warning', icon_name='clock') }}
+	{%- endif %}
+	{%- if template and template.public and not is_admin(current_user) %}
+	{{ c.alert('It becomes members-only until an admin shares it publicly again.', title='This template is public.', tone='warning', icon_name='lock') }}
+	{%- endif %}
+
+	<form method="POST" enctype="multipart/form-data" novalidate class="u-stack u-stack--lg">
+		{{ form.hidden_tag() }}
+		<div class="ui-field">
+			<label class="ui-label" for="file">New file <span class="u-muted">(required)</span></label>
+			<input class="ui-input" type="file" id="file" name="file" required aria-describedby="file-help{% if form.file.errors %} file-error{% endif %}"{% if form.file.errors %} aria-invalid="true"{% endif %}>
+			<span class="ui-help" id="file-help">Up to 50 MB. Several files? Zip them, or add the extra ones as source files.</span>
+			{%- if form.file.errors %}<span class="ui-error" id="file-error">{{ c.icon('alert', size='sm') }}{{ form.file.errors[0] }}</span>{% endif %}
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="note">What changed <span class="u-muted">(optional)</span></label>
+			{{ form.note(class='ui-textarea', id='note', rows=3, placeholder='Updated the affected population figures; fixed the legend.', **{'aria-describedby': 'note-help'}) }}
+			<span class="ui-help" id="note-help">Shown in the version history.</span>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="source_files">Source files <span class="u-muted">(optional)</span></label>
+			<input class="ui-input" type="file" id="source_files" name="source_files" multiple aria-describedby="source_files-help">
+			<span class="ui-help" id="source_files-help">The editable files behind this version (.qgz, .aprx, .ai, .indd...). Members only, unless the template is public.</span>
+		</div>
+		<div class="ui-field">
+			<label class="ui-label" for="image_file">New cover image <span class="u-muted">(optional)</span></label>
+			<input class="ui-input" type="file" id="image_file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="image_file-help">
+			<span class="ui-help" id="image_file-help">Leave empty and we remake the cover from the new file (unless you uploaded your own cover before).</span>
+		</div>
+		<div class="pf-upload__foot">
+			{{ c.button('Cancel', href=cancel_url, variant='ghost') }}
+			<button class="ui-btn ui-btn--primary" type="submit" name="submit" value="upload">{{ c.icon('upload') }}<span>Upload version {{ next_number }}</span></button>
+		</div>
+	</form>
+</div>
+{% endblock %}

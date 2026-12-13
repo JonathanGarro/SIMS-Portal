@@ -149,6 +149,31 @@ PATHS = {
 		'getProduct', 'Products', 'One product', 'The same fields as the list.', 'Product',
 		params=[_path_id('product_id', 'product')], extra_responses=NOT_FOUND,
 	)},
+	'/templates': {'get': _op(
+		'listTemplates', 'Templates', 'List library templates',
+		'Reusable templates from the template library: map layouts, QGIS and ArcGIS projects, report and infographic '
+		'templates, dashboards and scripts, with their versions and how often they were reused. Visitors get public '
+		'templates (openly licensed, shared by an admin) and public products only; members get every template that '
+		'has not been removed. File download links are included only when you may download the files.',
+		'Template', collection=True, params=[
+			_query('software', 'Needs this software.', {'type': 'string', 'enum': ['QGIS', 'ArcGIS Pro', 'ArcGIS Online', 'Adobe Illustrator', 'Adobe InDesign', 'Excel', 'Power BI', 'Tableau', 'Python', 'R', 'Kobo', 'ODK', 'Figma', 'Canva', 'Word', 'PowerPoint', 'Other']}),
+			_query('type', 'Only this product type, such as Map or Dashboard.'),
+			_query('hazard', 'Suits this hazard (templates for any hazard are included).'),
+			_query('region', 'For this region (global templates are included).'),
+			_query('language', 'In this language.'),
+			_query('public', 'Only public (true) or members-only (false) templates.', {'type': 'boolean'}),
+			_query('q', 'Title or description contains this text.'),
+		],
+	)},
+	'/templates/{template_id}': {'get': _op(
+		'getTemplate', 'Templates', 'One template', 'The same fields as the list. The id is the product id.', 'Template',
+		params=[_path_id('template_id', 'template')], extra_responses=NOT_FOUND,
+	)},
+	'/templates/{template_id}/derived': {'get': _op(
+		'listTemplateDerived', 'Templates', 'Products made from a template',
+		'Products whose authors said they were made from this template, that you may see. Takes the same filters as /products.',
+		'Product', collection=True, params=[_path_id('template_id', 'template')], extra_responses=NOT_FOUND,
+	)},
 	'/members': {'get': _op(
 		'listMembers', 'Members', 'Member directory',
 		'Active members (status=all adds inactive ones) with directory fields. Members only. slack_id is included '
@@ -275,6 +300,38 @@ SCHEMAS = {
 			'creator': {**REF, 'description': 'Members only.'},
 		},
 	},
+	'Template': {
+		'type': 'object',
+		'required': ['id', 'title', 'public'],
+		'properties': {
+			'id': {'type': 'integer', 'description': 'The product id; the page is /library/{id}.'},
+			'title': STRING, 'type': NULLABLE_STRING, 'format': NULLABLE_STRING, 'description': NULLABLE_STRING,
+			'software': {'type': 'array', 'items': STRING}, 'hazards': {'type': 'array', 'items': STRING},
+			'regions': {'type': 'array', 'items': STRING}, 'languages': {'type': 'array', 'items': STRING},
+			'tags': {'type': 'array', 'items': STRING},
+			'license': NULLABLE_STRING, 'usage_notes': NULLABLE_STRING,
+			'public': {'type': 'boolean', 'description': 'Visitors can see and download it.'},
+			'emergency': REF, 'cover_url': {'type': ['string', 'null'], 'format': 'uri'},
+			'used_in': {'type': 'integer', 'description': 'Products made from it that you may see.'},
+			'derived_from': {'type': 'array', 'items': {'type': 'object', 'properties': {'id': {'type': 'integer'}, 'title': STRING, 'is_template': {'type': 'boolean'}}}},
+			'current_version': {'oneOf': [{'type': 'null'}, _ref('TemplateVersion')]},
+			'versions': {'type': 'array', 'items': _ref('TemplateVersion'), 'description': 'Newest first.'},
+			'downloadable': {'type': 'boolean', 'description': 'Whether you may download its files.'},
+			'created_at': DATETIME, 'updated_at': DATETIME, 'url': {'type': 'string', 'format': 'uri'},
+			'creator': {**REF, 'description': 'Members only.'},
+		},
+	},
+	'TemplateVersion': {
+		'type': 'object',
+		'properties': {
+			'number': {'type': 'integer'}, 'note': {**NULLABLE_STRING, 'description': 'What changed.'}, 'created_at': DATETIME,
+			'files': {'type': 'array', 'items': {'type': 'object', 'properties': {
+				'id': {'type': 'integer'}, 'kind': {'type': 'string', 'enum': ['original', 'source']},
+				'filename': NULLABLE_STRING, 'size_bytes': NULLABLE_INT,
+				'download_url': {'type': ['string', 'null'], 'format': 'uri', 'description': 'Null when you may not download it.'},
+			}}},
+		},
+	},
 	'Member': {
 		'type': 'object',
 		'required': ['id', 'name'],
@@ -386,7 +443,7 @@ def build_spec(base_url=''):
 			'contact': {'name': 'SIMS Portal admins', 'url': f'{base_url}/portal_admins'},
 		},
 		'servers': [{'url': f'{base_url}/api/v1'}],
-		'tags': [{'name': name} for name in ('About', 'Emergencies', 'Products', 'Members', 'Assignments', 'Availability', 'Acronyms', 'National Societies')],
+		'tags': [{'name': name} for name in ('About', 'Emergencies', 'Products', 'Templates', 'Members', 'Assignments', 'Availability', 'Acronyms', 'National Societies')],
 		'paths': PATHS,
 		'components': {
 			'schemas': SCHEMAS,

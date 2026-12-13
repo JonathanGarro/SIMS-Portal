@@ -1,0 +1,43 @@
+/* SIMS 2.0: template library, template pages, versions and "made from" links (lib- prefix).
+   Builds on portfolio.css (covers, cards, filters, product layout). */
+
+.lib-selects { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.lib-used { display: inline-flex; align-items: center; gap: 4px; }
+.lib-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.lib-share { font-size: var(--fs-sm); }
+
+/* lists of linked products */
+.lib-refs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.lib-ref { display: flex; align-items: flex-start; gap: var(--space-2); }
+.lib-ref__icon { flex: none; color: var(--color-text-muted); padding-block-start: 2px; }
+.lib-ref__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lib-ref form { display: contents; }
+
+/* version history */
+.lib-versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.lib-version { padding-inline-start: var(--space-3); border-inline-start: 2px solid var(--color-border); display: flex; flex-direction: column; gap: var(--space-1); }
+.lib-version.is-current { border-inline-start-color: var(--color-accent, var(--color-focus)); }
+.lib-version__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.lib-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
+.lib-files a, .lib-files span:first-child { display: inline-flex; align-items: center; gap: 4px; }
+
+/* "made from" picker */
+.lib-picker { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.lib-picker__search { max-width: 480px; }
+.lib-picker__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 18rem; overflow-y: auto; }
+.lib-picker__chosen:empty { display: none; }
+.lib-pick { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); min-height: 44px; }
+.lib-pick:hover { background: var(--color-surface-sunken, var(--color-surface)); }
+.lib-pick input { margin-block-start: 4px; inline-size: 18px; block-size: 18px; flex: none; }
+.lib-pick label { display: flex; flex-direction: column; cursor: pointer; min-width: 0; }
+.lib-pick__title { font-weight: var(--fw-medium); }
+.lib-pick--empty { min-height: 0; }
+.lib-picker__chosen .lib-pick { background: var(--st-info-bg, transparent); }
+.lib-addsrc summary { cursor: pointer; }
+.lib-addsrc[open] summary { margin-block-end: var(--space-3); }
+
+/* checkbox groups on the template form */
+.lib-checks { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lib-checks__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-1) var(--space-3); margin-block-start: var(--space-2); }
+.lib-check { display: flex; align-items: center; gap: var(--space-2); min-height: 36px; font-size: var(--fs-sm); cursor: pointer; }
+.lib-check input { inline-size: 18px; block-size: 18px; }

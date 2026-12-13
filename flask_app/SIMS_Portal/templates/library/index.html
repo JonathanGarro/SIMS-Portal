@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{#- The template library: reusable layouts, projects, templates, dashboards and scripts. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Template library', none)]) }}{% endblock %}
+
+{% block content %}
+<div class="ui-page pf-page lib-page">
+	{% call c.page_header('Template library', lead='Map layouts, QGIS and ArcGIS projects, report and infographic templates, dashboards and scripts to start from. ' ~ total ~ ' template' ~ ('s' if total != 1 else '') ~ '.') %}
+		{%- if current_user.is_authenticated %}
+		{{ c.button('Add a template', href=url_for('library.new_template'), variant='primary', icon_name='plus') }}
+		{%- endif %}
+	{% endcall %}
+
+	<form class="pf-filters lib-filters" role="search" method="get" action="{{ url_for('library.library_index') }}" id="lib-filters"
+	      hx-get="{{ url_for('library.library_index') }}" hx-target="#lib-results" hx-swap="outerHTML" hx-push-url="true"
+	      hx-trigger="input changed delay:300ms from:#lib-filters-q, change" hx-indicator="#lib-busy">
+		<div class="pf-filters__top">
+			<div class="ui-search pf-filters__search">
+				{{ c.icon('search') }}
+				<label class="sr-only" for="lib-filters-q">Search templates</label>
+				<input class="ui-input ui-input--sm" type="search" id="lib-filters-q" name="q" value="{{ filters.q }}" placeholder="Search templates, tags and notes" autocomplete="off">
+			</div>
+			<div class="pf-filters__end"><span class="ui-spinner ui-indicator" id="lib-busy" aria-hidden="true"></span></div>
+		</div>
+		<div class="pf-selects is-open lib-selects">
+			{%- for name, label, options in [('software', 'Any software', software_list), ('type', 'Any product type', type_list), ('hazard', 'Any hazard', hazards), ('region', 'Any region', regions), ('language', 'Any language', languages)] %}
+			<label class="pf-select">
+				<span class="sr-only">{{ name|capitalize }}</span>
+				<select class="ui-select ui-select--sm" name="{{ name }}" id="lib-{{ name }}">
+					<option value="">{{ label }}</option>
+					{%- for o in options if not (name == 'hazard' and o == 'Any hazard') and not (name == 'region' and o == 'Global') %}<option value="{{ o }}"{% if filters[name] == o %} selected{% endif %}>{{ o }}</option>{% endfor %}
+				</select>
+			</label>
+			{%- endfor %}
+			<label class="pf-select pf-select--narrow pf-select--end">
+				<span class="u-muted u-text-sm">Sort</span>
+				<select class="ui-select ui-select--sm" name="sort" id="lib-sort">
+					{%- for key, label in sorts.items() %}<option value="{{ key }}"{% if filters.sort == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+				</select>
+			</label>
+			<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Apply filters</button></noscript>
+		</div>
+	</form>
+
+	{% include "library/_results.html" %}
+</div>
+{% endblock %}

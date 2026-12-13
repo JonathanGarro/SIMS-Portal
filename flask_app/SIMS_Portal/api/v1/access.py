@@ -185,3 +185,35 @@ def can_list_acronyms(viewer):
 def can_list_national_societies(viewer):
 	"""The registration form lists them for visitors; no personal data."""
 	return True
+
+
+# ---------- templates (the template library) ----------
+
+class _ViewerAsUser:
+	"""The viewer in the shape permissions.py and library/lineage.py expect, so the API
+	applies the site's template rules. Admin only through a browser session, as above."""
+	def __init__(self, viewer):
+		self.is_authenticated = viewer.is_authenticated
+		self.is_admin = can_see_admin_only(viewer)
+		self.id = viewer.user.id if viewer.user is not None else None
+
+
+def as_user(viewer):
+	return _ViewerAsUser(viewer)
+
+
+def template_filter(viewer):
+	"""SQL condition for the templates a viewer may list (Portfolio with Emergency and
+	ProductTemplate outer-joined): visitors get public templates and public products only."""
+	from SIMS_Portal.library.lineage import listable_condition
+	return listable_condition(as_user(viewer))
+
+
+def can_view_template(viewer, template, product):
+	from SIMS_Portal.permissions import can_view_template as rule
+	return rule(as_user(viewer), template, product)
+
+
+def can_download_template(viewer, template, product):
+	from SIMS_Portal.permissions import can_download_template as rule
+	return rule(as_user(viewer), template, product)

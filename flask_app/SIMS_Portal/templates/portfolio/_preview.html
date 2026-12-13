@@ -3,6 +3,8 @@
 {% import "portfolio/macros.html" as pf %}
 {%- set p = product.Portfolio %}
 {%- set size = product_file_size(p) %}
+{%- set lineage = lineage_of(p) %}
+{%- set template = template_of(p) %}
 {%- set page_url = url_for('portfolios.view_portfolio', id=p.id) %}
 <div class="pf-preview">
 	<a class="pf-preview__cover" href="{{ page_url }}" aria-label="Open the product page for {{ p.title }}">{{ pf.cover(p, size='hero', eager=true) }}</a>
@@ -38,6 +40,13 @@
 		<dd><time datetime="{{ p.created_at.strftime('%Y-%m-%d') }}">{{ p.created_at.strftime('%-d %B %Y') }}</time></dd>
 		{%- endif %}
 		{%- if size %}<dt>File size</dt><dd class="u-num">{{ size }}</dd>{% endif %}
+		{%- if template %}<dt>Template</dt><dd><a href="{{ url_for('library.view_template', id=p.id) }}">In the template library</a></dd>{% endif %}
+		{%- if lineage.sources %}
+		<dt>Derived from</dt>
+		<dd>{% for r in lineage.sources %}<a href="{{ r.url }}">{{ r.product.title }}</a>{% if r.is_template %} <span class="u-subtle u-text-xs">(template)</span>{% endif %}{{ ', ' if not loop.last }}{% endfor %}</dd>
+		{%- endif %}
+		<dt>Used in</dt>
+		<dd>{% if lineage.used_count %}<a href="{{ page_url ~ '#used' }}">{{ lineage.used_count }} product{{ 's' if lineage.used_count != 1 }}</a>{% else %}<span class="u-muted">No products yet</span>{% endif %}</dd>
 	</dl>
 
 	{%- if p.description %}
