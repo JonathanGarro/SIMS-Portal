@@ -20,7 +20,7 @@
 		<div class="u-cluster em-chips" role="group" aria-label="Filter by type">
 			{{ c.chip('All types', pressed=true, attrs={'x-on:click': "type = 'all'", 'x-bind:aria-pressed': "type === 'all' ? 'true' : 'false'"}) }}
 			{%- for t in types %}
-			{{ c.chip(t, n=emergency_portfolio|selectattr('type', 'equalto', t)|list|length, attrs={'x-on:click': 'type = ' ~ t|tojson, 'x-bind:aria-pressed': 'type === ' ~ t|tojson ~ " ? 'true' : 'false'"}) }}
+			{{ c.chip(t, n=emergency_portfolio|selectattr('type', 'equalto', t)|list|length, attrs={'data-type': t, 'x-on:click': 'type = $el.dataset.type', 'x-bind:aria-pressed': "type === $el.dataset.type ? 'true' : 'false'"}) }}
 			{%- endfor %}
 		</div>
 		{%- endif %}

@@ -58,8 +58,7 @@
 </head>
 {%- set flashed = take_flashes() %}
 {%- import 'v2/components.html' as c %}
-<!-- the login page picks a random background image on load -->
-<body class="{{ 'app-body app-body--member' if member else 'site-body' }} {% block body_class %}{% endblock %}"{% if request.path == '/login' %} onload="getRandomImage()"{% endif %}>
+<body class="{{ 'app-body app-body--member' if member else 'site-body' }} {% block body_class %}{% endblock %}">
 	<a class="ui-skip" href="#main">Skip to content</a>
 	{% include 'v2/icons.html' %}
 	{%- if member %}

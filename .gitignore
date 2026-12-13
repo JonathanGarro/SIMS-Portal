@@ -416,3 +416,6 @@ poetry.toml
 
 
 # End of https://www.toptal.com/developers/gitignore/api/flask,python,node
+
+# Playwright browser-test artefacts (flask_app/tests_e2e)
+test-results/
