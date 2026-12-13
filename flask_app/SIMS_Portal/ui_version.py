@@ -105,20 +105,26 @@ def _safe_next(target):
 	return target
 
 
-@ui.route('/ui/switch', methods=['POST'])
+@ui.route('/ui/switch', methods=['GET', 'POST'])
 def switch_ui():
-	"""Switch between the classic and the new Portal, then go back to the same page."""
-	version = request.form.get('version')
+	"""Switch between the classic and the new Portal, then go back to the same page.
+
+	Members switch with a POST (CSRF-checked), which also saves the choice on their account.
+	Visitors use a plain GET link that only sets the cookie, so public pages carry no CSRF
+	token, start no session and stay cacheable.
+	"""
+	data = request.form if request.method == 'POST' else request.args
+	version = data.get('version')
 	if version not in UI_VERSIONS:
 		abort(400)
-	if current_user.is_authenticated and current_user.ui_version != version:
+	if request.method == 'POST' and current_user.is_authenticated and current_user.ui_version != version:
 		from SIMS_Portal import db
 		from SIMS_Portal.models import Log
 		current_user.ui_version = version
 		label = 'the new Portal (2.0)' if version == 'v2' else 'the classic Portal'
 		db.session.add(Log(message=f'[INFO] User {current_user.id} switched to {label}.', user_id=current_user.id))
 		db.session.commit()
-	target = _safe_next(request.form.get('next')) or (url_for('main.dashboard') if current_user.is_authenticated else url_for('main.index'))
+	target = _safe_next(data.get('next')) or (url_for('main.dashboard') if current_user.is_authenticated else url_for('main.index'))
 	response = redirect(target)
 	response.set_cookie(
 		UI_COOKIE, version, max_age=UI_COOKIE_MAX_AGE, samesite='Lax', httponly=True,

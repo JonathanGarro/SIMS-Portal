@@ -186,9 +186,18 @@ def test_switch_never_redirects_off_site(client, target):
 	assert 'evil' not in response.headers['Location'] and 'javascript' not in response.headers['Location']
 
 
-def test_switch_rejects_unknown_versions_and_get(client):
+def test_switch_rejects_unknown_or_missing_versions(client):
 	assert client.post('/ui/switch', data={'version': 'v3'}).status_code == 400
-	assert client.get('/ui/switch').status_code == 405
+	assert client.get('/ui/switch').status_code == 400
+
+
+def test_get_switch_never_changes_a_members_saved_choice(member_client):
+	# only the CSRF-checked POST may change account state; a GET link just sets the cookie
+	db.session.get(User, MEMBER_ID).ui_version = 'v2'
+	db.session.commit()
+	member_client.get('/ui/switch?version=v1')
+	db.session.expire_all()
+	assert db.session.get(User, MEMBER_ID).ui_version == 'v2'
 
 
 def test_admins_see_how_many_members_use_2_0(admin_client):
@@ -201,3 +210,25 @@ def test_admins_see_how_many_members_use_2_0(admin_client):
 
 def test_admin_user_column_is_unset_by_default():
 	assert db.session.get(User, ADMIN_ID).ui_version is None
+
+
+class TestVisitorSwitchLink:
+	"""Visitors switch with a plain link, so public pages carry no CSRF token and stay cacheable."""
+
+	def test_visitor_page_has_link_not_form(self, client):
+		html = client.get('/').get_data(as_text=True)
+		assert '/ui/switch?version=v1' in html
+		assert 'name="csrf_token"' not in html
+
+	def test_get_sets_cookie_only(self, client):
+		response = client.get('/ui/switch?version=v1&next=/about')
+		assert response.status_code == 302
+		assert response.headers['Location'].endswith('/about')
+		assert 'sims_ui=v1' in response.headers.get('Set-Cookie', '')
+
+	def test_get_rejects_unknown_version(self, client):
+		assert client.get('/ui/switch?version=v9').status_code == 400
+
+	def test_get_ignores_off_site_next(self, client):
+		response = client.get('/ui/switch?version=v1&next=//evil.example/')
+		assert 'evil.example' not in response.headers['Location']

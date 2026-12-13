@@ -62,7 +62,8 @@ def test_templates_do_not_hard_code_static_paths():
 		for name in files:
 			path = os.path.join(dirpath, name)
 			rel = os.path.relpath(path, TEMPLATES).replace(os.sep, '/')
-			if rel in allowed or not name.endswith('.html'):
+			# v1/ is the frozen classic UI copied from main; its plain /static/ files still get an hour's caching
+			if rel in allowed or rel.startswith('v1/') or not name.endswith('.html'):
 				continue
 			with open(path, encoding='utf-8') as f:
 				for n, line in enumerate(f, 1):

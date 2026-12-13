@@ -1,6 +1,12 @@
 {#- The "Try the new Portal" / "Switch back to the classic Portal" switch, shared by both UIs.
-    POSTs to ui.switch_ui (see SIMS_Portal/ui_version.py), which stores the choice and comes
-    back to this page. `label` may be markup (an icon and text). -#}
+    Members POST to ui.switch_ui; visitors get a plain link (no CSRF token, so no session and
+    public pages stay cacheable). ui.switch_ui (SIMS_Portal/ui_version.py) stores the
+    choice and comes back to this page. `label` may be markup (an icon and text). -#}
 {% macro ui_switch(version, label, button_class='') -%}
-<form method="POST" action="{{ url_for('ui.switch_ui') }}" class="ui-switch"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ version }}"><input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}"><button type="submit" class="{{ button_class }}">{{ label }}</button></form>
+{%- set next_path = request.full_path if request.query_string else request.path -%}
+{%- if not current_user.is_authenticated -%}
+<a href="{{ url_for('ui.switch_ui', version=version, next=next_path) }}" class="ui-switch {{ button_class }}" rel="nofollow">{{ label }}</a>
+{%- else -%}
+<form method="POST" action="{{ url_for('ui.switch_ui') }}" class="ui-switch"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ version }}"><input type="hidden" name="next" value="{{ next_path }}"><button type="submit" class="{{ button_class }}">{{ label }}</button></form>
+{%- endif -%}
 {%- endmacro %}
