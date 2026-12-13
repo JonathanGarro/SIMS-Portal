@@ -35,6 +35,8 @@
 
 <!-- the login page picks a random background image on load -->
 <body class="d-flex flex-column min-vh-100"{% if request.path == '/login' %} onload="getRandomImage()"{% endif %}>
+{%- if sims_environment %}<div class="sims-env-banner" role="note">{{ sims_environment|title }}: a test copy of the SIMS Portal. Changes here don't affect the real Portal.</div>{% endif %}
+
 {%- macro icon_link(href, icon, label, title, current) -%}
 <div class="nav-item nav-icon px-2">
 	{% if current %}

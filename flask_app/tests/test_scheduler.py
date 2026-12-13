@@ -95,3 +95,18 @@ def test_upload_bucket_and_scheduled_jobs_come_from_the_environment(monkeypatch)
 	finally:
 		monkeypatch.undo()
 		importlib.reload(config_module)
+
+
+@pytest.mark.parametrize('environment, banner', [('production', False), ('staging', True)])
+def test_non_production_environments_show_a_banner_and_ask_not_to_be_indexed(environment, banner):
+	from SIMS_Portal import create_app
+	from tests.conftest import TestConfig
+
+	class EnvConfig(TestConfig):
+		SIMS_ENVIRONMENT = environment
+
+	app = create_app(EnvConfig)
+	response = app.test_client().get('/about')
+	html = response.get_data(as_text=True)
+	assert ('a test copy of the SIMS Portal' in html) is banner
+	assert ('X-Robots-Tag' in response.headers) is banner

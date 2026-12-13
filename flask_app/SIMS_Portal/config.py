@@ -121,6 +121,9 @@ class Config:
 	# Run the cron schedule (scheduler.JOBS) in `flask worker` instead of APScheduler in the
 	# web process. Off until the worker service is deployed; then set it on both services.
 	SCHEDULER_IN_WORKER = os.environ.get('SCHEDULER_IN_WORKER', '0') == '1'
+	# 'production' (default) or e.g. 'staging': anything else shows a banner on every page and
+	# asks search engines not to index the site
+	SIMS_ENVIRONMENT = os.environ.get('SIMS_ENVIRONMENT', 'production')
 	# Only run these scheduled jobs (comma-separated ids from scheduler.JOBS). Unset: all of
 	# them. Staging sets it so jobs that message members or change accounts never run there.
 	SCHEDULED_JOBS = [j.strip() for j in os.environ.get('SCHEDULED_JOBS', '').split(',') if j.strip()] or None

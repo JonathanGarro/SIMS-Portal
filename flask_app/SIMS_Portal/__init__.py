@@ -114,6 +114,15 @@ def _init_templating(app):
 	from SIMS_Portal import permissions
 	permissions.init_app(app)
 
+	# a non-production environment (staging) says so on every page and stays out of search engines
+	environment = app.config.get('SIMS_ENVIRONMENT', 'production')
+	app.add_template_global(environment if environment != 'production' else None, 'sims_environment')
+	if environment != 'production':
+		@app.after_request
+		def _noindex(response):
+			response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+			return response
+
 	from SIMS_Portal.v2_shell import init_shell_templating
 	init_shell_templating(app)
 

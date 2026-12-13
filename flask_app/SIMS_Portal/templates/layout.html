@@ -60,6 +60,7 @@
 {%- import 'v2/components.html' as c %}
 <body class="{{ 'app-body app-body--member' if member else 'site-body' }} {% block body_class %}{% endblock %}">
 	<a class="ui-skip" href="#main">Skip to content</a>
+	{%- if sims_environment %}<div class="sims-env-banner" role="note">{{ sims_environment|title }}: a test copy of the SIMS Portal. Changes here don't affect the real Portal.</div>{% endif %}
 	{% include 'v2/icons.html' %}
 	{%- if member %}
 	<div class="app" x-data="appShell" x-bind:class="navOpen && 'is-nav-open'">

@@ -890,3 +890,6 @@ div.dt-container div.dt-paging .page-item.disabled .page-link {
 .product-card-labels {
   min-height: calc(2 * (0.75rem * 1.7 + 2px) + 0.5rem);
 }
+
+/* non-production environments (SIMS_ENVIRONMENT, e.g. staging) */
+.sims-env-banner { background: #7a4a00; color: #fff; text-align: center; font: 600 13px/1.6 system-ui, sans-serif; padding: 4px 8px; }
