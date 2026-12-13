@@ -1,11 +1,23 @@
 from flask import Blueprint, render_template
 from SIMS_Portal import db
+from SIMS_Portal.api.v1.problems import is_api_request, problem_for_http_exception
 from SIMS_Portal.models import User
 
 errors = Blueprint('errors', __name__)
 
+# Unknown URLs and wrong methods under /api/v1 match no API view, so the API's own
+# error handlers never see them: answer those as JSON problem details here.
+
+@errors.app_errorhandler(405)
+def error_405(error):
+	if is_api_request():
+		return problem_for_http_exception(error)
+	return error
+
 @errors.app_errorhandler(404)
 def error_404(error):
+	if is_api_request():
+		return problem_for_http_exception(error)
 	return render_template('errors/404.html'), 404
 	
 @errors.app_errorhandler(403)

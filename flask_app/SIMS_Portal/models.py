@@ -561,3 +561,35 @@ class AssignmentSubTask(db.Model):
     created_at = db.Column(db.DateTime, server_default=func.now())
     updated_at = db.Column(db.DateTime, onupdate=func.now())
 
+
+
+class ApiToken(db.Model):
+	"""A member's personal API token for /api/v1 (see SIMS_Portal/api/tokens.py).
+
+	Only a SHA-256 hash of the token is stored; the token itself is shown once, when
+	it is created. `scopes` is a space-separated list (read, contacts, write)."""
+	__tablename__ = 'api_token'
+	__table_args__ = (
+		db.Index('ix_api_token_token_hash', 'token_hash', unique=True),
+		db.Index('ix_api_token_user_id', 'user_id'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+	name = db.Column(db.String(100), nullable=False)
+	token_prefix = db.Column(db.String(20), nullable=False)  # first characters, to recognise it in lists
+	token_hash = db.Column(db.String(64), nullable=False)
+	scopes = db.Column(db.String(200), nullable=False)
+	created_at = db.Column(db.DateTime, server_default=func.now())
+	expires_at = db.Column(db.DateTime, nullable=False)  # UTC
+	last_used_at = db.Column(db.DateTime)  # UTC
+	revoked_at = db.Column(db.DateTime)  # UTC
+
+	owner = db.relationship('User', backref=db.backref('api_tokens', lazy='dynamic'))
+
+	@property
+	def scope_list(self):
+		return [s for s in (self.scopes or '').split() if s]
+
+	def __repr__(self):
+		return f"ApiToken({self.id}, user {self.user_id}, {self.token_prefix})"
