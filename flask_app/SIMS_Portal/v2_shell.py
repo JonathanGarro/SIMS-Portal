@@ -36,6 +36,7 @@ def shell_nav():
 		_nav_item('Home', 'main.dashboard', 'home', match=('/dashboard',)),
 		_nav_item('Emergencies', 'emergencies.view_all_emergencies', 'siren',
 		          match=('/emergencies', '/emergency/', '/assignment', '/availability', '/story', '/operation_review')),
+		_nav_item('Watch', 'watch.board', 'activity', match=('/watch',)),
 		_nav_item('Portfolio', 'portfolios.all_products', 'grid', match=('/all_products', '/portfolio')),
 		_nav_item('Library', 'library.library_index', 'library', match=('/library',)),
 		_nav_item('Members', 'users.members_all', 'users',

@@ -409,3 +409,36 @@ def test_admins_get_the_wizard_from_the_emergencies_list(admin_client):
 def test_blank_form_points_to_the_wizard(admin_client, monkeypatch):
 	monkeypatch.setattr(Emergency, 'get_latest_go_emergencies', staticmethod(lambda: []))
 	assert '/emergency/activate' in admin_client.get('/emergency/new').get_data(as_text=True)
+
+
+# --- from the GDACS watch board -------------------------------------------------------------
+
+def _watch_event():
+	from SIMS_Portal.watch.models import WatchEvent
+	event = WatchEvent(source='gdacs', source_id='FL1000123', hazard='FL', name='Flood in Fictionland',
+	                   alert_level='Orange', glide='FL-2026-000123-TST', iso3s=['TST'], countries=[])
+	db.session.add(event)
+	db.session.commit()
+	return event
+
+
+def test_start_a_response_from_the_watch_board_links_the_new_emergency(admin_client, go):
+	from SIMS_Portal.watch.models import WatchEvent
+	_watch_event()
+	page = admin_client.get('/emergency/activate?gdacs=FL1000123').get_data(as_text=True)
+	# the GO search starts from the event's GLIDE number
+	assert 'FL-2026-000123-TST' in page
+	admin_client.post('/emergency/activate', data=form())
+	emergency = created()
+	assert db.session.query(WatchEvent).filter_by(source_id='FL1000123').one().emergency_id == emergency.id
+	# the link is used once: the next activation is not linked to the same event
+	admin_client.post('/emergency/activate', data=form(emergency_name='Another', confirm_duplicate='y'))
+	assert created().id != emergency.id
+	assert db.session.query(WatchEvent).filter_by(source_id='FL1000123').one().emergency_id == emergency.id
+
+
+def test_an_unknown_watch_event_is_ignored(admin_client, go):
+	response = admin_client.get('/emergency/activate?gdacs=XX999')
+	assert response.status_code == 200
+	with admin_client.session_transaction() as s:
+		assert 'activate_gdacs' not in s

@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{#- The watch board: GDACS (and ReliefWeb) hazards that may need a SIMS response, grouped
+    by alert level, newest first. Filters are a GET form; htmx swaps just the results. -#}
+{% import "v2/components.html" as c %}
+{% import "watch/macros.html" as w %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/watch.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+	{%- set gdacs = sources.get('gdacs') %}
+	{% call c.page_header('Watch', eyebrow='Before anyone asks',
+		lead='Hazards GDACS rates Orange or Red, with the national societies they touch and whether SIMS is already responding.',
+		meta=[('clock', 'GDACS checked ' ~ w.ago(gdacs.last_success_at, now)) if gdacs and gdacs.last_success_at else ('clock', 'GDACS not checked yet')]) %}
+	{% endcall %}
+
+	{%- if gdacs and gdacs.failures %}
+	{{ c.alert('GDACS could not be reached on the last ' ~ gdacs.failures ~ (' try' if gdacs.failures == 1 else ' tries') ~ '. The board shows what was last read; the next try is ' ~ (w.when(gdacs.next_attempt_at, now) if gdacs.next_attempt_at else 'soon') ~ '.', tone='warning') }}
+	{%- endif %}
+
+	<div class="ui-split">
+		<div class="ui-split__main">
+			{% call c.filter_bar(action=url_for('watch.board'), search_value=filters.q, placeholder='Search by name, country or GLIDE', search_label='Search the watch board', id='wt-filters',
+				attrs={'hx-get': url_for('watch.board'), 'hx-target': '#wt-results', 'hx-trigger': 'input changed delay:300ms from:find input[type=search], change', 'hx-push-url': 'true', 'hx-indicator': '#wt-busy'}) %}
+				<div class="ui-filterbar__chips" role="radiogroup" aria-label="Alert level">
+					{%- for key, label in [('orange', 'Orange and Red'), ('red', 'Red only'), ('all', 'All levels')] %}
+					<label class="ui-chip wt-chip-radio"><input class="sr-only" type="radio" name="level" value="{{ key }}"{% if filters.level == key %} checked{% endif %}>{{ label }}</label>
+					{%- endfor %}
+				</div>
+				<div class="ui-filterbar__end">
+					<span class="ui-spinner ui-indicator" id="wt-busy" aria-hidden="true"></span>
+					<label class="sr-only" for="wt-hazard">Hazard</label>
+					<select class="ui-select ui-select--sm" id="wt-hazard" name="hazard">
+						<option value="">All hazards</option>
+						{%- for code, label in hazards.items() %}<option value="{{ code }}"{% if filters.hazard == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+					</select>
+					<label class="sr-only" for="wt-region">Region</label>
+					<select class="ui-select ui-select--sm" id="wt-region" name="region">
+						<option value="">All regions</option>
+						{%- for key, label in regions.items() %}<option value="{{ key }}"{% if filters.region == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+					</select>
+					<label class="sr-only" for="wt-days">Updated within</label>
+					<select class="ui-select ui-select--sm" id="wt-days" name="days">
+						{%- for d in [7, 30, 90] %}<option value="{{ d }}"{% if filters.days == d %} selected{% endif %}>Last {{ d }} days</option>{% endfor %}
+					</select>
+					<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Filter</button></noscript>
+				</div>
+			{% endcall %}
+
+			<div id="wt-results" class="wt-results">
+				{% include 'watch/_results.html' %}
+			</div>
+		</div>
+
+		<aside class="ui-split__rail" aria-label="Your watch rules">
+			{% call c.card('Follow alerts', id='wt-rules', level=2) %}
+				<p class="u-text-sm u-muted u-mt-0">Orange and Red alerts that match what you follow reach you by Slack or email, once per level.</p>
+				{%- if rules %}
+				<ul class="ui-list wt-rules" aria-label="You follow">
+					{%- for rule, label in rules %}
+					<li>
+						<span class="u-grow">{{ label }} <span class="u-text-xs u-muted">{{ rule.kind }}</span></span>
+						<form method="post" action="{{ url_for('watch.delete_rule', rule_id=rule.id) }}">
+							<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+							{{ c.button('Stop following ' ~ label, icon_name='x', icon_only=true, variant='ghost', size='sm', type='submit') }}
+						</form>
+					</li>
+					{%- endfor %}
+				</ul>
+				{%- else %}
+				<p class="u-text-sm">You don't follow anything yet.</p>
+				{%- endif %}
+				<div class="u-stack u-stack--sm wt-follow">
+					{{ w.follow_form('hazard', 'Hazard', hazards.items()) }}
+					{{ w.follow_form('region', 'Region', regions.items()) }}
+					{{ w.follow_form('country', 'Country', countries) }}
+				</div>
+			{% endcall %}
+
+			{%- if digest is not none %}
+			{% call c.card('Last 24 hours', eyebrow='Admin digest', id='wt-digest', level=2, sunken=true) %}
+				{%- if digest %}
+				<ul class="ui-list">
+					{%- for e in digest[:8] %}
+					<li><span class="u-stack u-stack--xs"><a href="#watch-event-{{ e.id }}">{{ e.name }}</a><span class="u-text-xs u-muted">{{ e.alert_level }}{% if e.first_seen_at >= recent %} · new{% else %} · level changed{% endif %}</span></span></li>
+					{%- endfor %}
+				</ul>
+				{%- if digest|length > 8 %}<p class="u-text-xs u-muted">And {{ digest|length - 8 }} more.</p>{% endif %}
+				{%- else %}
+				<p class="u-text-sm u-muted u-mb-0">Nothing reached Orange or Red in the last day.</p>
+				{%- endif %}
+			{% endcall %}
+			{%- endif %}
+		</aside>
+	</div>
+</div>
+{% endblock content %}

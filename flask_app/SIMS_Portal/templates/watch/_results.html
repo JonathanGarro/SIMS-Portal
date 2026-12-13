@@ -1,0 +1,79 @@
+{#- Results of the watch board (board.html), also returned alone to htmx when a filter changes. -#}
+{% import 'v2/components.html' as c %}
+{% import 'watch/macros.html' as w %}
+<p class="sr-only" role="status">{{ total }} {{ 'event' if total == 1 else 'events' }} found.</p>
+
+{%- set group_titles = {'Red': 'Red alerts', 'Orange': 'Orange alerts', 'Green': 'Green', none: 'From ReliefWeb'} %}
+{%- for level, events in groups %}
+<section class="ui-section" aria-labelledby="wt-h-{{ level or 'other' }}">
+	{{ c.section_head(group_titles[level] ~ ' (' ~ events|length ~ ')', level=2, id='wt-h-' ~ (level or 'other')|lower) }}
+	<div class="wt-list">
+		{%- for e in events %}
+		{%- set matches = emergency_matches.get(e.id, []) %}
+		{%- set linked = matches|selectattr(1, 'equalto', 'linked')|list %}
+		<article class="wt-event wt-event--{{ (e.alert_level or 'none')|lower }}" id="watch-event-{{ e.id }}" aria-labelledby="watch-event-{{ e.id }}-name">
+			<div class="wt-event__head">
+				<div class="u-stack u-stack--xs u-grow">
+					<div class="u-cluster wt-event__badges">
+						{{ w.level_badge(e.alert_level) }}
+						{{ c.badge(hazard_label(e.hazard), 'neutral') }}
+						{%- if e.first_seen_at >= recent %}{{ c.badge('New', 'info') }}{% elif e.level_changed_at and e.level_changed_at >= recent %}{{ c.badge('Level changed', 'info') }}{% endif %}
+						{%- if not e.is_current %}{{ c.badge('No longer current', 'closed') }}{% endif %}
+					</div>
+					<h3 class="wt-event__name" id="watch-event-{{ e.id }}-name">{{ e.name }}</h3>
+					<p class="u-text-sm u-muted u-m-0">
+						{%- set names = e.countries|map(attribute='name')|list %}
+						{{ names[:6]|join(', ') }}{% if names|length > 6 %} and {{ names|length - 6 }} more{% endif %}
+						{%- if names and e.from_date %} · {% endif %}{{ w.dates(e) }}
+					</p>
+				</div>
+				<div class="wt-event__actions">
+					{%- if can_start and start_url(e) and not linked %}
+					{{ c.button('Start a response', href=start_url(e), variant='primary', size='sm', icon_name='plus', cls='ui-btn--keep') }}
+					{%- endif %}
+				</div>
+			</div>
+
+			<dl class="ui-dl wt-event__facts">
+				{%- if e.severity_text %}<dt>Severity</dt><dd>{{ e.severity_text }}</dd>{% endif %}
+				{%- if e.population %}<dt>Exposed</dt><dd><span class="u-num">{{ '{:,}'.format(e.population) }}</span> people{% if e.population_text %} <span class="u-text-xs u-muted">({{ e.population_text }})</span>{% endif %}</dd>{% endif %}
+				<dt>National societies</dt>
+				<dd>
+					{%- set ns_list = ns_for(e) %}
+					{%- if ns_list %}
+					<ul class="wt-inline">
+						{%- for ns in ns_list[:8] %}<li><a href="{{ url_for('main.view_national_society', ns_id=ns.ns_go_id) }}">{{ ns.ns_name }}</a></li>{% endfor %}
+						{%- if ns_list|length > 8 %}<li class="u-muted">and {{ ns_list|length - 8 }} more</li>{% endif %}
+					</ul>
+					{%- else %}<span class="u-muted">None on the Portal</span>{% endif %}
+				</dd>
+				<dt>SIMS</dt>
+				<dd>
+					{%- if matches %}
+					<ul class="wt-inline">
+						{%- for row, kind in matches[:3] %}
+						<li><a href="{{ url_for('emergencies.view_emergency', id=row.id) }}">{{ row.emergency_name }}</a> <span class="u-text-xs u-muted">{{ 'responding' if kind == 'linked' else 'possible match' }}{% if row.emergency_status != 'Active' %}, {{ row.emergency_status|lower }}{% endif %}</span></li>
+						{%- endfor %}
+					</ul>
+					{%- else %}<span class="u-muted">No SIMS emergency yet</span>{% endif %}
+				</dd>
+				{%- if e.glide %}<dt>GLIDE</dt><dd><bdi class="u-mono u-text-xs" dir="ltr">{{ e.glide }}</bdi></dd>{% endif %}
+			</dl>
+
+			<div class="u-cluster wt-event__links u-text-sm">
+				{%- if e.url %}<a href="{{ e.url }}" rel="noopener" target="_blank">{{ 'GDACS report' if e.source == 'gdacs' else 'ReliefWeb' }}{{ c.icon('external', size='sm') }}<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+				{%- if (e.links or {}).get('reliefweb') %}<a href="{{ e.links['reliefweb'] }}" rel="noopener" target="_blank">ReliefWeb{{ c.icon('external', size='sm') }}<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+				<span class="u-text-xs u-subtle u-push">Updated {{ w.ago(e.source_modified_at or e.last_seen_at, now) }}</span>
+			</div>
+		</article>
+		{%- endfor %}
+	</div>
+</section>
+{%- endfor %}
+
+{%- if not groups %}
+{% call c.empty_state('Nothing on the watch board.' if not filtered else 'No events match.',
+	body=('GDACS has no Orange or Red alert in this window. Green events show under "All levels".' if not filtered else 'Try a different search, or clear the filters.'), icon_name='activity', page=true) %}
+	{%- if filtered %}{{ c.button('Clear filters', href=url_for('watch.board')) }}{% endif %}
+{% endcall %}
+{%- endif %}

@@ -11,7 +11,7 @@ POST /emergency/<id>/setup/<step>/run    run (or retry) one step
 
 Other pages can link here with ?go_event=<GO event id> (the GDACS watch board, surge alerts).
 """
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
 from SIMS_Portal import db
@@ -95,12 +95,29 @@ class _Draft:
 		self.emergency_type_id = etype.emergency_type_go_id if etype else None
 
 
+GDACS_SESSION_KEY = 'activate_gdacs'
+
+
+def _watch_event(source_id):
+	"""The GDACS watch board event a 'Start a response' link names (e.g. 'TC1000001'), or None."""
+	from SIMS_Portal.watch.models import WatchEvent
+	return db.session.query(WatchEvent).filter_by(source='gdacs', source_id=str(source_id)[:50]).first()
+
+
 @activation.route('/emergency/activate', methods=['GET', 'POST'])
 @login_required
 def activate():
 	if not can_activate_emergency(current_user):
 		return deny()
 	form = ActivationForm()
+	search_q = request.args.get('q', '')
+	if request.method == 'GET' and request.args.get('gdacs'):
+		# from the GDACS watch board: remember the event so the new emergency is linked back
+		# to it, and start the GO search from its GLIDE number (or name)
+		watch_event = _watch_event(request.args['gdacs'])
+		if watch_event is not None:
+			session[GDACS_SESSION_KEY] = watch_event.source_id
+			search_q = search_q or watch_event.glide or watch_event.name
 	go_event_id = request.args.get('go_event', type=int) if request.method == 'GET' else form.go_event_id.data
 	event = error = None
 	if go_event_id:
@@ -137,7 +154,7 @@ def activate():
 				start_step_name = 'workspace'
 	return render_template(
 		'emergencies/activate.html', title='Start a response', form=form, event=event, go_error=error,
-		existing=existing, go_on=go_enabled(), start_step=start_step_name, q=request.args.get('q', ''),
+		existing=existing, go_on=go_enabled(), start_step=start_step_name, q=search_q,
 	)
 
 
@@ -166,6 +183,10 @@ def _create(form, event):
 	db.session.add(Log(message=f'[INFO] User {current_user.id} activated emergency {emergency.emergency_name} from GO event {emergency.emergency_go_id}.', user_id=current_user.id))
 	# the emergency is saved before any setup step runs, so a failing step never loses it
 	db.session.commit()
+	gdacs_id = session.pop(GDACS_SESSION_KEY, None)
+	if gdacs_id:
+		from SIMS_Portal.watch.service import link_emergency
+		link_emergency('gdacs', gdacs_id, emergency.id)
 
 	from SIMS_Portal.main import map_data
 	map_data.invalidate_response_history()

@@ -158,8 +158,9 @@ def _register_blueprints(app):
 	from SIMS_Portal.stories.routes import stories
 	from SIMS_Portal.users.routes import users
 	from SIMS_Portal.work_requests.routes import work_requests
+	from SIMS_Portal.watch.routes import watch
 
-	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym, notification_settings, library, work_requests):
+	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym, notification_settings, library, work_requests, watch):
 		app.register_blueprint(blueprint)
 
 	# workstream I: the activation wizard (start a response from IFRC GO) and the GO panels

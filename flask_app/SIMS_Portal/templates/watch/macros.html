@@ -1,0 +1,40 @@
+{#- Helpers for the watch board. -#}
+{% import "v2/components.html" as c %}
+
+{%- macro ago(dt, now) -%}
+{%- set s = ((now - dt).total_seconds())|int -%}
+{%- if s < 90 %}just now{% elif s < 5400 %}{{ (s / 60)|round|int }} min ago{% elif s < 129600 %}{{ (s / 3600)|round|int }} h ago{% else %}{{ (s / 86400)|round|int }} days ago{% endif -%}
+{%- endmacro -%}
+
+{%- macro when(dt, now) -%}
+{%- set s = ((dt - now).total_seconds())|int -%}
+{%- if s <= 60 %}soon{% elif s < 5400 %}in {{ (s / 60)|round|int }} min{% else %}in {{ (s / 3600)|round|int }} h{% endif -%}
+{%- endmacro -%}
+
+{%- macro level_badge(level) -%}
+{%- if level == 'Red' -%}{{ c.badge('Red alert', 'danger', icon_name='alert') }}
+{%- elif level == 'Orange' -%}{{ c.badge('Orange alert', 'warning', icon_name='alert') }}
+{%- elif level == 'Green' -%}{{ c.badge('Green', 'success', icon_name='checkc') }}
+{%- else -%}{{ c.badge('No alert level', 'neutral') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro dates(e) -%}
+{%- if e.from_date -%}<time datetime="{{ e.from_date.date() }}">{{ e.from_date.strftime('%d %b %Y') }}</time>
+{%- if e.to_date and e.to_date.date() != e.from_date.date() %} to <time datetime="{{ e.to_date.date() }}">{{ e.to_date.strftime('%d %b %Y') }}</time>{% endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- A "follow" form for one kind of rule: a labelled select and a submit button. -#}
+{%- macro follow_form(kind, label, options) -%}
+<form class="wt-follow__form" method="post" action="{{ url_for('watch.add_rule') }}">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	<input type="hidden" name="kind" value="{{ kind }}">
+	<label class="sr-only" for="wt-follow-{{ kind }}">{{ label }} to follow</label>
+	<select class="ui-select ui-select--sm u-grow" id="wt-follow-{{ kind }}" name="{{ kind }}" required>
+		<option value="">{{ label }}…</option>
+		{%- for value, text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+	</select>
+	{{ c.button('Follow', variant='secondary', size='sm', type='submit', icon_name='plus') }}
+</form>
+{%- endmacro -%}

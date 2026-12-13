@@ -86,6 +86,16 @@ def run_go_sync():
 	sync()
 
 
+def run_watch_refresh():
+	from SIMS_Portal.watch.service import refresh_watch
+	refresh_watch()
+
+
+def run_watch_digest():
+	from SIMS_Portal.watch.service import send_watch_digest
+	send_watch_digest()
+
+
 def run_github_issue_sync():
 	from SIMS_Portal.tasks.utils import refresh_all_active_githubs
 	refresh_all_active_githubs()
@@ -100,6 +110,8 @@ JOBS = [
 	('run_github_issue_sync', run_github_issue_sync, {'trigger': 'cron', 'hour': '6,18'}),
 	('run_slack_availability_prompts', run_slack_availability_prompts, {'trigger': 'cron', 'day_of_week': 'fri', 'hour': 10, 'timezone': 'America/New_York'}),
 	('run_go_sync', run_go_sync, {'trigger': 'cron', 'minute': '20'}),
+	('run_watch_refresh', run_watch_refresh, {'trigger': 'cron', 'minute': '5,35'}),
+	('run_watch_digest', run_watch_digest, {'trigger': 'cron', 'hour': '7', 'minute': '15'}),
 ]
 
 
@@ -112,6 +124,8 @@ JOB_DESCRIPTIONS = {
 	'run_github_issue_sync': ('GitHub Issue Sync', '6 AM and 6 PM Eastern'),
 	'run_slack_availability_prompts': ('Weekly Availability Question (Slack)', 'Fridays at 10 AM Eastern'),
 	'run_go_sync': ('IFRC GO Sync', 'Every hour at 20 past (GO data for active emergencies)'),
+	'run_watch_refresh': ('GDACS Watch Refresh', 'Every 30 minutes (backs off when GDACS is down)'),
+	'run_watch_digest': ('Watch Board Digest for Admins', 'Every day at 7:15 AM Eastern'),
 }
 
 
