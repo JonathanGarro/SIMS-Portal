@@ -5,6 +5,23 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.15.5 (Gallery Place) - 2026-12-12
+
+## Security Fixes
+
+- **Member List API Is for Admins Only**: `/api/users` returned every member's email, Slack ID, location, time zone and admin flag to anyone, without logging in. It now requires an admin login. Members get a 403 and visitors are sent to the login page.
+- **Accounts Awaiting Approval Can't Log In**: Login didn't check an account's status, so a new registration had full member access before an admin approved it. Accounts awaiting approval now see "Your account is waiting for an administrator to approve it" instead. Deleted accounts can't log in either; they get the usual "Login failed" message. Either kind of account is also signed out of any session it already had. Inactive accounts (no recent login) still log in and become active again, as before.
+- **Edit Pages Check Who's Editing**: Several pages only checked that someone was logged in:
+  - **Edit Emergency** is now limited to admins and that emergency's SIMS Remote Coordinators.
+  - **Edit Assignment** is now limited to the member on the assignment, that emergency's SIMS Remote Coordinators and admins, the same people the assignment page offers the link to.
+  - **New Assignment** at `/assignment/new`, which can add an assignment to any emergency, is now for admins only. Coordinators keep **Log New Assignment** on their emergency's page.
+  - **Approve Members** and **Open Reviews** in the Admin Portal, and dropping an operational review, are now admin-only.
+- **Acronym Links Are Checked**: An acronym's **Relevant URL** was turned into a link without checking it, so a link starting with `javascript:` would have run in the reader's browser. Only web addresses are linked now. An address without `https://`, such as `www.who.int`, is linked as `https://www.who.int`, and the submit and edit forms refuse anything that isn't a web address.
+
+## Fixes
+
+- **Missing Assignments Show "Not Found"**: Opening or editing an assignment that doesn't exist showed a server error. It now shows the not-found page, as an unknown emergency's edit page does.
+
 # 1.15.4 (Gallery Place) - 2026-12-12
 
 ## Changes

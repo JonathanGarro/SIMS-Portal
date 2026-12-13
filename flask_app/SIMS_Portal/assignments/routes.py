@@ -1,6 +1,6 @@
 
 from flask import (
-	request, render_template, url_for, flash, Blueprint, current_app, redirect
+	request, render_template, url_for, flash, Blueprint, current_app, redirect, abort
 )
 from flask_login import (
 	current_user, login_required
@@ -19,6 +19,10 @@ assignments = Blueprint('assignments', __name__)
 @assignments.route('/assignment/new', methods=['GET', 'POST'])
 @login_required
 def new_assignment():
+	# can create an assignment on any emergency, so admins only; coordinators use
+	# /assignment/new/<emergency id>, which checks they coordinate that emergency
+	if not current_user.is_admin:
+		abort(403)
 	form = NewAssignmentForm()
 	if form.validate_on_submit():
 		assignment = Assignment(user_id=form.user_id.data.id, emergency_id=form.emergency_id.data.id, start_date=form.start_date.data, end_date=form.end_date.data, role=form.role.data, assignment_details=form.assignment_details.data, remote=form.remote.data)
@@ -93,6 +97,8 @@ def new_assignment_from_disaster(dis_id):
 @login_required
 def view_assignment(id):
 	assignment_info = db.session.query(Assignment, User, Emergency).join(User).join(Emergency).filter(Assignment.id == id).first()
+	if assignment_info is None:
+		abort(404)
 	
 	# check if user viewing the assignment is a sims co for this emergency
 	assignment_emergency_id = assignment_info.Emergency.id
@@ -107,6 +113,11 @@ def view_assignment(id):
 @login_required
 def edit_assignment(id):
 	assignment_info = db.session.query(Assignment, User, Emergency).join(User).join(Emergency).filter(Assignment.id == id).first()
+	if assignment_info is None:
+		abort(404)
+	# the same people the assignment page offers "Edit Assignment" to
+	if not (current_user.is_admin or current_user.id == assignment_info.Assignment.user_id or check_sims_co(assignment_info.Emergency.id)):
+		abort(403)
 	form = UpdateAssignmentForm(role=assignment_info.Assignment.role, start_date=assignment_info.Assignment.start_date, end_date=assignment_info.Assignment.end_date, assignment_details=assignment_info.Assignment.assignment_details, hours=assignment_info.Assignment.hours)
 	
 	# get basic info about this assignment
