@@ -108,10 +108,15 @@ def test_emergency_ops_room_tabs_and_product_filter(new_page, base_url):
 	expect(items.filter(has_text='Cyclone Ilse situation map')).to_be_visible()
 
 
-def test_removed_emergency_is_flagged_when_opened_directly(new_page, base_url):
-	# Lists and the palette hide it (tests above); a direct link still opens the record,
-	# with a warning, as it did before 2.0.
+def test_removed_emergency_is_hidden_from_members_and_flagged_for_admins(new_page, base_url):
+	# Lists and the palette hide it (tests above); a direct link is a 404 for members,
+	# and admins still see the record with a warning.
 	page = new_page('member')
+	response = page.goto(f'{base_url}/emergency/{seed.EM_REMOVED}')
+	assert response.status == 404
+	expect(page.locator('main')).not_to_contain_text('Removed Test Emergency')
+
+	page = new_page('admin')
 	page.goto(f'{base_url}/emergency/{seed.EM_REMOVED}')
 	expect(page.locator('main')).to_contain_text('This emergency was removed')
 
