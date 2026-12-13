@@ -72,8 +72,19 @@
 {%- endfor %}
 
 {%- if not groups %}
-{% call c.empty_state('Nothing on the watch board.' if not filtered else 'No events match.',
-	body=('GDACS has no Orange or Red alert in this window. Green events show under "All levels".' if not filtered else 'Try a different search, or clear the filters.'), icon_name='activity', page=true) %}
+{#- unfiltered, the empty board means different things: never read GDACS, or read it and found nothing -#}
+{%- set feed = (sources or {}).get('gdacs') %}
+{%- set never_read = not feed or not feed.last_success_at %}
+{%- if filtered %}
+	{%- set empty_title, empty_body = 'No events match.', 'Try a different search, or clear the filters.' %}
+{%- elif never_read %}
+	{%- set empty_title = 'No GDACS data yet.' %}
+	{%- set empty_body = ('The board fills in once GDACS has been read. The last try failed, and the next one is shown above.' if feed and feed.failures else 'The board fills in after the first GDACS check, which runs every 30 minutes.') %}
+{%- else %}
+	{%- set empty_title = 'Nothing on the watch board.' %}
+	{%- set empty_body = 'GDACS had no Orange or Red alert in this window when it was last read. Green events show under "All levels".' %}
+{%- endif %}
+{% call c.empty_state(empty_title, body=empty_body, icon_name='activity', page=true) %}
 	{%- if filtered %}{{ c.button('Clear filters', href=url_for('watch.board')) }}{% endif %}
 {% endcall %}
 {%- endif %}

@@ -434,3 +434,26 @@ def test_rules_are_post_only(member_client):
 def test_watch_is_in_the_sidebar(member_client):
 	html = member_client.get('/dashboard').get_data(as_text=True)
 	assert 'href="/watch"' in html
+
+
+def test_empty_board_before_gdacs_was_ever_read(member_client):
+	html = member_client.get('/watch').get_data(as_text=True)
+	assert 'No GDACS data yet.' in html and 'after the first GDACS check' in html
+	assert 'had no Orange or Red alert' not in html
+
+
+def test_empty_board_while_gdacs_has_never_been_reached(member_client):
+	db.session.add(WatchSource(source='gdacs', last_attempt_at=NOW, failures=1, last_error='HTTP 503',
+	                           next_attempt_at=NOW + timedelta(minutes=30)))
+	db.session.commit()
+	html = member_client.get('/watch').get_data(as_text=True)
+	assert 'No GDACS data yet.' in html and 'The last try failed' in html
+	assert 'Nothing has been read from it yet' in html and 'shows what was last read' not in html
+	assert 'had no Orange or Red alert' not in html
+
+
+def test_empty_board_after_a_successful_read_says_gdacs_had_nothing(member_client):
+	db.session.add(WatchSource(source='gdacs', last_attempt_at=NOW, last_success_at=NOW, failures=0, events_seen=0))
+	db.session.commit()
+	html = member_client.get('/watch').get_data(as_text=True)
+	assert 'Nothing on the watch board' in html and 'had no Orange or Red alert in this window when it was last read' in html

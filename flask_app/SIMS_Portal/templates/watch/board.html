@@ -15,7 +15,7 @@
 	{% endcall %}
 
 	{%- if gdacs and gdacs.failures %}
-	{{ c.alert('GDACS could not be reached on the last ' ~ gdacs.failures ~ (' try' if gdacs.failures == 1 else ' tries') ~ '. The board shows what was last read; the next try is ' ~ (w.when(gdacs.next_attempt_at, now) if gdacs.next_attempt_at else 'soon') ~ '.', tone='warning') }}
+	{{ c.alert('GDACS could not be reached on the last ' ~ gdacs.failures ~ (' try' if gdacs.failures == 1 else ' tries') ~ ('. The board shows what was last read' if gdacs.last_success_at else '. Nothing has been read from it yet') ~ '; the next try is ' ~ (w.when(gdacs.next_attempt_at, now) if gdacs.next_attempt_at else 'soon') ~ '.', tone='warning') }}
 	{%- endif %}
 
 	<div class="ui-split">
