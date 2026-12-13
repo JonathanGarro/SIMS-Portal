@@ -344,10 +344,12 @@ def update_task_from_emergency(emergency_id, task_id):
 @emergencies.route('/emergency/edit/<int:id>', methods=['GET', 'POST'])
 @login_required
 def edit_emergency(id):
-	form = UpdateEmergencyForm()
-	emergency_info = db.session.query(Emergency).filter(Emergency.id == id).first()
+	emergency_info = db.session.get(Emergency, id)
 	if emergency_info is None:
 		abort(404)
+	if not (current_user.is_admin or check_sims_co(id)):
+		abort(403)
+	form = UpdateEmergencyForm()
 	if form.validate_on_submit():
 		emergency_info.emergency_name = form.emergency_name.data
 		try:

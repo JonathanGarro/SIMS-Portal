@@ -29,7 +29,7 @@
 		{{ post_button('/acronym/delete/' ~ a.id, 'Reject', 'ui-btn ui-btn--danger ui-btn--keep') }}
 		{% endif %}
 		{% if can_edit %}{{ c.button('Edit', href='/acronym/edit/' ~ a.id, icon_name='edit', cls='ui-btn--keep') }}{% endif %}
-		{% if a.relevant_link %}{{ c.button('Relevant link', href=a.relevant_link, icon_name='external', variant='ghost') }}{% endif %}
+		{% set relevant_link = safe_web_url(a.relevant_link) %}{% if relevant_link %}{{ c.button('Relevant link', href=relevant_link, icon_name='external', variant='ghost') }}{% endif %}
 	{% endcall %}
 
 	<div class="u-stack u-stack--lg">

@@ -7,9 +7,18 @@ from sqlalchemy.sql import func
 from sqlalchemy.ext.hybrid import hybrid_property
 import requests
 
+# Accounts in these states can't sign in: Pending is waiting for an admin to approve it, Removed
+# was deleted by its owner or an admin. 'Inactive' only means no recent login and can still sign in.
+BLOCKED_ACCOUNT_STATUSES = ('Pending', 'Removed')
+
+
 @login_manager.user_loader
 def load_user(user_id):
-	return db.session.get(User, int(user_id))
+	# also ends any session or remember-me cookie an account had before it was blocked
+	user = db.session.get(User, int(user_id))
+	if user is None or user.status in BLOCKED_ACCOUNT_STATUSES:
+		return None
+	return user
 
 user_profile = db.Table('user_profile',
 	db.Column('user_id', db.Integer, db.ForeignKey('user.id')),

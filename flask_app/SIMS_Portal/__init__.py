@@ -100,6 +100,10 @@ def _init_templating(app):
 	from SIMS_Portal.v2_shell import init_shell_templating
 	init_shell_templating(app)
 
+	# acronym links come from members: only http(s) addresses are linked
+	from SIMS_Portal.acronym.utils import safe_web_url
+	app.add_template_global(safe_web_url)
+
 	# replaces Flask-Markdown, which is incompatible with Flask 3
 	@app.template_filter('markdown')
 	def markdown_filter(text):

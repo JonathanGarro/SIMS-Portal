@@ -12,7 +12,8 @@ from sqlalchemy import or_, and_, text
 
 from SIMS_Portal import db, bcrypt, login_manager, limiter
 from SIMS_Portal.models import (
-	User, Assignment, Emergency, NationalSociety, Skill, Language, user_skill, Log
+	User, Assignment, Emergency, NationalSociety, Skill, Language, user_skill, Log,
+	BLOCKED_ACCOUNT_STATUSES
 )
 from SIMS_Portal.users.forms import (
 	RegistrationForm, LoginForm, UpdateAccountForm,
@@ -161,7 +162,13 @@ def login():
 		return render_template('login.html', title='Log into SIMS', form=form)
 	if form.validate_on_submit():
 		user = User.query.filter_by(email=form.email.data).first()
-		if user and bcrypt.check_password_hash(user.password, form.password.data):
+		password_ok = user is not None and bcrypt.check_password_hash(user.password, form.password.data)
+		if password_ok and user.status == 'Pending':
+			flash('Your account is waiting for an administrator to approve it. You can log in once it has been approved.', 'warning')
+		elif password_ok and user.status in BLOCKED_ACCOUNT_STATUSES:
+			# a deleted account gets the same message as a wrong password
+			flash('Login failed. Please check email and password', 'danger')
+		elif password_ok:
 			
 			# reset user to active if they were previously inactive
 			if user.status == 'Inactive':
@@ -760,7 +767,11 @@ def save_slack_photo_to_profile(user_id):
 		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 		
 @users.route('/api/users', methods=['GET'])
+@login_required
 def api_get_users():
+	# returns every member's email, Slack ID and location, so it is for admins only
+	if not current_user.is_admin:
+		abort(403)
 	status_param = request.args.get('status')  
 	
 	if status_param:
