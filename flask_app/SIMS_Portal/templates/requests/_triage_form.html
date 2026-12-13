@@ -1,0 +1,23 @@
+{#- Priority, due date and product type (coordinators). Accepting a new request triages it.
+    Included by _detail.html; needs req, labels, target. -#}
+{% import 'v2/components.html' as c %}
+<form class="u-stack u-stack--sm" method="POST" action="{{ url_for('work_requests.triage', request_id=req.id) }}" hx-post="{{ url_for('work_requests.triage', request_id=req.id) }}" hx-target="#{{ target }}" hx-swap="outerHTML">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	<div class="rq-triage">
+		{% call c.field('Priority', 'rq-priority-' ~ req.id) %}
+		<select class="ui-select" id="rq-priority-{{ req.id }}" name="priority">
+			{%- for p in labels.priorities %}<option value="{{ p }}"{% if p == req.priority %} selected{% endif %}>{{ labels.priority[p] }}</option>{% endfor %}
+		</select>
+		{% endcall %}
+		{% call c.field('Due', 'rq-due-' ~ req.id) %}
+		<input class="ui-input" type="date" id="rq-due-{{ req.id }}" name="due_date" value="{{ req.due_date.isoformat() if req.due_date else '' }}">
+		{% endcall %}
+		{% call c.field('Product type', 'rq-type-' ~ req.id) %}
+		<select class="ui-select" id="rq-type-{{ req.id }}" name="product_type">
+			<option value="">Not sure yet</option>
+			{%- for t in labels.product_types %}<option{% if t == req.product_type %} selected{% endif %}>{{ t }}</option>{% endfor %}
+		</select>
+		{% endcall %}
+	</div>
+	<div><button class="ui-btn ui-btn--{{ 'primary' if req.status == 'new' else 'secondary' }} ui-btn--sm" type="submit">{{ c.icon('check') }}<span>{{ 'Accept request' if req.status == 'new' else 'Save' }}</span></button></div>
+</form>

@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% import "v2/components.html" as c %}
 {#- Personal home ("your week"): what needs me, my assignments, then the network. -#}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/home.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/home.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
 {% block body_class %}is-v2{% endblock %}
 {% block breadcrumbs %}{{ c.breadcrumb([('Home', none)]) }}{% endblock %}
 {% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/home.js') }}"></script>{% endblock %}
@@ -54,6 +54,8 @@
 					{%- endif %}
 				</div>
 			</section>
+
+			{% include 'requests/_home.html' %}
 
 			{#- ---- your assignments ---- #}
 			<section class="ui-section" aria-labelledby="assign-title">

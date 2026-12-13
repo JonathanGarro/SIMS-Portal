@@ -361,6 +361,72 @@ def can_approve_acronyms(user):
 	return is_admin(user)
 
 
+# ---- requests (work asked of the network; docs/v2/11-requests.md) ----------------
+
+def _request_emergency(work_request):
+	emergency = getattr(work_request, 'emergency', None)
+	if emergency is None and work_request is not None:
+		from SIMS_Portal import db
+		from SIMS_Portal.models import Emergency
+		emergency = db.session.get(Emergency, work_request.emergency_id)
+	return emergency
+
+
+def is_request_assignee(user, work_request):
+	return is_signed_in(user) and work_request is not None and user.id in work_request.assignee_ids
+
+
+def can_view_requests(user, emergency):
+	"""An emergency's requests: members who can see the emergency."""
+	return can_view_emergency(user, emergency)
+
+
+def can_view_request(user, work_request):
+	return work_request is not None and can_view_requests(user, _request_emergency(work_request))
+
+
+def can_submit_request(user, emergency):
+	"""Ask for work on an emergency that is still running (not Closed or Removed)."""
+	return can_view_emergency(user, emergency) and emergency.emergency_status not in (CLOSED, REMOVED)
+
+
+def can_triage_request(user, work_request):
+	"""Triage, assign, decline, close and reopen: the emergency's coordinators and admins."""
+	return work_request is not None and can_view_request(user, work_request) and can_coordinate(user, work_request.emergency_id)
+
+
+def can_work_on_request(user, work_request):
+	"""Start, deliver (link a product), leave: its assignees, plus coordinators and admins."""
+	if work_request is None or not can_view_request(user, work_request):
+		return False
+	return is_request_assignee(user, work_request) or can_coordinate(user, work_request.emergency_id)
+
+
+def can_volunteer_for_request(user, work_request):
+	"""Any member, on a triaged request nobody is on yet, while the emergency runs."""
+	if work_request is None or not can_view_request(user, work_request):
+		return False
+	if work_request.status != 'triaged' or work_request.assignees:
+		return False
+	return _request_emergency(work_request).emergency_status not in (CLOSED, REMOVED)
+
+
+def can_comment_on_request(user, work_request):
+	return can_view_request(user, work_request)
+
+
+def can_view_requester_contact(user, work_request):
+	"""The requester's email (they may be outside the network): coordinators, admins, the requester."""
+	if work_request is None:
+		return False
+	return can_triage_request(user, work_request) or (work_request.requester_id is not None and is_self(user, work_request.requester_id))
+
+
+def can_manage_request_intake(user, emergency):
+	"""Make, share and revoke the emergency's intake link for people outside the network."""
+	return emergency is not None and can_view_emergency(user, emergency) and can_coordinate(user, emergency)
+
+
 # ---- uploaded files (/uploads/<key>) --------------------------------------------
 
 def upload_visibility(key):
@@ -468,6 +534,9 @@ TEMPLATE_GLOBALS = (
 	can_view_profile, can_view_member_contact, can_view_member_private_fields, can_edit_profile,
 	can_delete_account, can_approve_members,
 	can_view_acronym, can_edit_acronym, can_approve_acronyms,
+	is_request_assignee, can_view_requests, can_view_request, can_submit_request, can_triage_request,
+	can_work_on_request, can_volunteer_for_request, can_comment_on_request, can_view_requester_contact,
+	can_manage_request_intake,
 )
 
 

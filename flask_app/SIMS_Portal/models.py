@@ -686,3 +686,9 @@ class ApiToken(db.Model):
 
 	def __repr__(self):
 		return f"ApiToken({self.id}, user {self.user_id}, {self.token_prefix})"
+
+
+# requests (docs/v2/11-requests.md): their own module, registered here with the rest
+from SIMS_Portal.work_requests.models import (  # noqa: E402,F401
+	RequestIntakeLink, WorkRequest, WorkRequestAssignee, WorkRequestEvent, work_request_product,
+)

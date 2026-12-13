@@ -75,6 +75,27 @@ def _product_review_requested(user, emergency_name, emergency_id):
 	)
 
 
+@message('request_submitted')
+def _request_submitted(user, emergency_name, title, requester, priority, url, due=None):
+	due_text = f', needed by {due}' if due else ''
+	return Message(
+		f'New request for {emergency_name}: {title}',
+		'{} asked SIMS for *{}* on {} ({} priority{}). As a SIMS Remote Coordinator for this emergency, please '
+		'triage it: accept it and find someone, or decline it with a reason. <{}|Open the request.>'.format(
+			requester, title, emergency_name, priority.lower(), due_text, url),
+	)
+
+
+@message('request_assigned')
+def _request_assigned(user, emergency_name, title, assigned_by, url, due=None):
+	due_text = f' It is needed by {due}.' if due else ''
+	return Message(
+		f'You are on a request for {emergency_name}: {title}',
+		'Hi {}, {} put you on the request *{}* for {}.{} Link the product to the request when it is ready, '
+		'and it is marked delivered. <{}|Open the request.>'.format(user.firstname, assigned_by, title, emergency_name, due_text, url),
+	)
+
+
 # --- API --------------------------------------------------------------------------------
 
 def notify(user, kind, idempotency_key=None, **context):

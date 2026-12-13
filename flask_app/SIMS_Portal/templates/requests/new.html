@@ -1,0 +1,79 @@
+{% extends "layout.html" %}
+{#- Ask SIMS for work on an emergency: members (intake=false) and the field intake link
+    (intake=true, no account). One small page, no JavaScript needed.
+    Data: work_requests.routes.new_request / intake. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{% if not intake %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency.emergency_name, url_for('emergencies.view_emergency', id=emergency.id)), ('New request', none)]) }}{% endif %}{% endblock %}
+{% block content %}
+{%- macro described(id, help=false) -%}{%- set parts = ([id ~ '-help'] if help else []) + ([id ~ '-error'] if errors.get(id) else []) -%}{% if parts %} aria-describedby="{{ parts|join(' ') }}"{% endif %}{% if errors.get(id) %} aria-invalid="true"{% endif %}{%- endmacro -%}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Ask SIMS for support' if intake else 'New request', eyebrow=emergency.emergency_name,
+		lead=('Tell the SIMS remote team what information products you need for this response. A coordinator reads every request and replies by email.' if intake else 'Ask the network for a map, dashboard or analysis for this response. Its coordinators are told and triage it.')) %}{% endcall %}
+
+	{%- if errors %}{{ c.alert('Some answers need another look: see the messages under the fields.', tone='danger') }}{% endif %}
+
+	<form class="rq-form" method="POST" action="" novalidate>
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		{%- if intake %}
+		<div class="rq-hp" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
+		{%- endif %}
+		<fieldset class="ui-card rq-fieldset">
+			<legend class="rq-legend">What do you need?</legend>
+			{% call c.field('What you need, in a few words', 'title', help='For example: Map of health facilities in the northern districts.', error=errors.get('title'), required=true) %}
+			<input class="ui-input" type="text" id="title" name="title" maxlength="200" required value="{{ values.get('title') or '' }}"{{ described('title', true) }}{% if errors.get('title') or not errors %} autofocus{% endif %}>
+			{% endcall %}
+			{% call c.field('Details', 'details', help='What it is for, the area, the data you have, the format and language you need.', error=errors.get('details')) %}
+			<textarea class="ui-textarea" id="details" name="details" rows="5" maxlength="5000"{{ described('details', true) }}>{{ values.get('details') or '' }}</textarea>
+			{% endcall %}
+			<div class="rq-form__row">
+				{% call c.field('Needed by', 'due_date', help='Leave empty if there is no deadline.', error=errors.get('due_date')) %}
+				<input class="ui-input" type="date" id="due_date" name="due_date" min="{{ today.isoformat() }}" value="{{ values.get('due_date').isoformat() if values.get('due_date') else '' }}"{{ described('due_date', true) }}>
+				{% endcall %}
+				{% call c.field('How urgent', 'priority', error=errors.get('priority')) %}
+				<select class="ui-select" id="priority" name="priority"{{ described('priority') }}>
+					{%- for p in labels.priorities %}<option value="{{ p }}"{% if p == (values.get('priority') or 'normal') %} selected{% endif %}>{{ labels.priority[p] }}</option>{% endfor %}
+				</select>
+				{% endcall %}
+			</div>
+			{% call c.field('Type of product', 'product_type', error=errors.get('product_type')) %}
+			<select class="ui-select" id="product_type" name="product_type"{{ described('product_type') }}>
+				<option value="">Not sure</option>
+				{%- for t in labels.product_types %}<option{% if t == values.get('product_type') %} selected{% endif %}>{{ t }}</option>{% endfor %}
+			</select>
+			{% endcall %}
+		</fieldset>
+
+		<fieldset class="ui-card rq-fieldset">
+			<legend class="rq-legend">{% if intake %}Who is asking?{% else %}Asking for someone else? <span class="u-muted u-text-sm">(optional)</span>{% endif %}</legend>
+			{%- if not intake %}<p class="u-text-sm u-muted u-m-0">Leave these empty if the request is yours. Fill them in when you pass on a request from a National Society, IFRC or a partner.</p>{% endif %}
+			<div class="rq-form__row">
+				{% call c.field('Name', 'requester_name', error=errors.get('requester_name'), required=intake) %}
+				<input class="ui-input" type="text" id="requester_name" name="requester_name" maxlength="200" autocomplete="name" value="{{ values.get('requester_name') or '' }}"{{ described('requester_name') }}>
+				{% endcall %}
+				{% call c.field('Email', 'requester_email', help=('Only the coordinators see it.' if intake else none), error=errors.get('requester_email'), required=intake) %}
+				<input class="ui-input u-ltr" type="email" id="requester_email" name="requester_email" maxlength="200" autocomplete="email" value="{{ values.get('requester_email') or '' }}"{{ described('requester_email', intake) }}>
+				{% endcall %}
+			</div>
+			<div class="rq-form__row">
+				{% call c.field('Asking for', 'requester_org_type', error=errors.get('requester_org_type')) %}
+				<select class="ui-select" id="requester_org_type" name="requester_org_type"{{ described('requester_org_type') }}>
+					<option value="">Choose…</option>
+					{%- for k in labels.requester_types %}<option value="{{ k }}"{% if k == values.get('requester_org_type') %} selected{% endif %}>{{ labels.requester_type[k] }}</option>{% endfor %}
+				</select>
+				{% endcall %}
+				{% call c.field('Organisation or team', 'requester_org', help='For example: Fictionland Red Cross, health cluster.', error=errors.get('requester_org')) %}
+				<input class="ui-input" type="text" id="requester_org" name="requester_org" maxlength="200" autocomplete="organization" value="{{ values.get('requester_org') or '' }}"{{ described('requester_org', true) }}>
+				{% endcall %}
+			</div>
+		</fieldset>
+
+		<div class="rq-form__actions">
+			<button class="ui-btn ui-btn--primary" type="submit">{{ 'Send request' if intake else 'Add request' }}</button>
+			{%- if not intake %}{{ c.button('Cancel', href=url_for('emergencies.view_emergency', id=emergency.id, _anchor='requests')) }}{% endif %}
+		</div>
+		{%- if intake %}<p class="u-text-xs u-muted">Your name, email and request are kept on the SIMS Portal and seen by SIMS members working on this response.</p>{% endif %}
+	</form>
+</div>
+{% endblock %}

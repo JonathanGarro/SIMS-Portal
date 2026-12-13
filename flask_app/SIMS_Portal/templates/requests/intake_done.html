@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{#- After a field intake request is sent. Data: work_requests.routes.intake. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Request sent', eyebrow='SIMS support · ' ~ emergency.emergency_name) %}{% endcall %}
+	<div class="ui-card">
+		{% call c.empty_state('Thank you. The SIMS coordinators for this response have your request.', body='They will triage it and get back to you at the email address you gave, usually within a day. You can close this page.', icon_name='checkc', page=true) %}{% endcall %}
+	</div>
+</div>
+{% endblock %}

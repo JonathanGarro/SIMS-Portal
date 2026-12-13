@@ -104,6 +104,16 @@ def seed_database():
 		Log(id=1, message='Seeded', user_id=ADMIN_ID),
 	])
 	db.session.flush()
+	# a request on the emergency, with the member on it (docs/v2/11-requests.md)
+	from SIMS_Portal.work_requests.models import WorkRequest, WorkRequestAssignee, WorkRequestEvent
+	db.session.add(WorkRequest(id=1, emergency_id=1, title='Basemap of the test district', details='desc', product_type='Map',
+		priority='high', due_date=today + timedelta(days=2), requester_name='K. Example', requester_org_type='ns',
+		requester_org='Test Red Cross', requester_email='requester@example.org', status='assigned', source='portal'))
+	db.session.flush()
+	db.session.add_all([
+		WorkRequestAssignee(id=1, request_id=1, user_id=MEMBER_ID, added_by_id=ADMIN_ID),
+		WorkRequestEvent(id=1, request_id=1, user_id=ADMIN_ID, kind='created', to_status='new'),
+	])
 	db.session.add(Documentation(id=1, article_name='Doc', url='https://example.org', category='Guide', summary='s', featured=True, author_id=ADMIN_ID, portfolio_id=1))
 	db.session.commit()
 
