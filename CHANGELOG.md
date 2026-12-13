@@ -5,6 +5,12 @@
 - Patch (0.0.X) releases are minor bug fixes and code enhancements. 
 - Minor (0.X.0) and major (X.0.0) releases introduce new features and follow the Washington DC Metro system's station names on the Red Line, starting at Shady Grove.
 
+# 1.15.6 (Gallery Place) - 2026-12-13
+
+## Security Fixes
+
+- **Public Emergencies Feed Drops Internal Fields**: `/api/emergencies`, which anyone can call without logging in, included each emergency's Slack channel ID and activation details. Both are member-only on the site, so the feed no longer returns them. The other fields are unchanged, and the API documentation now lists `glide`, which the feed already returned.
+
 # 1.15.5 (Gallery Place) - 2026-12-12
 
 ## Security Fixes

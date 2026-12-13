@@ -566,8 +566,6 @@ def api_get_emergencies():
 			'emergency_type': emergency_type_name,
 			'iso3': iso3,
 			'country_name': country_name,
-			'slack_channel': emergency.slack_channel,
-			'activation_details': emergency.activation_details,
 			'glide': emergency.emergency_glide,
 			'assignment_count': assignment_count or 0  # set count to 0 if none
 		})
