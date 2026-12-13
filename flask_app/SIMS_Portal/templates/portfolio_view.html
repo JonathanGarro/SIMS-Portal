@@ -13,7 +13,7 @@
 {%- set visibility = product_visibility(p) %}
 {%- set size = product_file_size(p) %}
 {%- set fw = pf.format_word(p) %}
-{%- set is_owner = current_user.is_authenticated and (current_user.is_admin == 1 or (product.User and current_user.id == product.User.id)) %}
+{%- set is_owner = can_edit_product(current_user, p) %}
 <div class="ui-page pf-page">
 	{% call c.page_header(p.title, eyebrow=p.type ~ (' · ' ~ fw if fw else ''),
 	                      meta=[('siren', product.Emergency.emergency_name)] + ([('clock', 'Uploaded ' ~ p.created_at.strftime('%-d %B %Y'))] if p.created_at else []),

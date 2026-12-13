@@ -12,7 +12,7 @@
 	{%- if form.errors %}{{ c.alert('Some fields need attention. They are marked below.', tone='danger', title='Not saved.') }}{% endif %}
 	{% with creating = false %}{% include 'emergencies/_story_form.html' %}{% endwith %}
 </div>
-{%- if current_user.is_admin == 1 %}
+{%- if can_delete_story(current_user) %}
 {% call c.drawer('em-story-delete', 'Delete this story?') %}
 	<div class="u-stack">
 		<p class="u-m-0">Deleted stories cannot be recovered.</p>

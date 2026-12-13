@@ -15,7 +15,7 @@ from SIMS_Portal.models import (
 	Portfolio, Review, Story, User,
 )
 
-COORDINATOR_ROLE = 'SIMS Remote Coordinator'
+from SIMS_Portal.permissions import coordinated_emergency_ids, is_admin
 
 
 # ---- shared helpers -------------------------------------------------------------
@@ -186,15 +186,16 @@ def your_week(user):
 	review_q = db.session.query(Emergency, func.count(Portfolio.id)) \
 		.join(Portfolio, Portfolio.emergency_id == Emergency.id) \
 		.filter(Portfolio.product_status == 'Pending Approval', Emergency.emergency_status != 'Removed')
-	if not user.is_admin:
-		coordinated = [a.emergency_id for a, _ in assignments if a.role == COORDINATOR_ROLE]
+	if not is_admin(user):
+		# emergencies they coordinate now (coordinator rights end; see permissions.py)
+		coordinated = list(coordinated_emergency_ids(user))
 		review_q = review_q.filter(Emergency.id.in_(coordinated or [-1]))
 	for emergency, n in review_q.group_by(Emergency.id).order_by(func.count(Portfolio.id).desc()).all():
 		tasks.append(_task(
 			'review', 'warning', 'checkc', f'{n} product{"s" if n != 1 else ""} awaiting your review for {emergency.emergency_name}',
 			url_for('portfolios.review_portfolio', dis_id=emergency.id), 'Review'))
 
-	if user.is_admin:
+	if is_admin(user):
 		pending_users = db.session.query(func.count(User.id)).filter(User.status == 'Pending').scalar()
 		if pending_users:
 			tasks.append(_task(
@@ -290,7 +291,7 @@ def network_now(user):
 def recent_activity(user, limit=8):
 	"""Latest products, assignments and activations across the network, newest first."""
 	since = datetime.utcnow() - timedelta(days=45)
-	hide_removed = [] if user.is_admin else [Emergency.emergency_status != 'Removed']
+	hide_removed = [] if is_admin(user) else [Emergency.emergency_status != 'Removed']
 	items = []
 	for p, e, u in db.session.query(Portfolio, Emergency, User) \
 			.join(Emergency, Emergency.id == Portfolio.emergency_id) \
@@ -327,13 +328,13 @@ def site_search(q, user, limit=30):
 		return results
 	like = f'%{q}%'
 	signed_in = bool(user.is_authenticated)
-	is_admin = signed_in and bool(user.is_admin)
+	admin = is_admin(user)
 
 	products = db.session.query(Portfolio, Emergency).outerjoin(Emergency, Emergency.id == Portfolio.emergency_id) \
 		.filter(or_(Portfolio.title.ilike(like), Portfolio.description.ilike(like), Portfolio.type.ilike(like)))
 	if signed_in:
 		products = products.filter(Portfolio.product_status != 'Removed')
-		if not is_admin:
+		if not admin:
 			products = products.filter(or_(Emergency.id.is_(None), Emergency.emergency_status != 'Removed'))
 	else:
 		products = products.filter(Portfolio.external.is_(True), Portfolio.product_status == 'Approved')
@@ -349,7 +350,7 @@ def site_search(q, user, limit=30):
 		emergencies = db.session.query(Emergency, NationalSociety) \
 			.outerjoin(NationalSociety, NationalSociety.ns_go_id == Emergency.emergency_location_id) \
 			.filter(or_(Emergency.emergency_name.ilike(like), Emergency.emergency_glide.ilike(like), NationalSociety.country_name.ilike(like)))
-		if not is_admin:
+		if not admin:
 			emergencies = emergencies.filter(Emergency.emergency_status != 'Removed')
 		results['emergencies'] = emergencies.order_by(
 			(Emergency.emergency_status == 'Active').desc(), Emergency.created_at.desc()).limit(limit).all()

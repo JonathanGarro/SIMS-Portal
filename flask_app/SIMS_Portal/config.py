@@ -3,6 +3,16 @@ import tempfile
 
 from flask.cli import get_debug_flag
 
+
+def _days_setting(name, default):
+	"""A number of days from the environment; unset = default, empty = None (no limit)."""
+	value = os.environ.get(name)
+	if value is None:
+		return default
+	value = value.strip()
+	return int(value) if value else None
+
+
 class Config:
 	# Driven by the FLASK_DEBUG env var (Flask's own convention), defaulting to False.
 	# This used to be hardcoded True, which meant it had to be hand-edited to False
@@ -87,3 +97,10 @@ class Config:
 	# local page views never reach Google.
 	ANALYTICS_ENABLED = os.environ.get('ANALYTICS_ENABLED', '1') != '0'
 	ANALYTICS_ID = 'G-4YMC00C35S'
+	# SIMS Remote Coordinator rights (see permissions.py) last this many days after the
+	# coordinator assignment's end date, and after the emergency is closed out, so the
+	# closeout work (story, operational review, badges) can still be done. None (an empty
+	# environment variable) turns that limit off. Removed assignments and removed
+	# emergencies never give coordinator rights.
+	SIMS_CO_DAYS_AFTER_ASSIGNMENT_END = _days_setting('SIMS_CO_DAYS_AFTER_ASSIGNMENT_END', 30)
+	SIMS_CO_DAYS_AFTER_CLOSEOUT = _days_setting('SIMS_CO_DAYS_AFTER_CLOSEOUT', 30)

@@ -3,8 +3,8 @@
 {% from 'partials/forms.html' import post_button %}
 
 {% set a = acronym_info.Acronym %}
-{% set is_admin = current_user.is_authenticated and current_user.is_admin == 1 %}
-{% set can_edit = current_user.is_authenticated and (current_user.is_admin == 1 or current_user.id == a.added_by) %}
+{% set can_approve = can_approve_acronyms(current_user) %}
+{% set can_edit = can_edit_acronym(current_user, a) %}
 {% set pending = a.approved_by is none %}
 
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
@@ -24,7 +24,7 @@
 <div class="ui-page ui-page--narrow">
 	{% call c.page_header(a.acronym_eng or a.acronym_fra or a.acronym_esp or 'Acronym', eyebrow='Acronym', lead=a.def_eng,
 	                      badge=c.badge('Awaiting approval', 'pending', icon_name='clock') if pending else none) %}
-		{% if pending and is_admin %}
+		{% if pending and can_approve %}
 		{{ post_button('/acronym/approve/' ~ a.id, 'Approve', 'ui-btn ui-btn--primary') }}
 		{{ post_button('/acronym/delete/' ~ a.id, 'Reject', 'ui-btn ui-btn--danger ui-btn--keep') }}
 		{% endif %}
@@ -57,7 +57,7 @@
 			<dt>Added on</dt>
 			<dd>{{ a.date_added.strftime('%d %B %Y') }}</dd>
 			{% endif %}
-			{% if is_admin and pending and a.anonymous_submitter_email %}
+			{% if can_approve and pending and a.anonymous_submitter_email %}
 			<dt>Submitter email</dt>
 			<dd><a class="u-ltr" href="mailto:{{ a.anonymous_submitter_email }}">{{ a.anonymous_submitter_email }}</a></dd>
 			{% endif %}

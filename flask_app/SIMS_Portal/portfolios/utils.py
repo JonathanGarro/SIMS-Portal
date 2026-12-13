@@ -287,7 +287,8 @@ def emergency_products_query(emergency_id):
 
 def is_public_product(product):
 	"""Approved for external visitors: shown on the public portfolio and to anyone."""
-	return product.product_status == 'Approved' and bool(product.external)
+	from SIMS_Portal.permissions import is_public_product as rule
+	return rule(product)
 
 
 # label shown on a product card: (text, Bootstrap badge classes, tooltip)
@@ -312,11 +313,9 @@ def product_visibility_label(product):
 
 
 def can_view_product(product, user):
-	if product.product_status == 'Removed':
-		return bool(user.is_authenticated and user.is_admin == 1)
-	if is_public_product(product):
-		return True
-	return bool(user.is_authenticated)
+	"""Kept for existing callers (note the argument order); the rule is permissions.can_view_product."""
+	from SIMS_Portal.permissions import can_view_product as rule
+	return rule(user, product)
 
 
 def deny_product_access():

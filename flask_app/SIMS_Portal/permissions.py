@@ -1,0 +1,477 @@
+"""
+Who may do what in the SIMS Portal: every access rule in one place.
+
+Each rule is a plain function that takes the user first (``current_user`` in a view,
+the token's user in the API) and the record second, and returns a bool. Nothing here
+reads the request, so the same rules work in views, templates, the JSON API and
+background jobs. Every rule is also a Jinja global (see ``init_app``), so a template
+asks exactly what the route enforces:
+
+    {% if can_edit_emergency(current_user, emergency) %} ... {% endif %}
+
+Roles (there is no role table):
+
+* **Visitor**: not signed in.
+* **Member**: signed in. Pending and Removed accounts can't sign in (models.load_user).
+* **SIMS Remote Coordinator** of an emergency: has a coordinator assignment on it
+  whose rights are still in force (see ``coordinator_rights_conditions``).
+* **Admin**: ``User.is_admin``. Can do everything, on every emergency.
+
+Coordinator rights end:
+
+* when the coordinator assignment is removed;
+* ``SIMS_CO_DAYS_AFTER_ASSIGNMENT_END`` days after the assignment's end date
+  (default 30; open-ended assignments don't expire this way);
+* ``SIMS_CO_DAYS_AFTER_CLOSEOUT`` days after the emergency is closed out
+  (default 30, measured from ``Emergency.closed_at``);
+* at once when the emergency is removed.
+
+Set either setting to ``None`` (or the environment variable to an empty string) to
+turn that limit off. The grace periods let a coordinator finish the closeout work
+(story, operational review, badges, last product reviews) after the response ends.
+
+Views use the decorators and ``deny()``; templates use the globals. The ``/api/v1``
+work should import from here rather than re-implementing any check.
+"""
+from datetime import date, datetime, timedelta
+from functools import wraps
+
+from flask import abort, current_app, has_request_context, render_template, request
+from flask_login import current_user
+
+COORDINATOR_ROLE = 'SIMS Remote Coordinator'
+REMOVED = 'Removed'
+CLOSED = 'Closed'
+# accounts that can't sign in; their profiles are hidden from visitors
+UNLISTED_ACCOUNT_STATUSES = ('Pending', 'Removed')
+
+DEFAULT_SIMS_CO_DAYS_AFTER_ASSIGNMENT_END = 30
+DEFAULT_SIMS_CO_DAYS_AFTER_CLOSEOUT = 30
+
+
+# ---- who is this ---------------------------------------------------------------
+
+def is_signed_in(user):
+	return bool(user is not None and getattr(user, 'is_authenticated', False))
+
+
+def is_admin(user):
+	return is_signed_in(user) and bool(user.is_admin)
+
+
+def _id(thing):
+	"""An id from a record or an id."""
+	return getattr(thing, 'id', thing)
+
+
+def is_self(user, member):
+	"""The user is this member (a User or a user id)."""
+	return is_signed_in(user) and member is not None and user.id == _id(member)
+
+
+# ---- coordinator rights --------------------------------------------------------
+
+def _setting(name, default):
+	try:
+		return current_app.config.get(name, default)
+	except RuntimeError:  # no app context
+		return default
+
+
+def coordinator_rights_conditions(today=None, now=None):
+	"""
+	SQL conditions on Assignment joined to Emergency that hold while a coordinator
+	assignment still gives coordinator rights. Use with a query that joins both.
+	"""
+	from sqlalchemy import or_
+	from SIMS_Portal.models import Assignment, Emergency
+
+	today = today or date.today()
+	now = now or datetime.utcnow()
+	conditions = [
+		Assignment.role == COORDINATOR_ROLE,
+		or_(Assignment.assignment_status.is_(None), Assignment.assignment_status != REMOVED),
+		Emergency.emergency_status != REMOVED,
+	]
+	after_end = _setting('SIMS_CO_DAYS_AFTER_ASSIGNMENT_END', DEFAULT_SIMS_CO_DAYS_AFTER_ASSIGNMENT_END)
+	if after_end is not None:
+		conditions.append(or_(Assignment.end_date.is_(None), Assignment.end_date >= today - timedelta(days=int(after_end))))
+	after_close = _setting('SIMS_CO_DAYS_AFTER_CLOSEOUT', DEFAULT_SIMS_CO_DAYS_AFTER_CLOSEOUT)
+	if after_close is not None:
+		# a Closed emergency with no closed_at was closed before it was recorded: rights over
+		conditions.append(or_(Emergency.emergency_status != CLOSED, Emergency.closed_at >= now - timedelta(days=int(after_close))))
+	return conditions
+
+
+def coordinator_assignments_query(emergency=None, user=None):
+	"""Assignments that give coordinator rights now, optionally for one emergency or user."""
+	from SIMS_Portal import db
+	from SIMS_Portal.models import Assignment, Emergency
+
+	query = db.session.query(Assignment).join(Emergency, Emergency.id == Assignment.emergency_id).filter(*coordinator_rights_conditions())
+	if emergency is not None:
+		query = query.filter(Assignment.emergency_id == _id(emergency))
+	if user is not None:
+		query = query.filter(Assignment.user_id == _id(user))
+	return query
+
+
+def active_coordinators(emergency):
+	"""The members who are coordinators of this emergency now (for contact lists and notices)."""
+	from SIMS_Portal import db
+	from SIMS_Portal.models import User
+
+	ids = {a.user_id for a in coordinator_assignments_query(emergency=emergency)}
+	if not ids:
+		return []
+	return db.session.query(User).filter(User.id.in_(ids)).order_by(User.firstname, User.lastname).all()
+
+
+def _request_cache():
+	"""A per-request memo, so a page asking the same question many times queries once."""
+	if not has_request_context():
+		return None
+	cache = getattr(request, '_sims_permissions', None)
+	if cache is None:
+		cache = {}
+		request._sims_permissions = cache
+	return cache
+
+
+def coordinated_emergency_ids(user):
+	"""Ids of the emergencies this user is a coordinator of now."""
+	if not is_signed_in(user):
+		return set()
+	cache = _request_cache()
+	key = ('coordinated', user.id)
+	if cache is not None and key in cache:
+		return cache[key]
+	ids = {a.emergency_id for a in coordinator_assignments_query(user=user)}
+	if cache is not None:
+		cache[key] = ids
+	return ids
+
+
+def is_sims_co(user, emergency):
+	"""The user is a SIMS Remote Coordinator of this emergency (record or id), with rights in force."""
+	if not is_signed_in(user) or emergency is None:
+		return False
+	return _id(emergency) in coordinated_emergency_ids(user)
+
+
+def can_coordinate(user, emergency):
+	"""Coordinator powers on an emergency: its coordinators and admins."""
+	return is_admin(user) or is_sims_co(user, emergency)
+
+
+# ---- emergencies ---------------------------------------------------------------
+
+def can_view_emergency(user, emergency):
+	"""Emergency pages are for members; removed emergencies for admins only."""
+	if emergency is None or not is_signed_in(user):
+		return False
+	if emergency.emergency_status == REMOVED:
+		return is_admin(user)
+	return True
+
+
+def can_edit_emergency(user, emergency):
+	return can_coordinate(user, emergency)
+
+
+def can_manage_emergency_checklist(user, emergency):
+	"""Tick the emergency's checklist tasks and sub-tasks."""
+	return can_coordinate(user, emergency)
+
+
+def can_sync_emergency_github(user, emergency):
+	return can_coordinate(user, emergency)
+
+
+def can_close_emergency(user, emergency=None):
+	return is_admin(user)
+
+
+def can_delete_emergency(user, emergency=None):
+	return is_admin(user)
+
+
+def can_view_story(user, emergency):
+	"""Response stories are public, except for removed emergencies."""
+	if emergency is None:
+		return False
+	return emergency.emergency_status != REMOVED or is_admin(user)
+
+
+def can_write_story(user, emergency):
+	return can_coordinate(user, emergency)
+
+
+def can_delete_story(user, emergency=None):
+	return is_admin(user)
+
+
+def can_log_op_review(user, emergency):
+	return can_coordinate(user, emergency)
+
+
+def can_process_op_review(user, review=None):
+	return is_admin(user)
+
+
+def can_assign_emergency_badges(user, emergency):
+	"""Award badges to the members deployed on an emergency."""
+	return can_coordinate(user, emergency)
+
+
+# ---- assignments ---------------------------------------------------------------
+
+def can_create_assignment(user, emergency=None):
+	"""On one emergency: its coordinators and admins. On any emergency (no emergency given): admins."""
+	if emergency is None:
+		return is_admin(user)
+	return can_coordinate(user, emergency)
+
+
+def can_edit_assignment(user, assignment):
+	"""The member on it, the emergency's coordinators and admins."""
+	if assignment is None:
+		return False
+	return is_admin(user) or is_self(user, assignment.user_id) or is_sims_co(user, assignment.emergency_id)
+
+
+def can_change_coordinator_assignment(user, assignment):
+	"""
+	Make an assignment a coordinator one (or stop it being one), or change a coordinator
+	assignment's dates: these grant or extend coordinator rights, so the member on it can't
+	do it alone. The emergency's coordinators and admins can.
+	"""
+	return can_create_assignment(user, assignment.emergency_id)
+
+
+def can_remove_assignment(user, assignment):
+	if assignment is None:
+		return False
+	return is_admin(user) or is_self(user, assignment.user_id)
+
+
+def can_upload_to_assignment(user, assignment):
+	"""Upload a product credited to the assignment's member."""
+	return can_edit_assignment(user, assignment)
+
+
+def can_write_learning(user, assignment):
+	"""The learning survey for an assignment: its member, or an admin."""
+	if assignment is None:
+		return False
+	return is_admin(user) or is_self(user, assignment.user_id)
+
+
+# ---- products ------------------------------------------------------------------
+
+def is_public_product(product):
+	"""Approved for external visitors: shown on the public portfolio and to anyone."""
+	return product.product_status == 'Approved' and bool(product.external)
+
+
+def can_view_product(user, product):
+	"""Public products for everyone, the rest for members, removed ones for admins."""
+	if product is None:
+		return False
+	if product.product_status == REMOVED:
+		return is_admin(user)
+	if is_public_product(product):
+		return True
+	return is_signed_in(user)
+
+
+def can_edit_product(user, product):
+	"""Delete a product (and any later editing): its creator, or an admin."""
+	if product is None:
+		return False
+	return is_admin(user) or (product.creator_id is not None and is_self(user, product.creator_id))
+
+
+def can_review_products(user, emergency):
+	"""Approve or reject an emergency's products for public release."""
+	return can_coordinate(user, emergency)
+
+
+def can_upload_archive_product(user, emergency=None):
+	"""Upload a product straight to an emergency with no author."""
+	return is_admin(user)
+
+
+# ---- members -------------------------------------------------------------------
+
+def can_view_profile(user, member):
+	"""
+	Public profiles for everyone; private ones, and those of accounts that are pending
+	or removed, for members only.
+	"""
+	if member is None:
+		return False
+	if is_signed_in(user):
+		return True
+	return not member.private_profile and member.status not in UNLISTED_ACCOUNT_STATUSES
+
+
+def can_view_member_contact(user, member=None):
+	"""Email addresses and Slack IDs: members only, never visitors."""
+	return is_signed_in(user)
+
+
+def can_view_member_private_fields(user, member):
+	"""
+	Account details beyond the profile page (exact coordinates, account status history,
+	admin flag, password state): the member and admins.
+	"""
+	return is_admin(user) or is_self(user, member)
+
+
+def can_edit_profile(user, member):
+	return is_admin(user) or is_self(user, member)
+
+
+def can_delete_account(user, member):
+	return is_admin(user) or is_self(user, member)
+
+
+def can_approve_members(user):
+	return is_admin(user)
+
+
+# ---- acronyms ------------------------------------------------------------------
+
+def can_view_acronym(user, acronym):
+	"""Approved acronyms are public; pending submissions are for admins."""
+	if acronym is None:
+		return False
+	return acronym.approved_by is not None or is_admin(user)
+
+
+def can_edit_acronym(user, acronym):
+	"""Its submitter, or an admin."""
+	if acronym is None:
+		return False
+	return is_admin(user) or (acronym.added_by is not None and is_self(user, acronym.added_by))
+
+
+def can_approve_acronyms(user):
+	return is_admin(user)
+
+
+# ---- uploaded files (/uploads/<key>) --------------------------------------------
+
+def upload_visibility(key):
+	"""
+	Who may fetch an object from the upload bucket: 'public', 'members' or 'admins'.
+
+	* badges/<name>: badge art, public like the badges gallery.
+	* stories/<name>: response story headers, public like the stories (unless the
+	  emergency is removed).
+	* pictures/<name>: avatars, public when the member's profile is.
+	* product covers (portfolio_cover_images/... and older '...user<id>...' names at the
+	  top of the bucket): public when the product is.
+	* anything else (an orphaned or unknown file): members.
+	"""
+	from SIMS_Portal import db
+	from SIMS_Portal.models import Badge, Emergency, Portfolio, Story, User
+
+	if not key or '..' in key.split('/'):
+		return 'admins'
+	if key.startswith('badges/') or db.session.query(Badge.id).filter(Badge.badge_url == key).first():
+		return 'public'
+	if key.startswith('stories/'):
+		statuses = [s for (s,) in db.session.query(Emergency.emergency_status).join(Story, Story.emergency_id == Emergency.id).filter(Story.header_image == key)]
+		if any(s != REMOVED for s in statuses):
+			return 'public'
+		return 'admins' if statuses else 'members'
+	owners = db.session.query(User).filter(User.image_file == key).all()
+	if owners:
+		return 'public' if any(can_view_profile(None, u) for u in owners) else 'members'
+	products = db.session.query(Portfolio, Emergency.emergency_status).outerjoin(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.image_file == key).all()
+	if products:
+		if any(is_public_product(p) and status != REMOVED for p, status in products):
+			return 'public'
+		if all(p.product_status == REMOVED or status == REMOVED for p, status in products):
+			return 'admins'
+		return 'members'
+	return 'members'
+
+
+def can_view_upload(user, key):
+	visibility = upload_visibility(key)
+	if visibility == 'public':
+		return True
+	if visibility == 'members':
+		return is_signed_in(user)
+	return is_admin(user)
+
+
+# ---- responses for views -------------------------------------------------------
+
+def admin_contacts():
+	"""Active admins, for "ask an administrator" lists."""
+	from SIMS_Portal import db
+	from SIMS_Portal.models import User
+
+	return db.session.query(User).filter(User.is_admin == True, User.status == 'Active').order_by(User.firstname, User.lastname).all()  # noqa: E712
+
+
+def deny(**context):
+	"""
+	Refuse the request: visitors are sent to sign in, members get the 403 page. Extra
+	context (e.g. disaster_coordinator_query, event_name) is passed to errors/403.html.
+	"""
+	from SIMS_Portal import login_manager
+
+	if not is_signed_in(current_user):
+		return login_manager.unauthorized()
+	if not context:
+		abort(403)
+	return render_template('errors/403.html', list_of_admins=admin_contacts(), **context), 403
+
+
+def require_admin():
+	"""For ``blueprint.before_request``: the whole blueprint is for admins."""
+	from SIMS_Portal import login_manager
+
+	if not is_signed_in(current_user):
+		return login_manager.unauthorized()
+	if not is_admin(current_user):
+		abort(403)
+	return None
+
+
+def admin_required(view):
+	"""Route decorator: sign-in required, then admins only (403 for members)."""
+	@wraps(view)
+	def wrapped(*args, **kwargs):
+		refused = require_admin()
+		if refused is not None:
+			return refused
+		return view(*args, **kwargs)
+	return wrapped
+
+
+# ---- templates -----------------------------------------------------------------
+
+TEMPLATE_GLOBALS = (
+	is_signed_in, is_admin, is_self, is_sims_co, can_coordinate, active_coordinators,
+	can_view_emergency, can_edit_emergency, can_manage_emergency_checklist, can_sync_emergency_github,
+	can_close_emergency, can_delete_emergency, can_view_story, can_write_story, can_delete_story,
+	can_log_op_review, can_process_op_review, can_assign_emergency_badges,
+	can_create_assignment, can_edit_assignment, can_change_coordinator_assignment, can_remove_assignment,
+	can_upload_to_assignment, can_write_learning,
+	can_view_product, can_edit_product, can_review_products, can_upload_archive_product,
+	can_view_profile, can_view_member_contact, can_view_member_private_fields, can_edit_profile,
+	can_delete_account, can_approve_members,
+	can_view_acronym, can_edit_acronym, can_approve_acronyms,
+)
+
+
+def init_app(app):
+	"""Make every rule a Jinja global, under its own name."""
+	for rule in TEMPLATE_GLOBALS:
+		app.add_template_global(rule)

@@ -26,7 +26,7 @@
 	<ul class="ui-list">
 		{%- for row in contacts %}
 		{%- set person = row.User if row.User is defined else row %}
-		<li>{{ c.person(person.firstname ~ ' ' ~ person.lastname, href=url_for('users.view_profile', id=person.id), size=32) }}{% if person.email %}<a class="ui-list__end u-text-sm" href="mailto:{{ person.email }}">Email<span class="sr-only"> {{ person.firstname }}</span></a>{% endif %}</li>
+		<li>{{ c.person(person.firstname ~ ' ' ~ person.lastname, href=url_for('users.view_profile', id=person.id), size=32) }}{% if person.email and can_view_member_contact(current_user, person) %}<a class="ui-list__end u-text-sm" href="mailto:{{ person.email }}">Email<span class="sr-only"> {{ person.firstname }}</span></a>{% endif %}</li>
 		{%- endfor %}
 	</ul>
 {% endcall %}

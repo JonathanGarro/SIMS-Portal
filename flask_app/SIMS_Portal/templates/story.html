@@ -21,7 +21,7 @@
 			<h1 class="em-story__title">{{ e.emergency_name }}</h1>
 			<div class="u-cluster">
 				{{ c.status_pill(e.emergency_status, pulse=false) }}
-				{%- if current_user.is_authenticated and current_user.is_admin == 1 %}{{ c.button('Edit story', href='/story/edit/' ~ story_data.emergency_id, size='sm', icon_name='edit') }}{% endif %}
+				{%- if can_write_story(current_user, e) %}{{ c.button('Edit story', href='/story/edit/' ~ story_data.emergency_id, size='sm', icon_name='edit') }}{% endif %}
 				{%- if current_user.is_authenticated %}{{ c.button('Emergency page', href=url_for('emergencies.view_emergency', id=story_data.emergency_id), size='sm', variant='ghost') }}{% endif %}
 			</div>
 		</div>

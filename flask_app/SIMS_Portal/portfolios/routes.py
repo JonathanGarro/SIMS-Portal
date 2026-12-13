@@ -16,7 +16,11 @@ from SIMS_Portal.models import (
 )
 from SIMS_Portal.portfolios.forms import PortfolioUploadForm, NewDocumentationForm
 from SIMS_Portal.users.utils import send_slack_dm
-from SIMS_Portal.main.utils import send_error_message, check_sims_co
+from SIMS_Portal.main.utils import send_error_message
+from SIMS_Portal.permissions import (
+	active_coordinators, can_edit_product, can_view_emergency, can_review_products, can_upload_archive_product,
+	can_upload_to_assignment, deny, is_admin
+)
 from SIMS_Portal.portfolios.utils import (
 	get_full_portfolio, save_portfolio_to_dropbox, save_cover_image,
 	can_view_product, deny_product_access, emergency_products_query,
@@ -62,7 +66,7 @@ def _gallery_base(public):
 		query = query.filter(Portfolio.external == True, Portfolio.product_status == 'Approved')  # noqa: E712
 	else:
 		query = query.filter(Portfolio.product_status != 'Removed')
-	if not (current_user.is_authenticated and current_user.is_admin == 1):
+	if not is_admin(current_user):
 		# removed emergencies stay hidden from everyone but admins
 		query = query.filter(or_(Emergency.emergency_status.is_(None), Emergency.emergency_status != 'Removed'))
 	return query
@@ -237,9 +241,8 @@ def new_portfolio_from_assignment(assignment_id, user_id, emergency_id):
 	if assignment is None or assignment.user_id != user_id or assignment.emergency_id != emergency_id:
 		abort(404)
 	# only the member on the assignment, that emergency's SIMS Remote Coordinators and admins
-	if not (current_user.is_admin == 1 or current_user.id == assignment.user_id or check_sims_co(assignment.emergency_id)):
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	if not can_upload_to_assignment(current_user, assignment):
+		return deny()
 
 	emergency_info = db.session.get(Emergency, assignment.emergency_id)
 	latest_emergency_simsco = None
@@ -313,9 +316,8 @@ def new_portfolio_for_emergency(emergency_id):
 	creators aren't known. The admin is the reviewer, so the product is approved
 	on upload; "Share Publicly" decides whether external visitors see it too.
 	"""
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	if not can_upload_archive_product(current_user):
+		return deny()
 	emergency_info = db.session.get(Emergency, emergency_id)
 	if emergency_info is None:
 		abort(404)
@@ -355,9 +357,7 @@ def view_portfolio(id):
 	if product is None:
 		abort(404)
 	collaborators = _collaborators(product.Portfolio)
-	can_review = False
-	if current_user.is_authenticated and product.Portfolio.product_status == 'Pending Approval':
-		can_review = current_user.is_admin == 1 or check_sims_co(product.Portfolio.emergency_id)
+	can_review = product.Portfolio.product_status == 'Pending Approval' and can_review_products(current_user, product.Portfolio.emergency_id)
 	# more from the same emergency, limited to what this viewer may see
 	related = _gallery_base(public=not current_user.is_authenticated).filter(
 		Portfolio.emergency_id == product.Portfolio.emergency_id, Portfolio.id != product.Portfolio.id,
@@ -385,8 +385,7 @@ def delete_portfolio(id):
 	product = db.session.get(Portfolio, id)
 	if product is None:
 		abort(404)
-	# was `current_user.id == id`, comparing the user's ID to the product's ID
-	if current_user.is_admin == 1 or current_user.id == product.creator_id:
+	if can_edit_product(current_user, product):
 		try:
 			db.session.query(Portfolio).filter(Portfolio.id==id).update({'product_status':'Removed'})
 			db.session.commit()
@@ -407,28 +406,28 @@ def delete_portfolio(id):
 			flash("Error deleting product. Check that the product ID exists.", "danger")
 		return redirect(url_for('main.dashboard'))
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 		
+def _refuse_reviewer(dis_id):
+	"""
+	The response refusing someone who may not review this emergency's products (its
+	coordinators and admins may), or None. The 403 page lists the coordinators to ask.
+	"""
+	emergency = db.session.get(Emergency, dis_id)
+	if emergency is None:
+		abort(404)
+	if can_review_products(current_user, emergency):
+		return None
+	return deny(disaster_coordinator_query=active_coordinators(emergency), event_name=emergency)
+
+
 @portfolios.route('/portfolio/review/<int:dis_id>', methods=['GET', 'POST'])
 @login_required
 def review_portfolio(dis_id):
 	emergency_info = db.session.query(Emergency, EmergencyType, NationalSociety).join(EmergencyType, EmergencyType.emergency_type_go_id == Emergency.emergency_type_id).join(NationalSociety, NationalSociety.ns_go_id == Emergency.emergency_location_id).filter(Emergency.id == dis_id).first()
-	
-	# get list of all SIMS coordinators for event
-	disaster_coordinator_query = db.session.query(Emergency, Assignment, User).join(Assignment, Assignment.emergency_id == Emergency.id).join(User, User.id == Assignment.user_id).filter(Emergency.id == dis_id, Assignment.role == 'SIMS Remote Coordinator').all()
-	# for loop gets the user id of query and appends to list
-	disaster_coordinator_list = []
-	for coordinator in disaster_coordinator_query:
-		disaster_coordinator_list.append(coordinator.User.id)
-	
-	# check if current user is one of the event's coordinators
-	if current_user.id in disaster_coordinator_list or current_user.is_admin == 1:
-		pass
-	else:
-		event_name = db.session.query(Emergency).filter(Emergency.id == dis_id).first()
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins, disaster_coordinator_query=disaster_coordinator_query, event_name=event_name), 403
+	refused = _refuse_reviewer(dis_id)
+	if refused:
+		return refused
 	# get pending products for this emergency	
 	pending_list = db.session.query(Portfolio, Emergency, User).join(Emergency, Emergency.id == Portfolio.emergency_id).outerjoin(User, User.id == Portfolio.creator_id).filter(Portfolio.emergency_id == dis_id, Portfolio.product_status == 'Pending Approval').all()
 
@@ -438,21 +437,17 @@ def review_portfolio(dis_id):
 @portfolios.route('/portfolio/approve/<int:prod_id>/<int:dis_id>', methods=['POST'])
 @login_required
 def approve_portfolio(prod_id, dis_id):
-	# get list of all SIMS coordinators for event
-	disaster_coordinator_query = db.session.query(Emergency, Assignment, User).join(Assignment, Assignment.emergency_id == Emergency.id).join(User, User.id == Assignment.user_id).filter(Emergency.id == dis_id, Assignment.role == 'SIMS Remote Coordinator').all()
+	refused = _refuse_reviewer(dis_id)
+	if refused:
+		return refused
 	product_info = db.session.query(Portfolio).filter(Portfolio.id==prod_id).first()
-	
-	# for loop gets the user id of query and appends to list
-	disaster_coordinator_list = []
-	for coordinator in disaster_coordinator_query:
-		disaster_coordinator_list.append(coordinator.User.id)
-	
+
 	# check that product is associated with that disaster
 	check_record = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id == prod_id, Emergency.id == dis_id).first()
 	
 	
 	# check if current user is one of the event's coordinators, and that the product passed the route is associated with the emergency
-	if (current_user.id in disaster_coordinator_list or current_user.is_admin == 1) and check_record:
+	if check_record:
 		try:
 			db.session.query(Portfolio).filter(Portfolio.id == prod_id).update({'product_status':'Approved'})
 			db.session.commit()
@@ -473,7 +468,7 @@ def approve_portfolio(prod_id, dis_id):
 			flash('Error approving the product.', 'warning')
 		redirect_url = '/portfolio/review/{}'.format(dis_id)
 		return redirect(redirect_url)
-	elif (current_user.id in disaster_coordinator_list or current_user.is_admin == 1) and not check_record:
+	else:
 		log_message = f"[ERROR] User {current_user.id} tried to approve product {prod_id} but got an error."
 		new_log = Log(message=log_message, user_id=current_user.id)
 		db.session.add(new_log)
@@ -482,27 +477,19 @@ def approve_portfolio(prod_id, dis_id):
 		flash('Error approving the product. It looks like that product is not associated with this emergency, or an ID number is wrong. Contact a site administrator.', 'warning')
 		redirect_url = '/portfolio/review/{}'.format(dis_id)
 		return redirect(redirect_url)
-	else:
-		event_name = db.session.query(Emergency).filter(Emergency.id == dis_id).first()
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins, disaster_coordinator_query=disaster_coordinator_query, event_name=event_name), 403
 
 @portfolios.route('/portfolio/reject/<int:prod_id>/<int:dis_id>', methods=['POST'])
 @login_required
 def reject_portfolio(prod_id, dis_id):
-	# get list of all SIMS coordinators for event
-	disaster_coordinator_query = db.session.query(Emergency, Assignment, User).join(Assignment, Assignment.emergency_id == Emergency.id).join(User, User.id == Assignment.user_id).filter(Emergency.id == dis_id, Assignment.role == 'SIMS Remote Coordinator').all()
-	
-	# for loop gets the user id of query and appends to list
-	disaster_coordinator_list = []
-	for coordinator in disaster_coordinator_query:
-		disaster_coordinator_list.append(coordinator.User.id)
-	
+	refused = _refuse_reviewer(dis_id)
+	if refused:
+		return refused
+
 	# check that product is associated with that disaster
 	check_record = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.id == prod_id, Emergency.id == dis_id).first()
 	
 	# check if current user is one of the event's coordinators, and that the product passed the route is associated with the emergency
-	if (current_user.id in disaster_coordinator_list or current_user.is_admin == 1) and check_record:
+	if check_record:
 		try:
 			db.session.query(Portfolio).filter(Portfolio.id == prod_id).update({'product_status':'Personal'})
 			db.session.commit()
@@ -511,20 +498,16 @@ def reject_portfolio(prod_id, dis_id):
 			flash('Error approving the product.', 'warning')
 		redirect_url = '/portfolio/review/{}'.format(dis_id)
 		return redirect(redirect_url)
-	elif (current_user.id in disaster_coordinator_list or current_user.is_admin == 1) and not check_record:
+	else:
 		flash('Error approving the product. It looks like that product is not associated with this emergency, or an ID number is wrong. Contact a site administrator.', 'warning')
 		redirect_url = '/portfolio/review/{}'.format(dis_id)
 		return redirect(redirect_url)
-	else:
-		event_name = db.session.query(Emergency).filter(Emergency.id == dis_id).first()
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins, disaster_coordinator_query=disaster_coordinator_query, event_name=event_name), 403
 
 @portfolios.route('/portfolio/emergency_more/<int:id>')
 @login_required
 def all_emergency_products(id):
 	emergency_info = db.session.get(Emergency, id)
-	if emergency_info is None:
+	if emergency_info is None or not can_view_emergency(current_user, emergency_info):
 		abort(404)
 	emergency_portfolio = emergency_products_query(id).order_by(Portfolio.created_at.desc()).all()
 	return render_template('emergency_more.html', emergency_portfolio=emergency_portfolio, emergency_info=emergency_info)
@@ -532,7 +515,9 @@ def all_emergency_products(id):
 @portfolios.route('/portfolio/profile_more/<int:id>')
 @login_required
 def all_user_products(id):
-	user_info = db.session.query(User).filter(User.id == id).first()
+	user_info = db.session.get(User, id)
+	if user_info is None:
+		abort(404)
 	user_portfolio = get_full_portfolio(id)
 	
 	return render_template('profile_more.html', user_info=user_info, user_portfolio=user_portfolio)
@@ -541,6 +526,8 @@ def all_user_products(id):
 @login_required
 def add_supporter_to_product(product_id):
 	product = db.session.query(Portfolio).filter(Portfolio.id == product_id).first()
+	if product is None or not can_view_product(product, current_user):
+		abort(404)
 	product_owner = product.creator_id
 	user_id = current_user.id
 	collaborators = db.session.query(Portfolio).filter(Portfolio.id == product_id).first()
@@ -580,6 +567,8 @@ def add_supporter_to_product(product_id):
 @login_required
 def remove_supporter_from_product(product_id):
 	product = db.session.query(Portfolio).filter(Portfolio.id == product_id).first()
+	if product is None or not can_view_product(product, current_user):
+		abort(404)
 	product_owner = product.creator_id
 	user_id = current_user.id
 	collaborators = db.session.query(Portfolio).filter(Portfolio.id == product_id).first()
@@ -713,7 +702,7 @@ def api_get_products():
 	emergency_param = request.args.get('emergency_id')
 	
 	if emergency_param:
-		products = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.product_status == "Approved", Emergency.emergency_go_id == emergency_param).order_by(Portfolio.created_at).all()
+		products = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.product_status == "Approved", Portfolio.external == True, Emergency.emergency_status != 'Removed', Emergency.emergency_go_id == emergency_param)  # noqa: E712  (public products only).order_by(Portfolio.created_at).all()
 	else:
 		error_message = {'error': 'No emergency_id provided'}
 		return jsonify(error_message), 400

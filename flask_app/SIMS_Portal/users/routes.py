@@ -31,6 +31,10 @@ from SIMS_Portal.portfolios.utils import get_full_portfolio, is_public_product
 from SIMS_Portal.main import map_data
 from SIMS_Portal.users.utils import download_profile_photo, invite_user_to_github
 from SIMS_Portal.main.utils import send_error_message
+from SIMS_Portal.permissions import (
+	admin_required, can_approve_members, can_delete_account, can_edit_profile, can_view_profile, deny,
+	is_admin, is_self
+)
 from SIMS_Portal.users.directory import (
 	DirectoryFilters, avatar_url, directory_members, directory_facets, filter_members,
 	is_current_assignment, profile_checklist, skill_groups, sort_assignment_history
@@ -269,8 +273,8 @@ def view_profile(id):
 	user_info = db.session.get(User, id)
 	if user_info is None:
 		abort(404)
-	# a private profile is only for logged-in members
-	if user_info.private_profile and not current_user.is_authenticated:
+	# private profiles, and those of pending or removed accounts, are only for logged-in members
+	if not can_view_profile(current_user, user_info):
 		return login_manager.unauthorized()
 	context = _profile_context(user_info, public_products_only=not current_user.is_authenticated)
 	own_profile = current_user.is_authenticated and current_user.id == user_info.id
@@ -425,9 +429,12 @@ def update_profile():
 @users.route('/profile_edit/<int:id>', methods=['GET', 'POST'])
 @login_required
 def update_specified_profile(id):
-	if current_user.is_admin == 1:
+	this_user = db.session.get(User, id)
+	if this_user is None:
+		abort(404)
+	# the admin version of the edit form; members use /profile_edit
+	if is_admin(current_user):
 		form = UpdateAccountForm()
-		this_user = db.session.query(User).filter(User.id==id).first()
 		form.original_email = this_user.email
 		try:
 			ns_association = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.id==id).with_entities(NationalSociety.ns_name).first()[0]
@@ -480,30 +487,31 @@ def update_specified_profile(id):
 		selected_language_names = [language.name for language in this_user.languages]
 		return render_template('profile_edit.html', title='Edit profile', profile_picture=profile_picture, form=form, ns_association=ns_association, edit_user=this_user, admin_edit=True, skill_groups=skill_groups(), selected_skill_names=selected_skill_names, selected_language_names=selected_language_names)
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 
 @users.route('/delete_skill/<int:user_id>/<int:skill_id>', methods=['POST'])
 @login_required
 def delete_skill(user_id, skill_id):
-	if current_user.id == user_id:
+	# from the member's own edit form only (the admin form adds skills but never removes them)
+	if is_self(current_user, user_id):
 		db.session.query(user_skill).filter(user_skill.c.user_id == user_id, user_skill.c.skill_id == skill_id).delete()
 		db.session.commit()
 		flash('Successfully removed skill.', 'success')
 		return redirect(url_for('users.update_profile'))
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 
 @users.route('/save_work_location/<int:user_id>', methods=['GET', 'POST'])
 @login_required
 def save_user_location(user_id):
+	if not can_edit_profile(current_user, user_id):
+		return deny()
 	form = UserLocationForm()
 	if request.method == 'GET':
 		return render_template('save_work_location.html', title='Work location', form=form, user_id=user_id)
 	if request.method == 'POST':
 		if form.validate_on_submit():
-			if current_user.is_admin == 1 or current_user.id == user_id:
+			if can_edit_profile(current_user, user_id):
 				location_query = form.location.data
 				try:
 					found_location = search_location(location_query)
@@ -545,7 +553,7 @@ def save_user_location(user_id):
 @users.route('/confirm_work_location/<int:user_id>', methods=['POST'])
 @login_required
 def confirm_user_location(user_id):
-	if not (current_user.is_admin == 1 or current_user.id == user_id):
+	if not can_edit_profile(current_user, user_id):
 		flash('You are not allowed to edit the locations of other users.', 'danger')
 		return redirect(url_for('users.profile'))
 
@@ -672,11 +680,13 @@ def skip_password_upgrade():
 	return redirect(next_page or url_for('main.dashboard'))
 
 @users.route('/user/approve/<int:id>', methods=['POST'])
-@login_required
+@admin_required
 def approve_user(id):
-	approver_info = db.session.query(User).filter(User.id == current_user.id).first()
-	check_slack_id = db.session.query(User).filter(User.id == id).first()
-	if current_user.is_admin == 1 and check_slack_id.slack_id is not None:
+	approver_info = db.session.get(User, current_user.id)
+	check_slack_id = db.session.get(User, id)
+	if check_slack_id is None:
+		abort(404)
+	if can_approve_members(current_user) and check_slack_id.slack_id is not None:
 		try:
 			db.session.query(User).filter(User.id==id).update({'status':'Active'})
 			db.session.commit()
@@ -693,17 +703,16 @@ def approve_user(id):
 		except:
 			flash("Error approving user. Check that the user ID exists.")
 		return redirect(url_for('portal_admin.admin_approve_members'))
-	elif current_user.is_admin == 1 and check_slack_id.slack_id is None:
+	else:
 		flash("User needs to have a Slack ID updated on their profile.","danger")
 		return redirect(url_for('portal_admin.admin_approve_members'))
-	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 
 @users.route('/user/delete/<int:id>', methods=['POST'])
 @login_required
 def delete_user(id):
-	if current_user.id == id:
+	if not can_delete_account(current_user, id):
+		return deny()
+	if is_self(current_user, id):
 		try:
 			db.session.query(User).filter(User.id==id).update({'status':'Removed'})
 			db.session.commit()
@@ -718,7 +727,7 @@ def delete_user(id):
 		except:
 			flash("Error deleting user. Check that the user ID exists.")
 		return redirect(url_for('users.logout'))
-	elif current_user.is_admin == 1:
+	else:
 		try:
 			db.session.query(User).filter(User.id==id).update({'status':'Removed'})
 			db.session.commit()
@@ -733,14 +742,11 @@ def delete_user(id):
 		except:
 			flash("Error deleting user. Check that the user ID exists.")
 		return redirect(url_for('portal_admin.admin_approve_members'))
-	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 
 @users.route('/user/save_slack_photo/<int:user_id>', methods=['POST'])
 @login_required
 def save_slack_photo_to_profile(user_id):
-	if current_user.id == user_id or current_user.is_admin == 1:
+	if can_edit_profile(current_user, user_id):
 		try:
 			user_info = db.session.query(User).filter(User.id == user_id).first()
 			download_profile_photo(user_info.slack_id)
@@ -763,15 +769,12 @@ def save_slack_photo_to_profile(user_id):
 			flash('There was an error trying to download your photo. Please try again later or contact an administrator.', 'danger')
 			return redirect(url_for("users.profile"))
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 		
 @users.route('/api/users', methods=['GET'])
-@login_required
+@admin_required
 def api_get_users():
 	# returns every member's email, Slack ID and location, so it is for admins only
-	if not current_user.is_admin:
-		abort(403)
 	status_param = request.args.get('status')  
 	
 	if status_param:

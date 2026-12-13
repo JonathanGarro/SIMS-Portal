@@ -37,7 +37,8 @@ def about():
 
 @main.route('/portal_admins')
 def portal_admins():
-	list_admins = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.is_admin == True).all()
+	# active admins only; the template shows their email and Slack only to members
+	list_admins = db.session.query(User, NationalSociety).outerjoin(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.is_admin == True, User.status == 'Active').order_by(User.firstname, User.lastname).all()  # noqa: E712
 	return render_template('portal_admins.html', title='Portal Admins', list_admins=list_admins)
 
 @main.route('/get_slack_id')
@@ -199,6 +200,15 @@ def get_active_emergencies():
 
 @main.route('/uploads/<path:name>')
 def download_file(name):
+    # badge art, story headers and the avatars and covers of public profiles and products
+    # are public; anything else needs a login (see permissions.upload_visibility)
+    from flask_login import current_user
+    from SIMS_Portal import login_manager
+    from SIMS_Portal.permissions import can_view_upload, is_signed_in
+    if not can_view_upload(current_user, name):
+        if not is_signed_in(current_user):
+            return login_manager.unauthorized()
+        abort(404)
     s3 = boto3.resource('s3')
     file_stream = io.BytesIO()
     s3_object = s3.Object(current_app.config['UPLOAD_BUCKET'], name)
@@ -212,6 +222,8 @@ def download_file(name):
         abort(404)
     file_stream.seek(0)
 
+    # security.py marks every response no-store. If uploads are ever made cacheable, only
+    # 'public' ones may be cached by shared caches (CloudFront): the rest are per-person.
     return send_file(file_stream, mimetype=content_type)
 
 

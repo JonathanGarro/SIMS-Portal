@@ -6,19 +6,23 @@
 {% block breadcrumbs %}{{ c.breadcrumb([('Members', url_for('users.members_all') if current_user.is_authenticated else url_for('users.members')), ('Portal administrators', none)]) }}{% endblock %}
 {% block content %}
 <div class="ui-page">
-	{% call c.page_header('Portal administrators', eyebrow='SIMS Portal', lead='Administrators approve new members, review public products and manage badges and support profiles. Contact one if you need access or something looks wrong.') %}{% endcall %}
+	{% call c.page_header('Portal administrators', eyebrow='SIMS Portal', lead='Administrators approve new members, review public products and manage badges and support profiles. Contact one if you need access or something looks wrong.' ~ ('' if current_user.is_authenticated else ' Log in to see their contact details.')) %}{% endcall %}
 	{% call c.data_table(caption='SIMS Portal administrators', stack=true) %}
 		<thead><tr><th scope="col">Administrator</th><th scope="col">National society</th><th scope="col" class="is-end">Contact</th></tr></thead>
 		<tbody>
 		{%- for admin in list_admins %}
 			<tr>
 				<td class="is-entity" data-label="Administrator">{{ c.person(admin.User.firstname ~ ' ' ~ admin.User.lastname, href=url_for('users.view_profile', id=admin.User.id), src=('/uploads/' ~ admin.User.image_file) if admin.User.image_file and admin.User.image_file != 'default.png' else none, size=32, sub=admin.User.job_title) }}</td>
-				<td data-label="National society">{{ admin.NationalSociety.ns_name }}</td>
+				<td data-label="National society">{{ admin.NationalSociety.ns_name if admin.NationalSociety else '' }}</td>
 				<td class="is-end" data-label="Contact">
+					{%- if can_view_member_contact(current_user, admin.User) %}
 					<span class="u-cluster mem-contact">
 						{%- if admin.User.slack_id %}{{ c.button('Slack', href=m.slack_href(admin.User.slack_id), size='sm', icon_name='message', attrs={'target': '_blank', 'rel': 'noopener', 'aria-label': 'Message ' ~ admin.User.firstname ~ ' on Slack'}) }}{% endif %}
 						{%- if admin.User.email %}{{ c.button('Email', href='mailto:' ~ admin.User.email, size='sm', icon_name='inbox', attrs={'aria-label': 'Email ' ~ admin.User.firstname}) }}{% endif %}
 					</span>
+					{%- else %}
+					<a class="u-text-sm" href="{{ url_for('users.login') }}">Log in to contact<span class="sr-only"> {{ admin.User.firstname }}</span></a>
+					{%- endif %}
 				</td>
 			</tr>
 		{%- endfor %}

@@ -90,15 +90,13 @@
 			{%- if pending_products %}<a class="ui-menu__item" href="/portfolio/review/{{ e.id }}">{{ c.icon('clock') }}Review products ({{ pending_products|length }})</a>{% endif %}
 			<a class="ui-menu__item" href="/emergency/edit/{{ e.id }}">{{ c.icon('edit') }}Edit emergency</a>
 			{%- if check_for_story %}<a class="ui-menu__item" href="/story/edit/{{ e.id }}">{{ c.icon('edit') }}Edit response story</a>{% else %}<a class="ui-menu__item" href="/story/create/{{ e.id }}">{{ c.icon('book') }}Create response story</a>{% endif %}
-			{%- if user_is_sims_co %}
-			<a class="ui-menu__item" href="/badge_assignment_simsco/{{ e.id }}">{{ c.icon('award') }}Assign badges</a>
-			<a class="ui-menu__item" href="/operation_review/new/{{ e.id }}">{{ c.icon('message') }}Log operational review</a>
-			{%- endif %}
-			{%- if is_admin %}<a class="ui-menu__item" href="/portfolio/new_for_emergency/{{ e.id }}">{{ c.icon('upload') }}Upload archive product</a>{% endif %}
-			{%- if is_admin %}
+			{%- if can_assign_emergency_badges(current_user, e) %}<a class="ui-menu__item" href="/badge_assignment_simsco/{{ e.id }}">{{ c.icon('award') }}Assign badges</a>{% endif %}
+			{%- if can_log_op_review(current_user, e) %}<a class="ui-menu__item" href="/operation_review/new/{{ e.id }}">{{ c.icon('message') }}Log operational review</a>{% endif %}
+			{%- if can_upload_archive_product(current_user, e) %}<a class="ui-menu__item" href="/portfolio/new_for_emergency/{{ e.id }}">{{ c.icon('upload') }}Upload archive product</a>{% endif %}
+			{%- if can_close_emergency(current_user, e) or can_delete_emergency(current_user, e) %}
 			<div class="ui-menu__sep"></div>
-			{%- if is_active %}<button class="ui-menu__item" type="button" data-drawer-open="em-closeout">{{ c.icon('checkc') }}Close out emergency</button>{% endif %}
-			<button class="ui-menu__item em-danger" type="button" data-drawer-open="em-delete">{{ c.icon('trash') }}Delete emergency</button>
+			{%- if is_active and can_close_emergency(current_user, e) %}<button class="ui-menu__item" type="button" data-drawer-open="em-closeout">{{ c.icon('checkc') }}Close out emergency</button>{% endif %}
+			{%- if can_delete_emergency(current_user, e) %}<button class="ui-menu__item em-danger" type="button" data-drawer-open="em-delete">{{ c.icon('trash') }}Delete emergency</button>{% endif %}
 			{%- endif %}
 			{%- endif %}
 		{% endcall %}
@@ -403,7 +401,7 @@
 				<section class="ui-section" aria-labelledby="em-op-reviews-h">
 					<div class="ui-section-head">
 						<h2 class="ui-section-head__title" id="em-op-reviews-h">Operational reviews {{ c.count(existing_reviews|length) }}</h2>
-						{%- if user_is_sims_co %}{{ c.button('Log a review', href='/operation_review/new/' ~ e.id, size='sm', icon_name='plus') }}{% endif %}
+						{%- if can_log_op_review(current_user, e) %}{{ c.button('Log a review', href='/operation_review/new/' ~ e.id, size='sm', icon_name='plus') }}{% endif %}
 					</div>
 					{%- if existing_reviews %}
 					{% call c.data_table(caption='Operational reviews for this response', stack=true) %}
@@ -488,8 +486,7 @@
 	</div>
 
 	{#- ---- confirmations (admins) ---- -#}
-	{%- if is_admin %}
-	{%- if is_active %}
+	{%- if is_active and can_close_emergency(current_user, e) %}
 	{% call c.drawer('em-closeout', 'Close out this emergency?') %}
 		<div class="u-stack">
 			<p class="u-m-0">Closing out means SIMS has finished the response phase: all support has ended and no more assignments will be made.</p>
@@ -498,6 +495,7 @@
 		</div>
 	{% endcall %}
 	{%- endif %}
+	{%- if can_delete_emergency(current_user, e) %}
 	{% call c.drawer('em-delete', 'Delete this emergency?') %}
 		<div class="u-stack">
 			<p class="u-m-0">Deleting marks the emergency as <strong>Removed</strong>. Records linked to it stay, but it disappears from lists and the portfolio. Only delete emergencies that should not appear in our operational history.</p>

@@ -3,6 +3,7 @@ from flask import current_app
 from itsdangerous import URLSafeTimedSerializer as Serializer
 from datetime import datetime
 from flask_login import UserMixin
+from sqlalchemy import event
 from sqlalchemy.sql import func
 from sqlalchemy.ext.hybrid import hybrid_property
 import requests
@@ -371,6 +372,9 @@ class Emergency(db.Model):
 	dropbox_url = db.Column(db.String)
 	trello_url = db.Column(db.String)
 	github_repo = db.Column(db.String)
+	# when it was last closed out (set whenever the status becomes 'Closed', cleared if it
+	# reopens); coordinator rights end a set time after it (see permissions.py)
+	closed_at = db.Column(db.DateTime)
 
 	emergency_type_id = db.Column(db.Integer, db.ForeignKey('emergencytype.id'))
 
@@ -401,6 +405,13 @@ class Emergency(db.Model):
 
 	def __repr__(self):
 		return f"Emergency('{self.emergency_name}','{self.emergency_glide}','{self.emergency_go_id}','{self.emergency_location_id}','{self.emergency_type_id}','{self.emergency_review_id}','{self.activation_details}','{self.emergency_type_id}')"
+
+@event.listens_for(Emergency.emergency_status, 'set')
+def _record_closeout(emergency, value, oldvalue, initiator):
+	if value == 'Closed' and oldvalue != 'Closed':
+		emergency.closed_at = datetime.utcnow()
+	elif value != 'Closed':
+		emergency.closed_at = None
 
 class EmergencyType(db.Model):
 	__tablename__ = 'emergencytype'

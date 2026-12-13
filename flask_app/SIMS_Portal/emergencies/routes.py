@@ -27,7 +27,11 @@ from SIMS_Portal.emergencies.utils import (
 	availability_timeframes, available_weekdays, role_group,
 	cumulative_series, as_datetime, emergency_activity
 )
-from SIMS_Portal.main.utils import check_sims_co
+from SIMS_Portal.permissions import (
+	can_close_emergency, can_coordinate, can_delete_emergency, can_edit_emergency,
+	can_manage_emergency_checklist, can_sync_emergency_github, can_view_emergency, deny, is_admin as user_is_admin,
+	is_sims_co
+)
 from SIMS_Portal.portfolios.utils import emergency_products_query, is_public_product
 from SIMS_Portal.learnings.utils import request_learnings
 from SIMS_Portal.tasks.utils import GitHubSyncError, get_issues, github_issues_for_repo
@@ -189,17 +193,16 @@ def view_emergency(id):
 		outerjoin(EmergencyType, EmergencyType.emergency_type_go_id == Emergency.emergency_type_id).\
 		outerjoin(NationalSociety, NationalSociety.ns_go_id == Emergency.emergency_location_id).\
 		filter(Emergency.id == id).first()
-	if emergency_info is None:
+	# removed emergencies are for admins only
+	if emergency_info is None or not can_view_emergency(current_user, emergency_info.Emergency):
 		abort(404)
 	emergency = emergency_info.Emergency
 	is_active = emergency.emergency_status == 'Active'
-	is_admin = current_user.is_admin == 1
 	today = datetime.today()
 
-	# coordinators listed on any of this emergency's assignments (as before: any status)
-	sims_co_ids = {a.user_id for a in db.session.query(Assignment.user_id).filter(Assignment.emergency_id == id, Assignment.role == 'SIMS Remote Coordinator')}
-	user_is_sims_co = current_user.id in sims_co_ids
-	can_coordinate = is_admin or user_is_sims_co
+	# coordinators whose rights are in force (see permissions.py), and admins
+	user_is_sims_co = is_sims_co(current_user, emergency)
+	user_can_coordinate = can_coordinate(current_user, emergency)
 
 	# everyone on the response: active assignments, grouped into coordinators, remote
 	# supporters and field / other roles (any role not in the first two, so nobody is hidden)
@@ -269,7 +272,7 @@ def view_emergency(id):
 	issues_list = github_issues_for_repo(emergency.github_repo)
 	open_issues = [i for i in issues_list if i.state == 'open']
 
-	checklist = emergency_checklist(id) if can_coordinate else None
+	checklist = emergency_checklist(id) if user_can_coordinate else None
 
 	activity = emergency_activity(
 		emergency,
@@ -286,9 +289,8 @@ def view_emergency(id):
 		emergency=emergency,
 		emergency_info=emergency_info,
 		is_active=is_active,
-		is_admin=is_admin,
 		user_is_sims_co=user_is_sims_co,
-		can_coordinate=can_coordinate,
+		can_coordinate=user_can_coordinate,
 		team=team,
 		people_count=len(people_ids),
 		joined_this_week=joined_this_week,
@@ -323,6 +325,11 @@ def view_emergency(id):
 @emergencies.route('/emergency/manage_checklist/update/task/<int:emergency_id>/<int:task_id>', methods=['POST'])
 @login_required
 def update_task_from_emergency(emergency_id, task_id):
+	emergency = db.session.get(Emergency, emergency_id)
+	if emergency is None:
+		abort(404)
+	if not can_manage_emergency_checklist(current_user, emergency):
+		return deny()
 	form = UpdateEmergenyChecklistForm()
 
 	if form.validate_on_submit():
@@ -347,8 +354,8 @@ def edit_emergency(id):
 	emergency_info = db.session.get(Emergency, id)
 	if emergency_info is None:
 		abort(404)
-	if not (current_user.is_admin or check_sims_co(id)):
-		abort(403)
+	if not can_edit_emergency(current_user, emergency_info):
+		return deny()
 	form = UpdateEmergencyForm()
 	if form.validate_on_submit():
 		emergency_info.emergency_name = form.emergency_name.data
@@ -395,9 +402,10 @@ def edit_emergency(id):
 @emergencies.route('/emergency/refresh_github/<int:id>', methods=['POST'])
 @login_required
 def refresh_emergency_github(id):
-	user_is_sims_co = check_sims_co(id)
-	if current_user.is_admin == True or user_is_sims_co:
-		emergency_github_repo = db.session.query(Emergency).filter(Emergency.id == id).first()
+	emergency_github_repo = db.session.get(Emergency, id)
+	if emergency_github_repo is None:
+		abort(404)
+	if can_sync_emergency_github(current_user, emergency_github_repo):
 		try:
 			get_issues(emergency_github_repo.github_repo)
 			flash('Sync with GitHub issues for this emergency successful.', 'success')
@@ -405,8 +413,7 @@ def refresh_emergency_github(id):
 			flash(f'Could not sync GitHub issues for this emergency. {e}', 'warning')
 		return redirect(url_for('emergencies.view_emergency', id=id))
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 
 @emergencies.route('/emergency/gantt/<int:id>')
 @login_required
@@ -417,7 +424,7 @@ def emergency_gantt(id):
 	or to the end of the response once it is closed.
 	"""
 	emergency_info = db.session.get(Emergency, id)
-	if emergency_info is None:
+	if emergency_info is None or not can_view_emergency(current_user, emergency_info):
 		abort(404)
 	rows = db.session.query(Assignment, User).join(User, User.id == Assignment.user_id).\
 		filter(Assignment.emergency_id == id, Assignment.assignment_status == 'Active').\
@@ -458,9 +465,11 @@ def emergency_gantt(id):
 @emergencies.route('/emergency/closeout/<int:id>', methods=['POST'])
 @login_required
 def closeout_emergency(id):
-	if current_user.is_admin == 1:
+	if can_close_emergency(current_user):
 		try:
-			db.session.query(Emergency).filter(Emergency.id==id).update({'emergency_status':'Closed'})
+			# set on the record (not a bulk update) so closed_at is recorded too; coordinator
+			# rights end a set time after it (permissions.py)
+			db.get_or_404(Emergency, id).emergency_status = 'Closed'
 			db.session.commit()
 
 			# request learnings from remote supporters
@@ -472,13 +481,12 @@ def closeout_emergency(id):
 			flash("Error closing emergency. Check that the emergency ID exists.")
 		return redirect(url_for('main.dashboard'))
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 
 @emergencies.route('/emergency/delete/<int:id>', methods=['POST'])
 @login_required
 def delete_emergency(id):
-	if current_user.is_admin == 1:
+	if can_delete_emergency(current_user):
 		try:
 			db.session.query(Emergency).filter(Emergency.id==id).update({'emergency_status':'Removed'})
 			db.session.commit()
@@ -494,8 +502,7 @@ def delete_emergency(id):
 			flash("Error deleting emergency. Check that the emergency ID exists.")
 		return redirect(url_for('main.dashboard'))
 	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+		return deny()
 
 @emergencies.route('/api/emergencies', methods=['GET'])
 def api_get_emergencies():
@@ -531,6 +538,10 @@ def api_get_emergencies():
 		.join(national_society_alias, national_society_alias.ns_go_id == emergency_alias.emergency_location_id)
 		.group_by(emergency_alias.id, emergency_type_alias.emergency_type_name, national_society_alias.iso3, national_society_alias.country_name, subquery.c.assignment_count)
 	)
+
+	# removed (deleted) emergencies are for admins only
+	if not user_is_admin(current_user):
+		query = query.filter(emergency_alias.emergency_status != 'Removed')
 
 	if status_param:
 		query = query.filter(emergency_alias.emergency_status == status_param)
@@ -580,7 +591,7 @@ def update_subtask_from_emergency(emergency_id, assignment_checklist_id, subtask
 		flash(message, category)
 		return redirect(url_for('emergencies.view_emergency', id=emergency_id))
 
-	if not (check_sims_co(emergency_id) or current_user.is_admin == 1):
+	if not can_manage_emergency_checklist(current_user, db.session.get(Emergency, emergency_id)):
 		if is_htmx:
 			return '', 403
 		return done('You do not have permission to edit this sub-task.', 'danger')
