@@ -28,7 +28,7 @@ from SIMS_Portal.emergencies.utils import (
 	cumulative_series, as_datetime, emergency_activity
 )
 from SIMS_Portal.permissions import (
-	can_close_emergency, can_coordinate, can_delete_emergency, can_edit_emergency,
+	can_activate_emergency, can_close_emergency, can_coordinate, can_delete_emergency, can_edit_emergency,
 	can_manage_emergency_checklist, can_sync_emergency_github, can_view_emergency, deny, is_admin as user_is_admin,
 	is_sims_co
 )
@@ -98,6 +98,8 @@ def view_all_emergencies():
 @emergencies.route('/emergency/new', methods=['GET', 'POST'])
 @login_required
 def new_emergency():
+	if not can_activate_emergency(current_user):
+		return deny()
 	form = NewEmergencyForm()
 	if form.validate_on_submit():
 		emergency = Emergency(

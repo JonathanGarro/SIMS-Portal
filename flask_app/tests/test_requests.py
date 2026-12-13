@@ -1,6 +1,7 @@
 """Requests (docs/v2/11-requests.md): the lifecycle, who may do what, the ops room board and
 its htmx actions, the member form, the field intake link, notifications, the home page
 and the delivery metrics."""
+import hashlib
 import re
 from datetime import date, datetime, timedelta
 
@@ -279,8 +280,12 @@ def test_notification_message_mentions_the_request():
 # ---------- field intake ----------
 
 def _make_link(app):
-	_client(app, COORD_ID).post('/emergency/1/requests/intake-link')
-	return service.live_intake_link(1)
+	"""Make a link as the coordinator; returns the stored link with .token, the token read
+	from the one time the board shows it."""
+	html = _client(app, COORD_ID).post('/emergency/1/requests/intake-link', headers=HX).get_data(as_text=True)
+	link = service.live_intake_link(1)
+	link.token = re.search(r'/ask/([A-Za-z0-9_-]+)"', html).group(1)
+	return link
 
 
 def test_only_coordinators_make_intake_links(app, people):
@@ -291,6 +296,24 @@ def test_only_coordinators_make_intake_links(app, people):
 	second = _make_link(app)
 	assert second.token != first.token
 	assert db.session.get(RequestIntakeLink, first.id).revoked_at is not None
+
+
+def test_intake_links_are_stored_hashed_and_shown_once(app, people):
+	link = _make_link(app)
+	assert link.token_hash == hashlib.sha256(link.token.encode()).hexdigest()
+	assert link.token not in link.token_hash
+	board = _client(app, COORD_ID).get('/emergency/1').get_data(as_text=True)
+	assert link.token not in board and 'Field intake link is on' in board
+
+
+def test_intake_link_made_without_htmx_is_shown_on_the_next_page_only(app, people):
+	coord = _client(app, COORD_ID)
+	response = coord.post('/emergency/1/requests/intake-link')
+	assert response.status_code == 302
+	first = coord.get('/emergency/1').get_data(as_text=True)
+	token = re.search(r'/ask/([A-Za-z0-9_-]+)"', first).group(1)
+	assert service.usable_intake_link(token) is not None
+	assert token not in coord.get('/emergency/1').get_data(as_text=True)
 
 
 def test_visitor_can_ask_through_the_link(app, people):
@@ -338,6 +361,10 @@ def test_intake_is_rate_limited(app, people):
 
 def test_intake_needs_csrf(app, people):
 	link = _make_link(app)
+	# the tests share one app context: drop the CSRF token Flask-WTF cached on g while
+	# rendering the coordinator's board, or the visitor's page would reuse it
+	from flask import g
+	g.pop('csrf_token', None)
 	app.config['WTF_CSRF_ENABLED'] = True
 	try:
 		client = app.test_client()

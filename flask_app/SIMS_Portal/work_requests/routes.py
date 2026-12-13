@@ -42,8 +42,9 @@ def _request_or_404(request_id):
 	return req
 
 
-def _board_html(emergency, oob=False):
-	return render_template('requests/_board.html', emergency=emergency, oob=oob, ctx=service.board_context(emergency, current_user))
+def _board_html(emergency, oob=False, new_token=None):
+	return render_template('requests/_board.html', emergency=emergency, oob=oob,
+		ctx=service.board_context(emergency, current_user, new_token=new_token))
 
 
 def _detail_context(req, error=None):
@@ -261,10 +262,14 @@ def intake(token):
 def make_intake_link(emergency_id):
 	emergency = _emergency_or_404(emergency_id)
 	try:
-		service.new_intake_link(emergency, current_user)
+		link = service.new_intake_link(emergency, current_user)
 	except service.RequestError as error:
 		return _intake_answer(emergency, error.message, 'danger', error.status)
-	return _intake_answer(emergency, 'New intake link made. Any earlier link stopped working.')
+	message = 'New intake link made. Copy it now: it is shown only once. Any earlier link stopped working.'
+	if not _is_htmx():
+		service.remember_new_intake_link(link)
+		return _intake_answer(emergency, message)
+	return _toast(make_response(_board_html(emergency, new_token=link.raw_token)), message)
 
 
 @work_requests.route('/emergency/<int:emergency_id>/requests/intake-link/revoke', methods=['POST'])

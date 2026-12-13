@@ -26,13 +26,19 @@
 		<div class="ui-card__body u-stack u-stack--sm">
 			{%- set link = ctx.intake_link %}
 			{%- if link %}
-			{%- set url = url_for('work_requests.intake', token=link.token, _external=True) %}
+			{%- set made = link.created_at.day ~ ' ' ~ link.created_at.strftime('%b') ~ ((' by ' ~ link.created_by.firstname ~ ' ' ~ link.created_by.lastname) if link.created_by else '') %}
+			{%- set uses = (link.use_count or 0) ~ ' time' ~ ('s' if (link.use_count or 0) != 1 else '') %}
+			{%- if ctx.new_intake_token %}
+			{%- set url = url_for('work_requests.intake', token=ctx.new_intake_token, _external=True) %}
 			<label class="ui-label" for="rq-intake-url">Field intake link</label>
 			<div class="rq-copy" x-data>
 				<input class="ui-input u-ltr" id="rq-intake-url" type="text" readonly value="{{ url }}" x-ref="url" x-on:focus="$el.select()" aria-describedby="rq-intake-help">
 				<button class="ui-btn ui-btn--secondary" type="button" x-on:click="navigator.clipboard && navigator.clipboard.writeText($refs.url.value); SIMS.toast('Link copied.', 'success')">{{ c.icon('link') }}<span>Copy</span></button>
 			</div>
-			<p class="ui-help u-m-0" id="rq-intake-help">Anyone with this link can ask for support on {{ emergency.emergency_name }} without an account. They see nothing else. Made {{ link.created_at.day }} {{ link.created_at.strftime('%b') }}{% if link.created_by %} by {{ link.created_by.firstname }} {{ link.created_by.lastname }}{% endif %} · used {{ link.use_count or 0 }} time{{ 's' if (link.use_count or 0) != 1 }}.</p>
+			<p class="ui-help u-m-0" id="rq-intake-help"><strong>Copy it now: this is the only time the Portal shows it.</strong> Anyone with this link can ask for support on {{ emergency.emergency_name }} without an account. They see nothing else.</p>
+			{%- else %}
+			<p class="u-text-sm u-m-0 u-measure"><strong>Field intake link is on.</strong> Made {{ made }} · used {{ uses }}. The Portal keeps only a fingerprint of the link, so it can't show it again: if nobody has it, make a new one.</p>
+			{%- endif %}
 			<div class="u-cluster">
 				{{ rq.action(url_for('work_requests.make_intake_link', emergency_id=emergency.id), 'Make a new link', 'rq-board', icon_name='refresh') }}
 				{{ rq.action(url_for('work_requests.revoke_intake_link', emergency_id=emergency.id), 'Turn off', 'rq-board', variant='ghost', icon_name='x', sr='the field intake link') }}

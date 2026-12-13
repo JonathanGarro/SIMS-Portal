@@ -196,10 +196,19 @@ def can_delete_emergency(user, emergency=None):
 	return is_admin(user)
 
 
+def is_regional_focal_point(user):
+	"""Named as a focal point for at least one region."""
+	if not is_signed_in(user):
+		return False
+	from SIMS_Portal import db
+	from SIMS_Portal.models import RegionalFocalPoint
+	return db.session.query(RegionalFocalPoint.id).filter_by(focal_point_id=user.id).first() is not None
+
+
 def can_activate_emergency(user):
-	"""Start a new emergency record (the activation wizard or the blank form). Today's rule,
-	unchanged: any signed-in member (Pending and Removed accounts can't sign in)."""
-	return is_signed_in(user)
+	"""Start a new emergency record (the activation wizard or the blank form): admins and
+	regional focal points only (owner decision, 2026-12-13; before 2.0 any member could)."""
+	return is_admin(user) or is_regional_focal_point(user)
 
 
 def can_manage_emergency_setup(user, emergency, started_by=None):
@@ -648,7 +657,7 @@ def admin_required(view):
 TEMPLATE_GLOBALS = (
 	is_signed_in, is_admin, is_self, is_sims_co, can_coordinate, active_coordinators,
 	can_view_emergency, can_edit_emergency, can_manage_emergency_checklist, can_sync_emergency_github,
-	can_close_emergency, can_delete_emergency, can_activate_emergency, can_manage_emergency_setup, can_view_story, can_write_story, can_delete_story,
+	can_close_emergency, can_delete_emergency, can_activate_emergency, is_regional_focal_point, can_manage_emergency_setup, can_view_story, can_write_story, can_delete_story,
 	can_log_op_review, can_process_op_review, can_assign_emergency_badges,
 	can_create_assignment, can_edit_assignment, can_change_coordinator_assignment, can_remove_assignment,
 	can_upload_to_assignment, can_write_learning,

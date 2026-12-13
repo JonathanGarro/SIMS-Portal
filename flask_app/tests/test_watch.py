@@ -360,9 +360,17 @@ def test_board_lists_events_by_level_with_national_societies(member_client, http
 	assert 'Test Red Cross' in html  # Testland's national society
 	assert 'Test Flood' in html and 'responding' in html  # GLIDE match to the seeded emergency
 	assert '125,000' in html
-	# members can't create emergencies on 2.0 (admins only), so no button
-	assert '/emergency/activate' not in html
 	assert 'Admin digest' not in html
+	# the seeded member is a regional focal point, so may start a response
+	assert '/emergency/activate?gdacs=' in html
+
+
+def test_members_who_cannot_activate_get_no_start_button(member_client, http):
+	from SIMS_Portal.models import RegionalFocalPoint
+	RegionalFocalPoint.query.filter_by(focal_point_id=MEMBER_ID).delete()
+	db.session.commit()
+	service.refresh_watch()
+	assert '/emergency/activate' not in member_client.get('/watch').get_data(as_text=True)
 
 
 def test_admins_get_start_a_response_and_the_digest(admin_client, http):

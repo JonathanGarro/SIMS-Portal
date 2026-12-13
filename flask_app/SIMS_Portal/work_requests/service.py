@@ -380,10 +380,17 @@ def new_intake_link(emergency, user):
 	if emergency.emergency_status in ('Closed', 'Removed'):
 		raise RequestError('This emergency is closed: it no longer takes requests.')
 	_revoke_all(emergency.id, user)
-	link = RequestIntakeLink(emergency_id=emergency.id, token=secrets.token_urlsafe(24), created_by_id=user.id)
+	raw = secrets.token_urlsafe(24)
+	link = RequestIntakeLink(emergency_id=emergency.id, token_hash=hash_intake_token(raw), created_by_id=user.id)
 	db.session.add(link)
 	db.session.commit()
+	link.raw_token = raw
 	return link
+
+
+def hash_intake_token(raw):
+	from SIMS_Portal.api.tokens import hash_token
+	return hash_token(raw)
 
 
 def revoke_intake_link(emergency, user):
@@ -408,7 +415,7 @@ def usable_intake_link(token):
 	failure looks the same to the caller."""
 	if not token or len(token) > 64:
 		return None
-	link = db.session.query(RequestIntakeLink).filter(RequestIntakeLink.token == token).first()
+	link = db.session.query(RequestIntakeLink).filter(RequestIntakeLink.token_hash == hash_intake_token(token)).first()
 	if link is None or link.revoked_at is not None:
 		return None
 	emergency = db.session.get(Emergency, link.emergency_id)
@@ -472,10 +479,35 @@ def duration_label(hours):
 	return f'{text} days'
 
 
-def board_context(emergency, user):
-	"""What the operations room's Requests tab needs."""
+NEW_INTAKE_SESSION_KEY = 'rq_new_intake_link'
+
+
+def remember_new_intake_link(link):
+	"""Keep a just-made link's address for the next page only (after a plain, non-htmx POST)."""
+	from flask import session
+	session[NEW_INTAKE_SESSION_KEY] = {'emergency_id': link.emergency_id, 'token': link.raw_token}
+
+
+def _take_new_intake_token(emergency_id):
+	from flask import has_request_context, session
+	if not has_request_context():
+		return None
+	kept = session.get(NEW_INTAKE_SESSION_KEY)
+	if not kept or kept.get('emergency_id') != emergency_id:
+		return None
+	session.pop(NEW_INTAKE_SESSION_KEY, None)
+	return kept.get('token')
+
+
+def board_context(emergency, user, new_token=None):
+	"""What the operations room's Requests tab needs. new_token: the token of a link made
+	in this request, the only time its address can be shown."""
 	items = emergency_requests(emergency.id)
+	can_manage = perm.can_manage_request_intake(user, emergency)
+	if can_manage and new_token is None:
+		new_token = _take_new_intake_token(emergency.id)
 	return {
+		'new_intake_token': new_token if can_manage else None,
 		'requests': items,
 		'metrics': delivery_metrics(items),
 		'intake_link': live_intake_link(emergency.id) if perm.can_manage_request_intake(user, emergency) else None,

@@ -65,3 +65,28 @@ Each phase ships on its own. Estimates are the agents' rough ones for a single d
 - **AI and data protection:** which provider, if any, is acceptable for tagging and Ask SIMS, and what IFRC data protection needs to approve. Permission filtering must happen before any data reaches a model.
 - **Partners:** GO service token (field reports, surge data), ReliefWeb app name, Microsoft/IFRC tenant for sign-in, and whether products may be published outside SIMS.
 - **Personal data:** availability, workload and wellbeing signals need opt-in and a data protection review before they are built.
+
+## Decided (2026-12-13)
+
+Settled by the portal owner; the build follows these.
+
+- Coordinator rights last 30 days after the coordinator assignment ends or the emergency closes. Admins act as coordinators on every emergency.
+- Product files stay in the `sims-portal-uploads` bucket, and new uploads keep being mirrored to Dropbox.
+- The public `/api/emergencies` feed no longer returns `slack_channel` or `activation_details` (PR #227).
+- Only admins and regional focal points can start a response, whether through the activation wizard, the blank form or the watch board.
+- New GitHub repositories for responses are created private.
+- Slack sign-in uses the main SIMS workspace, and members who sign in with Slack are exempt from the portal's password rules.
+- The portal gets a GO API token and a ReliefWeb app name. Until the GO token arrives, the public GO API is used.
+- Review requests go to every active coordinator of the emergency. A resubmitted product notifies the reviewers again. The fixed list of reject reasons ships as is.
+- Decision emails to authors (`NOTIFY_PRODUCT_DECISIONS`) stay off at launch.
+- A new version of a public template goes back to review before it is public again, and only admins can make a template public.
+- Watch followers are notified once per alert level: once at Orange, and again if the event goes Red.
+- Members can volunteer for a request only after a coordinator has triaged it.
+- Request intake tokens are stored hashed; the link is shown once, when it is made.
+
+## To do
+
+- **Template repository for new responses.** There is none today. Create one (README, folder layout, issue templates, labels), then point the activation wizard's GitHub step at it.
+- **GO API token.** Request one from the IFRC GO team, then set `GO_API_TOKEN`.
+- **ReliefWeb app name.** Request one, then set `RELIEFWEB_APPNAME`.
+- **Slack app for sign-in.** Turn on "Sign in with Slack" in the SIMS Slack app and add the portal's redirect address.

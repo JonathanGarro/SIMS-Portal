@@ -330,14 +330,10 @@ KIND_LABELS.update({
 # --- matching for the page -------------------------------------------------------------
 
 def can_start_response(user):
-	"""Who sees "Start a response": the rule for creating an emergency. Uses
-	permissions.can_create_emergency once it exists; until then admins, as the 2.0
-	emergencies page shows "New emergency" only to them."""
-	from SIMS_Portal import permissions
-	rule = getattr(permissions, 'can_create_emergency', None)
-	if rule is not None:
-		return bool(rule(user))
-	return permissions.is_admin(user)
+	"""Who sees "Start a response": the same rule as the activation wizard (admins and
+	regional focal points)."""
+	from SIMS_Portal.permissions import can_activate_emergency
+	return can_activate_emergency(user)
 
 
 def start_response_url(event):

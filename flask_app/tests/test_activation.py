@@ -7,7 +7,7 @@ from SIMS_Portal import db
 from SIMS_Portal.activation import steps as steps_module
 from SIMS_Portal.go.client import clear_search_cache
 from SIMS_Portal.models import (
-	AssignmentChecklist, AssignmentSubTask, Emergency, EmergencySetupStep, GoEventCache, Job, User,
+	AssignmentChecklist, AssignmentSubTask, Emergency, EmergencySetupStep, GoEventCache, Job, RegionalFocalPoint, User,
 )
 from tests.conftest import _login
 from tests.go_fakes import go_down, standard_go
@@ -74,12 +74,28 @@ def test_visitors_are_sent_to_sign_in(client):
 	assert Emergency.query.filter_by(emergency_go_id=7421).count() == 0
 
 
-def test_members_may_activate_as_today(member_client, go):
-	# today's rule (/emergency/new): any signed-in member may create an emergency
+def test_regional_focal_points_may_activate(member_client, go):
+	# the seeded member is a regional focal point
 	page = member_client.get('/emergency/activate').get_data(as_text=True)
 	assert 'Start a response' in page and 'actWizard' in page and 'activation.css' in page
 	response = member_client.post('/emergency/activate', data=form())
 	assert response.status_code == 302 and created() is not None
+
+
+def test_other_members_may_not_activate(member_client, go):
+	RegionalFocalPoint.query.filter_by(focal_point_id=MEMBER_ID).delete()
+	db.session.commit()
+	assert member_client.get('/emergency/activate').status_code == 403
+	assert member_client.post('/emergency/activate', data=form()).status_code == 403
+	assert member_client.get('/emergency/activate/search?q=flood').status_code == 403
+	assert member_client.get('/emergency/new').status_code == 403
+	assert created() is None
+	assert '/emergency/activate' not in member_client.get('/emergencies/all').get_data(as_text=True)
+
+
+def test_admins_may_activate(admin_client, go):
+	assert admin_client.get('/emergency/activate').status_code == 200
+	assert 'Start a response' in admin_client.get('/emergencies/all').get_data(as_text=True)
 
 
 # --- step 1: search -----------------------------------------------------------------------

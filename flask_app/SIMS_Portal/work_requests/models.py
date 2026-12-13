@@ -151,13 +151,14 @@ class RequestIntakeLink(db.Model):
 	emergency. Only one is live per emergency: making a new one revokes the old."""
 	__tablename__ = 'request_intake_link'
 	__table_args__ = (
-		db.Index('ix_request_intake_link_token', 'token', unique=True),
+		db.Index('ix_request_intake_link_token_hash', 'token_hash', unique=True),
 		db.Index('ix_request_intake_link_emergency_id', 'emergency_id'),
 	)
 
 	id = db.Column(db.Integer, primary_key=True)
 	emergency_id = db.Column(db.Integer, db.ForeignKey('emergency.id', ondelete='CASCADE'), nullable=False)
-	token = db.Column(db.String(64), nullable=False)
+	# sha256 of the token in the link; the link itself is shown once, when it is made
+	token_hash = db.Column(db.String(64), nullable=False)
 	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
 	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
 	revoked_at = db.Column(db.DateTime)
@@ -167,6 +168,8 @@ class RequestIntakeLink(db.Model):
 
 	emergency = db.relationship('Emergency')
 	created_by = db.relationship('User', foreign_keys=[created_by_id])
+
+	raw_token = None  # set only on the link just made, never stored
 
 	@property
 	def is_live(self):
