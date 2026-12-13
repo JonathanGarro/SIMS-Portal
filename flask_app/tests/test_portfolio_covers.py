@@ -5,10 +5,11 @@ import pytest
 from PIL import Image, ImageDraw
 
 from SIMS_Portal import db
-from SIMS_Portal.models import Portfolio
+from SIMS_Portal.models import Job, Portfolio, ProductAsset
 from SIMS_Portal.portfolios import covers
 from SIMS_Portal.portfolios import routes as portfolio_routes
 from SIMS_Portal.portfolios import utils as portfolio_utils
+from SIMS_Portal.storage import get_storage
 from tests.seed import MEMBER_ID
 
 # assignment 1 in the seed data is MEMBER_ID's, on emergency 1
@@ -108,25 +109,23 @@ def test_encoding_uses_jpeg_for_pages_and_png_for_placeholders():
 	assert (ext, content_type) == ('.png', 'image/png') and data[:4] == b'\x89PNG'
 
 
-# --- uploads -------------------------------------------------------------------
+# --- uploads ---------------------------------------------------------------------
+# Uploads store the file and enqueue a generate_cover job; tests run jobs inline
+# (JOBS_EAGER) and keep files in a local storage folder.
 
 @pytest.fixture
-def s3(monkeypatch):
-	"""Fake Dropbox and Slack, and record what would have gone to S3: {key: (bytes, content type)}."""
-	stored = {}
+def s3(app):
+	"""What the upload stored, read back from the test storage: {key: (bytes, content type)}."""
+	storage = get_storage(app)
 
-	def fake_upload(local_path, key, content_type=None):
-		with open(local_path, 'rb') as f:
-			stored[key] = (f.read(), content_type)
+	class Stored(dict):
+		def __getitem__(self, key):
+			return storage.read(key)
 
-	def fake_dropbox(form_file, user_id, type):
-		form_file.stream.read()  # the real one consumes the stream; covers must not depend on it
-		return {'file_filename': f'{type}-user{user_id}-abc.pdf', 'share_link': 'https://dropbox.example/abc'}
+		def __contains__(self, key):
+			return storage.exists(key)
 
-	monkeypatch.setattr(portfolio_utils, '_upload_to_s3', fake_upload)
-	monkeypatch.setattr(portfolio_routes, 'save_portfolio_to_dropbox', fake_dropbox)
-	monkeypatch.setattr(portfolio_routes, 'send_slack_dm', lambda message, user: None)
-	return stored
+	return Stored()
 
 
 def _upload(client, file_bytes, filename, file_format, cover=None):
@@ -142,6 +141,10 @@ def _upload(client, file_bytes, filename, file_format, cover=None):
 	return db.session.query(Portfolio).filter(Portfolio.title == 'Covered map').one()
 
 
+def _cover_jobs(product):
+	return db.session.query(Job).filter(Job.name == 'generate_cover', Job.payload['product_id'].as_integer() == product.id).all()
+
+
 def test_pdf_upload_without_a_cover_gets_its_first_page(member_client, s3):
 	product = _upload(member_client, _pdf_bytes(), 'flood.pdf', 'PDF')
 	assert product.image_file.startswith(f'portfolio_cover_images/Map-user{MEMBER_ID}-') and product.image_file.endswith('.jpg')
@@ -149,6 +152,14 @@ def test_pdf_upload_without_a_cover_gets_its_first_page(member_client, s3):
 	assert content_type == 'image/jpeg'
 	cover = Image.open(io.BytesIO(data))
 	assert cover.width == covers.COVER_WIDTH and _is_red(cover.getpixel((cover.width // 2, 10)))
+	# made by a job, recorded as the product's cover asset next to its original
+	[job] = _cover_jobs(product)
+	assert job.status == 'succeeded' and job.result['outcome'] == 'pdf'
+	assets = {a.kind: a for a in db.session.query(ProductAsset).filter_by(product_id=product.id)}
+	assert assets['cover'].storage_key == product.image_file and assets['cover'].source == 'generated'
+	assert assets['cover'].width == covers.COVER_WIDTH
+	assert assets['original'].filename == 'flood.pdf' and assets['original'].size_bytes == len(_pdf_bytes())
+	assert s3[assets['original'].storage_key][0] == _pdf_bytes()
 
 
 def test_image_upload_without_a_cover_uses_the_image(member_client, s3):
@@ -164,17 +175,13 @@ def test_other_upload_without_a_cover_gets_a_title_card(member_client, s3):
 	assert Image.open(io.BytesIO(data)).size == covers.PLACEHOLDER_SIZE
 
 
-def test_an_uploaded_cover_wins(member_client, s3, monkeypatch):
-	def no_auto_cover(*args, **kwargs):
-		raise AssertionError('should not generate a cover when one was uploaded')
-	monkeypatch.setattr(portfolio_routes, 'make_cover_image', no_auto_cover)
-
+def test_an_uploaded_cover_wins(member_client, s3):
 	product = _upload(member_client, _pdf_bytes(), 'flood.pdf', 'PDF', cover=(io.BytesIO(_image_bytes((1000, 500), colour=(0, 200, 0))), 'my-cover.png'))
 	assert product.image_file.startswith(f'portfolio_cover_images/Map-user{MEMBER_ID}-') and product.image_file.endswith('.png')
 	data, _ = s3[product.image_file]
 	mine = Image.open(io.BytesIO(data)).convert('RGB')
 	assert mine.size == (850, 425) and mine.getpixel((10, 10)) == (0, 200, 0)
-	assert list(s3) == [product.image_file]  # only the member's cover was stored
+	assert _cover_jobs(product) == []  # no cover job when the member brought one
 
 
 def test_an_unreadable_uploaded_cover_falls_back_to_an_automatic_one(member_client, s3):
@@ -182,21 +189,33 @@ def test_an_unreadable_uploaded_cover_falls_back_to_an_automatic_one(member_clie
 	assert product.image_file.endswith('.jpg')  # the PDF's first page, not a path to nothing
 
 
-def test_storage_failure_falls_back_to_the_format_placeholder(member_client, s3, monkeypatch):
-	def broken(*args, **kwargs):
-		raise OSError('S3 is down')
-	monkeypatch.setattr(portfolio_utils, '_upload_to_s3', broken)
+def test_storage_failure_keeps_the_format_placeholder_and_retries(app, member_client, s3, monkeypatch):
+	storage = get_storage(app)
+	real_put = storage.put
+
+	def covers_down(key, data, content_type=None):
+		if key.startswith('portfolio_cover_images/'):
+			raise OSError('S3 is down')
+		return real_put(key, data, content_type)
+	monkeypatch.setattr(storage, 'put', covers_down)
+
 	product = _upload(member_client, _pdf_bytes(), 'flood.pdf', 'PDF')
 	assert product.image_file == 'PDF.png'
+	[job] = _cover_jobs(product)
+	assert job.status == 'queued' and job.attempts == 1 and 'S3 is down' in job.last_error  # a worker retries it
 
 
-def test_local_storage_switch_keeps_covers_on_disk(app, tmp_path, monkeypatch):
-	monkeypatch.setitem(app.config, 'PORTFOLIO_LOCAL_STORAGE', True)
-	monkeypatch.setattr(portfolio_utils, 'LOCAL_COVER_DIR', str(tmp_path))
-	monkeypatch.setattr(portfolio_utils, '_upload_to_s3', lambda *a, **k: pytest.fail('S3 used in local mode'))
-	with app.test_request_context():
-		key = portfolio_utils.make_cover_image(_pdf_bytes(), 'map.pdf', 7, 'Map', 'Map', 'PDF')
-		assert key and (tmp_path / key.split('/')[-1]).exists()
+def test_storing_the_file_failing_saves_nothing(app, member_client, monkeypatch):
+	def down(*args, **kwargs):
+		raise OSError('S3 is down')
+	monkeypatch.setattr(get_storage(app), 'put', down)
+	monkeypatch.setattr(portfolio_routes, 'send_error_message', lambda message: None)
+	response = member_client.post(UPLOAD_URL, data={
+		'title': 'Covered map', 'description': 'Day 3', 'type': 'Map', 'format': 'PDF',
+		'file': (io.BytesIO(_pdf_bytes()), 'flood.pdf'),
+	}, content_type='multipart/form-data')
+	assert response.status_code == 200 and b'could not be saved' in response.data
+	assert db.session.query(Portfolio).filter(Portfolio.title == 'Covered map').count() == 0
 
 
 # --- cover helpers in templates -----------------------------------------------
@@ -226,10 +245,11 @@ def test_cover_preview_needs_a_login(client):
 	assert response.status_code == 302 and '/login' in response.headers['Location']
 
 
-def test_cover_preview_renders_without_storing(member_client, s3):
+def test_cover_preview_renders_without_storing(app, member_client, monkeypatch):
+	monkeypatch.setattr(get_storage(app), 'put', lambda *a, **k: pytest.fail('the preview must not store anything'))
 	response = member_client.post('/portfolio/cover_preview', data={'file': (io.BytesIO(_pdf_bytes()), 'm.pdf'), 'title': 'Map'}, content_type='multipart/form-data')
 	assert response.status_code == 200 and response.mimetype == 'image/jpeg'
-	assert response.headers['X-Cover-Kind'] == 'pdf' and s3 == {}
+	assert response.headers['X-Cover-Kind'] == 'pdf'
 	response = member_client.post('/portfolio/cover_preview', data={'file': (io.BytesIO(b'zip'), 'a.zip'), 'title': 'Map'}, content_type='multipart/form-data')
 	assert response.headers['X-Cover-Kind'] == 'placeholder' and response.mimetype == 'image/png'
 

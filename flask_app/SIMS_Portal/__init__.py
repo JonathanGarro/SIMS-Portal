@@ -71,6 +71,7 @@ def create_app(config_class=Config):
 
 	from SIMS_Portal.admin import init_admin
 	from SIMS_Portal.cli import init_cli
+	from SIMS_Portal.jobs import init_jobs
 	from SIMS_Portal.password_policy import init_password_policy
 	from SIMS_Portal.scheduler import init_scheduler
 	from SIMS_Portal.security import init_security_headers
@@ -80,6 +81,7 @@ def create_app(config_class=Config):
 	_register_blueprints(app)
 	init_admin(app, db)
 	init_cli(app)
+	init_jobs(app)
 	init_scheduler(app)
 
 	@app.route('/health', methods=['GET'])

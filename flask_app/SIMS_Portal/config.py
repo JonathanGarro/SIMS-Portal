@@ -87,3 +87,40 @@ class Config:
 	# local page views never reach Google.
 	ANALYTICS_ENABLED = os.environ.get('ANALYTICS_ENABLED', '1') != '0'
 	ANALYTICS_ID = 'G-4YMC00C35S'
+
+	# --- background jobs (SIMS_Portal/jobs) ---------------------------------------------
+	# Eager: enqueue() runs the job at once in the same process, with no worker. Tests and
+	# local dev (FLASK_DEBUG=1) use it; production leaves it off and runs `flask worker`
+	# as a second ECS service from the same image (docs/v2/09-jobs-storage-deploy.md).
+	JOBS_EAGER = os.environ.get('JOBS_EAGER', '1' if DEBUG else '0') == '1'
+	# a job still "running" this long after a worker claimed it is taken to have died with
+	# its worker and is claimed again (it counts as an attempt)
+	JOBS_LOCK_TIMEOUT = int(os.environ.get('JOBS_LOCK_TIMEOUT', '1800'))
+	JOBS_POLL_INTERVAL = float(os.environ.get('JOBS_POLL_INTERVAL', '2'))
+	# Run the cron schedule (scheduler.JOBS) in `flask worker` instead of APScheduler in the
+	# web process. Off until the worker service is deployed; then set it on both services.
+	SCHEDULER_IN_WORKER = os.environ.get('SCHEDULER_IN_WORKER', '0') == '1'
+
+	# --- file storage (SIMS_Portal/storage.py) --------------------------------------------
+	# 'local' keeps files on disk under STORAGE_LOCAL_ROOT (dev, tests, the 2.0 preview);
+	# 's3' keeps them in STORAGE_BUCKET and hands out short-lived presigned download URLs.
+	# The old PORTFOLIO_LOCAL_STORAGE / SIMS_PORTFOLIO_LOCAL_STORAGE=1 switch still means 'local'.
+	STORAGE_BACKEND = os.environ.get('STORAGE_BACKEND') or (
+		'local' if DEBUG or os.environ.get('SIMS_PORTFOLIO_LOCAL_STORAGE') == '1' else 's3')
+	STORAGE_LOCAL_ROOT = os.environ.get('STORAGE_LOCAL_ROOT')  # default: <instance folder>/storage
+	STORAGE_BUCKET = os.environ.get('STORAGE_BUCKET', 'sims-portal-uploads')
+	STORAGE_REGION = os.environ.get('STORAGE_REGION')  # default: the task's AWS_REGION
+	STORAGE_PRESIGN_SECONDS = int(os.environ.get('STORAGE_PRESIGN_SECONDS', '300'))
+	# Copy each new product file to Dropbox (in a job) and save its shared link, as uploads
+	# did before. Only with the S3 backend and Dropbox credentials set.
+	PRODUCT_DROPBOX_MIRROR = os.environ.get('PRODUCT_DROPBOX_MIRROR', '1') == '1'
+
+	# --- notifications (SIMS_Portal/notifications) ----------------------------------------
+	# Email fallback for members without Slack. Off while MAIL_SERVER is unset (as today):
+	# those notifications are then logged as skipped. Amazon SES's SMTP endpoint works here.
+	MAIL_SERVER = os.environ.get('MAIL_SERVER')
+	MAIL_PORT = int(os.environ.get('MAIL_PORT', '587'))
+	MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', '1') == '1'
+	MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
+	MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
+	MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER', 'SIMS Portal <no-reply@rcrcsims.org>')

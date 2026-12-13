@@ -7,7 +7,6 @@ import pytest
 from SIMS_Portal import db
 from SIMS_Portal.models import Assignment, Portfolio, User
 from SIMS_Portal.portfolios import routes as portfolio_routes
-from SIMS_Portal.portfolios import utils as portfolio_utils
 from tests.conftest import _login
 from tests.seed import ADMIN_ID, MEMBER_ID
 
@@ -19,17 +18,16 @@ COORDINATOR_ID = 51
 
 @pytest.fixture(autouse=True)
 def uploads(monkeypatch):
-	"""Fake Dropbox, S3 and Slack."""
+	"""Record who each stored file is named after (files go to the test's local storage)."""
 	saved = []
+	real_store = portfolio_routes.store_product_file
 
-	def fake_dropbox(form_file, user_id, type):
+	def recording_store(form_file, user_id, type):
 		saved.append(user_id)
-		return {'file_filename': f'{type}-user{user_id}-abc.pdf', 'share_link': 'https://dropbox.example/abc'}
+		return real_store(form_file, user_id, type)
 
-	monkeypatch.setattr(portfolio_routes, 'save_portfolio_to_dropbox', fake_dropbox)
+	monkeypatch.setattr(portfolio_routes, 'store_product_file', recording_store)
 	monkeypatch.setattr(portfolio_routes, 'save_cover_image', lambda form_file, user_id, type: 'x.png')
-	monkeypatch.setattr(portfolio_routes, 'send_slack_dm', lambda message, user: None)
-	monkeypatch.setattr(portfolio_utils, '_upload_to_s3', lambda local_path, key, content_type=None: None)
 	return saved
 
 

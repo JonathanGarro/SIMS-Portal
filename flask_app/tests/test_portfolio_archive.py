@@ -6,7 +6,6 @@ import pytest
 from SIMS_Portal import db
 from SIMS_Portal.models import Emergency, Portfolio
 from SIMS_Portal.portfolios import routes as portfolio_routes
-from SIMS_Portal.portfolios import utils as portfolio_utils
 from tests.seed import ADMIN_ID
 
 UPLOAD_URL = '/portfolio/new_for_emergency/1'
@@ -14,17 +13,16 @@ UPLOAD_URL = '/portfolio/new_for_emergency/1'
 
 @pytest.fixture
 def uploads(monkeypatch):
-	"""Fake Dropbox and S3: record what would have been uploaded."""
+	"""Record who each stored file is named after (files go to the test's local storage)."""
 	saved = []
+	real_store = portfolio_routes.store_product_file
 
-	def fake_dropbox(form_file, user_id, type):
+	def recording_store(form_file, user_id, type):
 		saved.append(user_id)
-		return {'file_filename': f'{type}-user{user_id}-abc.pdf', 'share_link': 'https://dropbox.example/abc'}
+		return real_store(form_file, user_id, type)
 
-	monkeypatch.setattr(portfolio_routes, 'save_portfolio_to_dropbox', fake_dropbox)
+	monkeypatch.setattr(portfolio_routes, 'store_product_file', recording_store)
 	monkeypatch.setattr(portfolio_routes, 'save_cover_image', lambda form_file, user_id, type: 'portfolio_cover_images/x.png')
-	# automatic covers are generated for real; only the upload to S3 is faked
-	monkeypatch.setattr(portfolio_utils, '_upload_to_s3', lambda local_path, key, content_type=None: None)
 	return saved
 
 

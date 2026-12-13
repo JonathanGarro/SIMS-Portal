@@ -1,162 +1,85 @@
+"""
+Portfolio helpers: storing product files and covers, and who may see a product.
+
+Files go through the storage backend (SIMS_Portal/storage.py): S3 in production, local
+disk in dev and tests. An upload stores the original at once and enqueues jobs for the
+rest (portfolios/tasks.py): `generate_cover` makes the cover when the member didn't
+upload one, and `mirror_product_to_dropbox` copies the file to Dropbox for its shared link.
+"""
+import io
 import os
-import tempfile
 import secrets
 
-import boto3
-import dropbox
-from flask import current_app
+from flask import current_app, url_for
 from flask_login import current_user
-from SIMS_Portal import db
-from SIMS_Portal.models import Portfolio
 from PIL import Image
 
+from SIMS_Portal import db
+from SIMS_Portal.models import Portfolio, ProductAsset
+from SIMS_Portal.storage import get_storage
 
-def save_portfolio_to_dropbox(form_file, user_id, type):
-	"""
-	Save a portfolio file to Dropbox and return the file details and shared link.
-	
-	Generates a unique filename for the uploaded file, saves it locally, uploads it to Dropbox,
-	and returns the file name and a shared link to the file.
-	
-	Parameters:
-	form_file (FileStorage): The file object to be uploaded.
-	user_id (int): The ID of the user uploading the file.
-	type (str): The type of file being uploaded.
-	
-	Returns:
-	dict: A dictionary containing:
-		- 'file_filename' (str): The name of the file saved in Dropbox.
-		- 'share_link' (str): The shared link to the uploaded file in Dropbox.
-	
-	Side Effects:
-	- Saves the file locally before uploading it to Dropbox.
-	- Uploads the file to a specific folder in Dropbox.
-	- Creates a shared link for the uploaded file in Dropbox.
-	
-	Raises:
-	None
-	"""
-	
-	# generate unique string to avoid filename conflicts
-	random_hex = secrets.token_hex(8)
-	
-	# use an access token with ONLY individual scopes (don't select any team scopes)
-	dropbox_access_token = current_app.config['DROPBOX_BOT']
-	
-	filename, file_ext = os.path.splitext(form_file.filename)
-	file_filename = type + '-user'+ str(user_id) + '-' + random_hex + file_ext
-	local_file_path = os.path.join(current_app.root_path, 'static/assets/portfolio', file_filename)
-	dropbox_path = '/SIMS Portal/Portfolio/{}'.format(file_filename)
-	form_file.save(local_file_path)
-
-	if local_storage_enabled():
-		# local preview: keep the file on disk only, nothing is sent to Dropbox
-		return {'file_filename': file_filename, 'share_link': None}
-
-	client = dropbox.Dropbox(
-		dropbox_access_token,
-		app_key = current_app.config['DROPBOX_APP_KEY'],
-		app_secret = current_app.config['DROPBOX_APP_SECRET'],
-		oauth2_refresh_token = current_app.config['DROPBOX_REFRESH_TOKEN']
-	)
-	
-	client.files_upload(open(local_file_path, "rb").read(), dropbox_path)
-	shared_link = client.sharing_create_shared_link(dropbox_path)
-	
-	share_link = shared_link.url
-	
-	output = {
-		'file_filename': file_filename, 
-		'share_link': share_link
-	}
-	
-	return output
-
-def save_cover_image(form_file, user_id, type):
-	"""
-	Save a cover image to an S3 bucket after resizing it.
-	
-	Generates a unique filename for the uploaded cover image, downscales the image to a maximum width of 850 pixels,
-	saves it to a temporary file, uploads it to an S3 bucket, and returns the file path.
-	
-	Parameters:
-	form_file (FileStorage): The image file to be uploaded.
-	user_id (int): The ID of the user uploading the image.
-	type (str): The type of image being uploaded.
-	
-	Returns:
-	str: The file path where the image is saved in the S3 bucket.
-	
-	Side Effects:
-	- Saves the resized image to a temporary file before uploading it to S3.
-	- Uploads the image file to a specified S3 bucket.
-	- Logs an error if resizing the image fails.
-	
-	Raises:
-	None
-	"""
-	
-	random_hex = secrets.token_hex(8)
-	filename, file_ext = os.path.splitext(form_file.filename)
-	file_filename = type + '-user'+ str(user_id) + '-' + random_hex + file_ext
-	file_path = f"{COVER_PREFIX}/{file_filename}"
-
-	# downscale image to max width of 850px (never upscale small ones)
-	try:
-		with tempfile.NamedTemporaryFile(suffix=file_ext) as resized_image_file:
-			basewidth = 850
-			img = Image.open(form_file)
-			if img.size[0] > basewidth:
-				wpercent = (basewidth/float(img.size[0]))
-				hsize = int((float(img.size[1])*float(wpercent)))
-				img = img.resize((basewidth,hsize), Image.Resampling.LANCZOS)
-			img.save(resized_image_file.name)
-			_store_cover_file(resized_image_file.name, file_path)
-	except Exception as e:
-		current_app.logger.error('Resize image on save_cover_image function failed: {}'.format(e))
-		# used to return the path anyway, leaving the card pointing at a file that doesn't exist
-		return None
-
-	return file_path
-
-# --- automatic covers -----------------------------------------------------------
-# Covers live in the upload bucket under portfolio_cover_images/, named
-# <type>-user<id>-<hex>.<ext> like uploaded ones, so every template that tells covers
-# from the old '<FORMAT>.png' placeholders (by looking for 'user') keeps working.
-
+# Covers live under portfolio_cover_images/, named <type>-user<id>-<hex>.<ext>, so every
+# template that tells covers from the old '<FORMAT>.png' placeholders (by looking for
+# 'user') keeps working. Originals live under products/originals/ and are only ever
+# handed out by download_portfolio, after its permission check.
 COVER_PREFIX = 'portfolio_cover_images'
-LOCAL_COVER_DIR = 'static/assets/portfolio/covers'  # local preview only (gitignored)
+ORIGINALS_PREFIX = 'products/originals'
+LEGACY_FILE_DIR = 'static/assets/portfolio'  # where uploads went before storage (not kept on ECS)
 
 
 def local_storage_enabled():
+	"""True when files stay on this machine (dev, tests, the 2.0 preview): no S3, no Dropbox."""
+	return get_storage().name == 'local'
+
+
+def _random_name(type, user_id, ext):
+	return f"{type}-user{user_id}-{secrets.token_hex(8)}{ext}"
+
+
+def store_product_file(form_file, user_id, type):
 	"""
-	Local preview switch, off by default: keep product files and covers on local disk
-	instead of Dropbox and S3. Set PORTFOLIO_LOCAL_STORAGE in the config, or
-	SIMS_PORTFOLIO_LOCAL_STORAGE=1 in the environment of the preview runner.
+	Store an uploaded product file and return what the product and its asset row need:
+	{'file_filename', 'storage_key', 'filename', 'content_type', 'size_bytes'}.
+	The name is <type>-user<id>-<hex><ext>, as before, so it never clashes.
 	"""
-	if current_app.config.get('PORTFOLIO_LOCAL_STORAGE'):
-		return True
-	return os.environ.get('SIMS_PORTFOLIO_LOCAL_STORAGE') == '1'
+	_, file_ext = os.path.splitext(form_file.filename or '')
+	file_filename = _random_name(type, user_id, file_ext.lower())
+	key = f'{ORIGINALS_PREFIX}/{file_filename}'
+	stream = form_file.stream
+	stream.seek(0, os.SEEK_END)
+	size = stream.tell()
+	stream.seek(0)
+	content_type = form_file.mimetype or None
+	get_storage().put(key, stream, content_type=content_type)
+	stream.seek(0)
+	return {'file_filename': file_filename, 'storage_key': key, 'filename': form_file.filename,
+	        'content_type': content_type, 'size_bytes': size}
 
 
-def _local_cover_path(key):
-	return os.path.join(current_app.root_path, LOCAL_COVER_DIR, os.path.basename(key))
-
-
-def _upload_to_s3(local_path, key, content_type=None):
-	s3 = boto3.client("s3")
-	extra = {'ExtraArgs': {'ContentType': content_type}} if content_type else {}
-	s3.upload_file(local_path, current_app.config["UPLOAD_BUCKET"], key, **extra)
-
-
-def _store_cover_file(local_path, key, content_type=None):
-	"""Put a cover where /uploads/<key> serves it from (S3), or on local disk in the preview."""
-	if local_storage_enabled():
-		import shutil
-		os.makedirs(os.path.dirname(_local_cover_path(key)), exist_ok=True)
-		shutil.copyfile(local_path, _local_cover_path(key))
-		return
-	_upload_to_s3(local_path, key, content_type)
+def save_cover_image(form_file, user_id, type):
+	"""
+	Store a cover image the member uploaded, downscaled to 850 px wide (never upscaled).
+	Returns its key, or None if the image can't be read or stored (the caller then makes
+	one from the product file instead).
+	"""
+	_, file_ext = os.path.splitext(form_file.filename or '')
+	file_ext = file_ext.lower() or '.png'
+	key = f"{COVER_PREFIX}/{_random_name(type, user_id, file_ext)}"
+	try:
+		img = Image.open(form_file)
+		img.load()
+		fmt = img.format or 'PNG'
+		basewidth = 850
+		if img.size[0] > basewidth:
+			hsize = int(img.size[1] * basewidth / img.size[0])
+			img = img.resize((basewidth, hsize), Image.Resampling.LANCZOS)
+		out = io.BytesIO()
+		img.save(out, format=fmt)
+		get_storage().put(key, out.getvalue(), content_type=Image.MIME.get(fmt))
+	except Exception as e:
+		current_app.logger.error('Saving an uploaded cover image failed: {}'.format(e))
+		return None
+	return key
 
 
 def read_upload(form_file):
@@ -168,25 +91,38 @@ def read_upload(form_file):
 	return data
 
 
-def make_cover_image(data, filename, user_id, type, title, file_format):
+def store_generated_cover(data, filename, user_id, type, title, file_format, placeholder=True):
 	"""
-	Generate a cover for a product uploaded without one (see covers.py) and store it.
-	Returns the stored key (for Portfolio.image_file), or None if storing failed, in which
-	case the caller falls back to the old per-format placeholder.
+	Draw a cover for a product file (see covers.py) and store it. Returns
+	(key, kind, image, size in bytes, content type), or None when `placeholder` is False and
+	only a title card could be made. Storage errors are raised, so the job retries.
 	"""
-	from SIMS_Portal.portfolios.covers import render_cover, encode_cover
-	try:
-		img, kind = render_cover(data, filename, title, type, file_format)
-		payload, ext, content_type = encode_cover(img, kind)
-		key = f"{COVER_PREFIX}/{type}-user{user_id}-{secrets.token_hex(8)}{ext}"
-		with tempfile.NamedTemporaryFile(suffix=ext) as tmp:
-			tmp.write(payload)
-			tmp.flush()
-			_store_cover_file(tmp.name, key, content_type)
-	except Exception as e:
-		current_app.logger.error('Automatic cover for "{}" failed: {}'.format(title, e))
+	from SIMS_Portal.portfolios.covers import encode_cover, render_cover
+	img, kind = render_cover(data or b'', filename or '', title, type, file_format)
+	if kind == 'placeholder' and not placeholder:
 		return None
-	return key
+	payload, ext, content_type = encode_cover(img, kind)
+	key = f"{COVER_PREFIX}/{_random_name(type, user_id, ext)}"
+	get_storage().put(key, payload, content_type=content_type)
+	return key, kind, img, len(payload), content_type
+
+
+def product_assets(product_id, kind):
+	return db.session.query(ProductAsset).filter(ProductAsset.product_id == product_id, ProductAsset.kind == kind) \
+		.order_by(ProductAsset.id.desc())
+
+
+def original_asset(product):
+	if not getattr(product, 'id', None):
+		return None
+	return product_assets(product.id, 'original').first()
+
+
+def legacy_file_path(product):
+	"""Where an upload from before storage would be on this server's disk (may not exist)."""
+	if not getattr(product, 'local_file', None):
+		return None
+	return os.path.join(current_app.root_path, LEGACY_FILE_DIR, os.path.basename(product.local_file))
 
 
 def has_cover(image_file):
@@ -199,25 +135,43 @@ def product_cover_url(product):
 	image_file = getattr(product, 'image_file', None)
 	if not has_cover(image_file):
 		return None
-	from flask import url_for
-	if local_storage_enabled() and os.path.exists(_local_cover_path(image_file)):
-		return url_for('static', filename=f"{LOCAL_COVER_DIR.removeprefix('static/')}/{os.path.basename(image_file)}")
+	storage = get_storage()
+	if storage.name == 'local':
+		try:
+			if storage.exists(image_file):
+				return url_for('portfolios.stored_cover', key=image_file)
+		except Exception:
+			pass
 	return url_for('main.download_file', name=image_file)
 
 
-def product_file_size(product):
-	"""Human size of the product file if it is on this server's disk ('2.1 MB'), else None."""
-	if not getattr(product, 'local_file', None):
-		return None
-	path = os.path.join(current_app.root_path, 'static/assets/portfolio', os.path.basename(product.local_file))
-	try:
-		size = os.path.getsize(path)
-	except OSError:
-		return None
+def _human_size(size):
 	for unit in ('B', 'KB', 'MB', 'GB'):
 		if size < 1024 or unit == 'GB':
 			return f"{size:.0f} {unit}" if unit == 'B' else f"{size:.1f} {unit}"
 		size /= 1024
+
+
+def product_file_size(product):
+	"""Human size of the product file if the Portal holds it ('2.1 MB'), else None."""
+	asset = original_asset(product)
+	if asset is not None and asset.size_bytes is not None:
+		return _human_size(asset.size_bytes)
+	path = legacy_file_path(product)
+	if not path:
+		return None
+	try:
+		return _human_size(os.path.getsize(path))
+	except OSError:
+		return None
+
+
+def product_has_file(product):
+	"""Whether download_portfolio can serve this product's file."""
+	if original_asset(product) is not None:
+		return True
+	path = legacy_file_path(product)
+	return bool(path and os.path.isfile(path))
 
 
 def get_full_portfolio(id):

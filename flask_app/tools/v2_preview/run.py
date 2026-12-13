@@ -51,6 +51,9 @@ class PreviewConfig(Config):
 	TEMPLATES_AUTO_RELOAD = True
 	RATELIMIT_ENABLED = False
 	ANALYTICS_ENABLED = False  # local page views never reach Google Analytics
+	# uploads and covers stay on disk (instance/storage), jobs run inline, no Dropbox
+	STORAGE_BACKEND = 'local'
+	JOBS_EAGER = True
 
 
 assert 'localhost' in DB or '127.0.0.1' in DB, 'The preview only runs against a local database.'

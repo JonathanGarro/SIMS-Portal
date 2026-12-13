@@ -199,6 +199,10 @@ def get_active_emergencies():
 
 @main.route('/uploads/<path:name>')
 def download_file(name):
+    # product files live in the same bucket but are only handed out by
+    # portfolios.download_portfolio, after its permission check
+    if name.startswith('products/'):
+        abort(404)
     s3 = boto3.resource('s3')
     file_stream = io.BytesIO()
     s3_object = s3.Object(current_app.config['UPLOAD_BUCKET'], name)
