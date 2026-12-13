@@ -161,3 +161,9 @@ class Config:
 	SLACK_SIGNING_SECRET = os.environ.get('SLACK_SIGNING_SECRET')
 	# The weekly availability DM to members on open emergencies (Fridays, see scheduler.JOBS).
 	SLACK_AVAILABILITY_PROMPTS = os.environ.get('SLACK_AVAILABILITY_PROMPTS', '1') == '1'
+
+	# Tell members the outcome of a product review (product_approved / product_rejected, with
+	# the reviewer's reason), and ask the emergency's coordinators again when a member
+	# resubmits. Off by default: today nobody is told. Set NOTIFY_PRODUCT_DECISIONS=1 to
+	# turn it on (portfolios/reviews.py). Members can still turn each kind off themselves.
+	NOTIFY_PRODUCT_DECISIONS = os.environ.get('NOTIFY_PRODUCT_DECISIONS', '0') == '1'

@@ -1,0 +1,45 @@
+{#- Product page: the public-sharing review, for the uploader, the emergency's reviewers and
+    admins (review_events is empty for everyone else). The latest decision with its reason,
+    a form to ask again after changes, and the history. -#}
+{% import "v2/components.html" as c %}
+{%- set p = product.Portfolio %}
+{%- if review_events or may_resubmit %}
+<section class="u-stack u-stack--sm pf-review" aria-labelledby="pf-review-title" id="review">
+	<h2 class="u-overline u-m-0" id="pf-review-title">Public sharing review</h2>
+
+	{%- if last_review and last_review.action == 'rejected' and p.product_status == 'Personal' %}
+	{% call c.alert(title='Kept members only.', tone='warning', icon_name='lock') %}
+		{{ reject_reasons.get(last_review.reason, last_review.reason) }}{% if last_review.note %}: “{{ last_review.note }}”{% endif %}
+	{% endcall %}
+	{%- endif %}
+
+	{%- if may_resubmit %}
+	<form method="POST" action="{{ url_for('portfolios.resubmit_portfolio', product_id=p.id) }}" class="u-stack u-stack--sm pf-review__form">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		{%- set again = last_review and last_review.action == 'rejected' %}
+		{% call c.field('What changed?' if again else 'Note for the reviewers (optional)', 'pf-resubmit-note',
+		                help=('Tell the reviewers what you changed. Upload a new file as a new product if the file itself changed.' if again else "The emergency's SIMS Remote Coordinators will review it for the public portfolio.")) %}
+			<textarea class="ui-textarea" id="pf-resubmit-note" name="note" rows="3" maxlength="2000" aria-describedby="pf-resubmit-note-help"></textarea>
+		{% endcall %}
+		<div>{{ c.button('Ask again to share publicly' if again else 'Ask to share publicly', type='submit', icon_name='globe') }}</div>
+	</form>
+	{%- endif %}
+
+	{%- if review_events %}
+	{% call c.timeline(label='Review history') %}
+		{%- for event, actor in review_events|reverse %}
+		{%- set who = (actor.firstname ~ ' ' ~ actor.lastname) if actor else 'A former member' %}
+		{% call c.timeline_item(time=event.created_at.strftime('%-d %b %Y, %H:%M') ~ ' UTC', datetime=event.created_at.strftime('%Y-%m-%dT%H:%MZ'), kind='status' if event.action in ('approved', 'rejected') else 'product') %}
+			{%- if event.action == 'approved' %}<strong>{{ who }}</strong> approved it for public sharing
+			{%- elif event.action == 'rejected' %}<strong>{{ who }}</strong> kept it members only: {{ reject_reasons.get(event.reason, event.reason) }}
+			{%- elif event.action == 'resubmitted' %}<strong>{{ who }}</strong> asked again to share it
+			{%- else %}<strong>{{ who }}</strong> asked to share it publicly{% endif %}
+			{%- if event.waited_seconds is not none %} <span class="u-muted">(after {{ review_wait_seconds(event.waited_seconds) }})</span>{% endif %}
+			{%- if event.via == 'slack' %} <span class="u-muted">in Slack</span>{% endif %}
+			{%- if event.note %}<p class="u-m-0 u-text-sm">“{{ event.note }}”</p>{% endif %}
+		{% endcall %}
+		{%- endfor %}
+	{% endcall %}
+	{%- endif %}
+</section>
+{%- endif %}

@@ -290,46 +290,58 @@ def test_without_interactivity_messages_stay_plain_text(app, client, slack, peop
 
 # ---- reject with a reason -----------------------------------------------------------------------
 
-def _submission(product_id, reason, slack_user='U0CORA', channel='D0CORA', ts='1.1'):
+def _submission(product_id, reason, note=None, slack_user='U0CORA', channel='D0CORA', ts='1.1'):
 	return {
 		'type': 'view_submission', 'team': {'id': TEAM}, 'user': {'id': slack_user},
 		'view': {
 			'callback_id': B.PRODUCT_REJECT_MODAL,
 			'private_metadata': json.dumps({'product_id': product_id, 'channel': channel, 'ts': ts, 'response_url': None}),
-			'state': {'values': {B.REJECT_REASON_BLOCK: {B.REJECT_REASON_INPUT: {'type': 'plain_text_input', 'value': reason}}}},
+			'state': {'values': {
+				B.REJECT_REASON_BLOCK: {B.REJECT_REASON_INPUT: {'type': 'static_select', 'selected_option': {'value': reason} if reason else None}},
+				B.REJECT_NOTE_BLOCK: {B.REJECT_NOTE_INPUT: {'type': 'plain_text_input', 'value': note}},
+			}},
 		},
 	}
 
 
 def test_reject_opens_a_modal_and_needs_a_reason(app, client, slack, people, monkeypatch):
+	monkeypatch.setitem(app.config, 'NOTIFY_PRODUCT_DECISIONS', True)
 	opened = []
 	monkeypatch.setattr('SIMS_Portal.slack.api.open_view', lambda trigger, view: opened.append((trigger, view)))
 	_post(client, _click(B.PRODUCT_REJECT, PRODUCT_ID))
 	[(trigger, view)] = opened
 	assert trigger == 'trig-1' and view['callback_id'] == B.PRODUCT_REJECT_MODAL
 	assert json.loads(view['private_metadata'])['product_id'] == PRODUCT_ID
+	from SIMS_Portal.portfolios.reviews import REJECT_REASONS
+	assert [o['value'] for o in view['blocks'][1]['element']['options']] == list(REJECT_REASONS)
 
-	resp = _post(client, _submission(PRODUCT_ID, '  '))
+	resp = _post(client, _submission(PRODUCT_ID, None))
 	assert resp.get_json()['response_action'] == 'errors' and _status() == 'Pending Approval'
+	# 'other' needs a note (portfolios.reviews' rule), shown next to the note field
+	resp = _post(client, _submission(PRODUCT_ID, 'other'))
+	assert B.REJECT_NOTE_BLOCK in resp.get_json()['errors'] and _status() == 'Pending Approval'
 
-	resp = _post(client, _submission(PRODUCT_ID, 'The legend covers the admin boundaries.'))
+	resp = _post(client, _submission(PRODUCT_ID, 'corrections', note='The legend covers the admin boundaries.'))
 	assert resp.status_code == 200 and not resp.data
 	db.session.expire_all()
 	product = db.session.get(Portfolio, PRODUCT_ID)
-	assert (product.product_status, product.approver_message, product.approver_id) == \
-		('Personal', 'The legend covers the admin boundaries.', COORD_ID)
+	assert product.product_status == 'Personal' and product.approver_id == COORD_ID
+	assert product.approver_message.endswith(': The legend covers the admin boundaries.')
+	from SIMS_Portal.models import ProductReviewEvent
+	event = db.session.query(ProductReviewEvent).filter_by(product_id=PRODUCT_ID).one()
+	assert (event.action, event.reason, event.via) == ('rejected', 'corrections', 'slack')
 	# the original message is updated through chat.update (the modal has no response_url)
 	[update] = [c[2] for c in slack.to('chat.update')]
-	assert (update['channel'], update['ts']) == ('D0CORA', '1.1') and 'Reason: The legend' in json.dumps(update['blocks'])
+	assert (update['channel'], update['ts']) == ('D0CORA', '1.1') and 'The legend covers' in json.dumps(update['blocks'])
 	# the uploader hears why (logged: the member has a Slack ID, so it went by DM)
-	assert db.session.query(NotificationLog).filter_by(user_id=MEMBER_ID, kind='product_review_decided', status='sent').count() == 1
+	assert db.session.query(NotificationLog).filter_by(user_id=MEMBER_ID, kind='product_rejected', status='sent').count() == 1
 
-	again = _post(client, _submission(PRODUCT_ID, 'Second opinion', slack_user='U0ADMIN'))
-	assert again.get_json()['errors'][B.REJECT_REASON_BLOCK].startswith('Already done: Not approved')
+	again = _post(client, _submission(PRODUCT_ID, 'not_final', slack_user='U0ADMIN'))
+	assert again.get_json()['errors'][B.REJECT_REASON_BLOCK].startswith('Already done: Kept members only')
 
 
 def test_reject_modal_checks_permission_on_submit(app, client, slack, people):
-	resp = _post(client, _submission(PRODUCT_ID, 'Not good', slack_user='U0MEMBER'))
+	resp = _post(client, _submission(PRODUCT_ID, 'not_final', slack_user='U0MEMBER'))
 	assert "can't review products" in resp.get_json()['errors'][B.REJECT_REASON_BLOCK]
 	assert _status() == 'Pending Approval'
 

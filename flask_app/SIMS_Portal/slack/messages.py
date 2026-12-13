@@ -6,9 +6,16 @@ Block Kit version from ``blocks.for_notification`` when the app's interactivity 
 from datetime import date
 
 from SIMS_Portal import db
-from SIMS_Portal.notifications import Message, message
+from SIMS_Portal.notifications import KIND_LABELS, Message, message
 from SIMS_Portal.slack import portal_url
 from SIMS_Portal.slack.blocks import days_label, esc, week_label
+
+
+# for the notification settings page
+KIND_LABELS.update({
+	'member_registered': ('New registrations (admins)', 'When someone registers for the Portal and is waiting for an admin to approve them.'),
+	'availability_request': ('Weekly availability question', 'On Fridays, when you are on an open response: when can you support next week?'),
+})
 
 
 @message('member_registered')
@@ -34,17 +41,6 @@ def _availability_request(user, week_start, emergency_ids, this_week_days=None):
 	if this_week_days:
 		lines.append(f'This week you said: {days_label(this_week_days)}.')
 	return Message(f'Your availability for {week_label(monday)}', '\n'.join(lines))
-
-
-@message('product_review_decided')
-def _product_review_decided(user, product_id, title, approved, reviewer_name, reason=None):
-	url = portal_url('portfolios.view_portfolio', id=product_id)
-	if approved:
-		text = f'Good news: {esc(reviewer_name)} approved <{url}|{esc(title)}> for public sharing. It now shows on the public portfolio.'
-		return Message(f'{title} is now public', text)
-	text = (f'{esc(reviewer_name)} did not approve <{url}|{esc(title)}> for public sharing. Reason: {esc(reason or "none given")}\n'
-	        'It is still visible to members. You can delete it and upload a corrected version, or ask the coordinator about it.')
-	return Message(f'{title} was not approved for public sharing', text)
 
 
 def notify_admins_of_registration(member):

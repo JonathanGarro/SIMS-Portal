@@ -21,7 +21,7 @@
 		{{ adm.wtf_field(form.url, label='Article URL', required=true) }}
 		<div class="adm-form adm-form--inline">
 			{{ adm.wtf_field(form.category, cls='ui-select', label='Category', help="If it doesn't fit a category, ask an admin.", required=true) }}
-			{{ adm.wtf_field(form.author_id, cls='ui-select', required=true) }}
+			{{ adm.wtf_field(form.author_id, cls='ui-select', required=true, help=none if is_admin(current_user) else 'You can list your own articles. Ask an admin to list someone else’s.') }}
 		</div>
 		{{ adm.wtf_field(form.summary, cls='ui-textarea', label='Summary', help='One or two sentences: the same text as the "Excerpt" box in WordPress.', required=true) }}
 		<label class="u-cluster">{{ form.featured() }}<span>Feature this article</span></label>

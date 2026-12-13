@@ -27,6 +27,8 @@ OPEN_PORTAL = 'open_portal'  # link buttons: Slack still reports the click, whic
 
 REJECT_REASON_BLOCK = 'reason'
 REJECT_REASON_INPUT = 'reason_input'
+REJECT_NOTE_BLOCK = 'note'
+REJECT_NOTE_INPUT = 'note_input'
 
 WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -122,9 +124,9 @@ def product_outcome_text(product, reviewer=None, when=None):
 	if product.product_status == 'Removed':
 		return 'This product was deleted, so there is nothing to review.'
 	if product.product_status == 'Personal' and product.approver_message:
-		return f'Not approved for public sharing{by}{at}. Reason: {esc(product.approver_message)}'
+		return f'Kept members only{by}{at}. Reason: {esc(product.approver_message)}'
 	if product.product_status == 'Personal':
-		return f'Not approved for public sharing{by}{at}.'
+		return f'Kept members only{by}{at}.'
 	return f'Status: {esc(product.product_status)}.'
 
 
@@ -134,7 +136,9 @@ def product_resolved_blocks(product, emergency, outcome):
 
 
 def reject_modal(product, emergency, channel=None, ts=None, response_url=None):
-	"""The modal behind "Reject…": a required reason, sent to the uploader."""
+	"""The modal behind "Reject…": a reason from portfolios.reviews.REJECT_REASONS and an optional note."""
+	from SIMS_Portal.portfolios.reviews import REJECT_REASONS
+	options = [{'text': {'type': 'plain_text', 'text': label[:75]}, 'value': key} for key, label in REJECT_REASONS.items()]
 	metadata = json.dumps({'product_id': product.id, 'channel': channel, 'ts': ts, 'response_url': response_url})
 	return {
 		'type': 'modal',
@@ -149,11 +153,16 @@ def reject_modal(product, emergency, channel=None, ts=None, response_url=None):
 				'type': 'input',
 				'block_id': REJECT_REASON_BLOCK,
 				'label': {'type': 'plain_text', 'text': 'Why is it not ready for public sharing?'},
-				'hint': {'type': 'plain_text', 'text': 'The uploader sees this, with a link to the product. It stays visible to members.'},
-				'element': {
-					'type': 'plain_text_input', 'action_id': REJECT_REASON_INPUT, 'multiline': True,
-					'min_length': 3, 'max_length': 1000,
-				},
+				'element': {'type': 'static_select', 'action_id': REJECT_REASON_INPUT, 'options': options,
+				            'placeholder': {'type': 'plain_text', 'text': 'Choose a reason'}},
+			},
+			{
+				'type': 'input',
+				'block_id': REJECT_NOTE_BLOCK,
+				'optional': True,
+				'label': {'type': 'plain_text', 'text': 'Note for the uploader'},
+				'hint': {'type': 'plain_text', 'text': 'Required for "Another reason". The product stays visible to members.'},
+				'element': {'type': 'plain_text_input', 'action_id': REJECT_NOTE_INPUT, 'multiline': True, 'max_length': 2000},
 			},
 		],
 	}
@@ -297,7 +306,7 @@ def for_notification(kind, user, msg, ctx):
 			return _link_blocks(msg.text, 'Open the Portal', portal_url('main.dashboard')), None
 		elif kind == 'product_uploaded' and ctx.get('product_id'):
 			return _link_blocks(msg.text, 'View product', portal_url('portfolios.view_portfolio', id=ctx['product_id'])), None
-		elif kind == 'product_review_decided':
+		elif kind in ('product_approved', 'product_rejected') and ctx.get('product_id'):
 			return _link_blocks(msg.text, 'View product', portal_url('portfolios.view_portfolio', id=ctx['product_id'])), None
 	except Exception:  # never lose a notification over its buttons: send the text
 		from flask import current_app

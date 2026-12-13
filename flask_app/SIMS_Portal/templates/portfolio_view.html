@@ -24,6 +24,7 @@
 	{%- elif current_user.is_authenticated and visibility == 'pending' %}
 	{% call c.alert(title='This product is awaiting review.', tone='warning', icon_name='clock') %}
 		Members can see it now. It will appear on the public portfolio once a SIMS Remote Coordinator approves it.
+		{%- set since = review_waiting_since(p) %}{% if since %} Waiting {{ review_wait_in_words(since) }}.{% endif %}
 		{%- if can_review %}<div class="pf-alert-action">{{ c.button('Review products for this emergency', href=url_for('portfolios.review_portfolio', dis_id=p.emergency_id), size='sm') }}</div>{% endif %}
 	{% endcall %}
 	{%- endif %}
@@ -49,7 +50,8 @@
 					{%- endif %}
 					<div class="pf-product__row">
 						{{ c.button('Copy link', icon_name='link', attrs={'data-pf-copy': url_for('portfolios.view_portfolio', id=p.id, _external=true)}) }}
-						{%- if p.learning_site_url %}{{ c.button('Walkthrough', href=p.learning_site_url, icon_name='book') }}{% endif %}
+						{%- if p.learning_site_url %}{{ c.button('Walkthrough', href=p.learning_site_url, icon_name='book') }}
+						{%- elif is_owner and p.product_status != 'Removed' %}{{ c.button('Add walkthrough', href=url_for('portfolios.connect_documentation', product_id=p.id), icon_name='plus', variant='ghost') }}{% endif %}
 					</div>
 				</div>
 
@@ -91,6 +93,7 @@
 			{% endcall %}
 		</aside>
 		<div class="pf-product__main">
+			{% include "portfolio/_review.html" %}
 
 			{%- if p.description %}
 			<section class="u-stack u-stack--sm" aria-labelledby="pf-about">

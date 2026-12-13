@@ -15,6 +15,7 @@ localhost, and the browser may only fetch from the app and the CDNs that layout.
 Failure artefacts: pass --tracing retain-on-failure --output DIR (screenshots of failed
 tests always go to --output, default test-results/, which is git-ignored).
 """
+import tempfile
 import logging
 import os
 import socket
@@ -98,6 +99,14 @@ class E2EConfig(Config):
 	REMEMBER_COOKIE_SECURE = False
 	ANALYTICS_ENABLED = False
 	ROOT_URL = BASE_URL
+	# the suite drives the 2.0 pages; classic (v1) pages are covered by tests/test_ui_version.py
+	UI_DEFAULT_VERSION = 'v2'
+	# jobs run inline and files stay on disk, as in the unit tests
+	JOBS_EAGER = True
+	STORAGE_BACKEND = 'local'
+	STORAGE_LOCAL_ROOT = tempfile.mkdtemp(prefix='sims-e2e-storage-')
+	SIMS_PORTAL_SLACK_BOT = None
+	MAIL_SERVER = None
 
 
 @pytest.fixture(scope='session')

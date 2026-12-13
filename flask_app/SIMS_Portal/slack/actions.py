@@ -68,27 +68,22 @@ def _name(user):
 
 # ---- products ---------------------------------------------------------------------------
 
-def decide_product(product_id, reviewer, approve, reason=None, via='Slack'):
+def decide_product(product_id, reviewer, approve, reason=None, note=None):
 	"""
-	Approve or reject a product waiting for review. Returns the product if this call decided
-	it, or None if it was no longer waiting (someone already did). The row is locked, so two
-	coordinators clicking at once can't both decide it.
+	The one place Slack decides a review: portfolios.reviews.decide_product_review (the same
+	rules, record, row lock and notifications as the website). Returns (decided, problem):
+	decided is True when this call took the decision; problem is the person-facing message
+	when it was refused, or 'conflict' when someone already decided it.
 	"""
-	product = db.session.query(Portfolio).filter(Portfolio.id == product_id).with_for_update().first()
-	if product is None or product.product_status != 'Pending Approval':
-		db.session.commit()  # release the lock
-		return None
-	product.product_status = 'Approved' if approve else 'Personal'
-	product.approver_id = reviewer.id
-	product.approver_message = None if approve else reason
-	verb = 'approved' if approve else 'rejected'
-	db.session.add(Log(message=f'[INFO] User {reviewer.id} {verb} product {product.id} ({product.title}) from {via}.', user_id=reviewer.id))
-	db.session.commit()
-	if product.creator_id:
-		from SIMS_Portal.notifications import notify
-		notify(product.creator_id, 'product_review_decided', product_id=product.id, title=product.title,
-		       approved=approve, reviewer_name=_name(reviewer), reason=reason)
-	return product
+	from SIMS_Portal.portfolios.reviews import ReviewConflict, ReviewError, decide_product_review
+	try:
+		decide_product_review(product_id, reviewer, 'approved' if approve else 'rejected',
+		                      reason=reason, note=note, via='slack')
+	except ReviewConflict:
+		return False, 'conflict'
+	except ReviewError as e:  # ReviewNotAllowed, or bad input
+		return False, str(e)
+	return True, None
 
 
 def _product_and_emergency(value):
@@ -123,10 +118,12 @@ def approve_product(actor, value, payload):
 		return Reply(ephemeral='That product is no longer on the Portal.')
 	if not can_review_products(actor, emergency):
 		return Reply(ephemeral=_not_reviewer(emergency))
-	decided = decide_product(product.id, actor, approve=True)
+	decided, problem = decide_product(product.id, actor, approve=True)
 	db.session.refresh(product)
-	if decided is None:
+	if problem == 'conflict':
 		return _product_already_done(product, emergency)
+	if not decided:
+		return Reply(ephemeral=problem)
 	outcome = B.product_outcome_text(product, actor, datetime.utcnow())
 	return Reply(blocks=B.product_resolved_blocks(product, emergency, outcome), text=outcome,
 	             resolve_ref=B.product_ref(product.id), resolved_text=outcome)
@@ -166,11 +163,11 @@ def reject_product(actor, payload):
 	except ValueError:
 		meta = {}
 	values = (view.get('state') or {}).get('values') or {}
-	reason = ((values.get(B.REJECT_REASON_BLOCK) or {}).get(B.REJECT_REASON_INPUT) or {}).get('value') or ''
-	reason = reason.strip()
+	reason = (((values.get(B.REJECT_REASON_BLOCK) or {}).get(B.REJECT_REASON_INPUT) or {}).get('selected_option') or {}).get('value')
+	note = (((values.get(B.REJECT_NOTE_BLOCK) or {}).get(B.REJECT_NOTE_INPUT) or {}).get('value') or '').strip() or None
 
-	def error(text):
-		return {'response_action': 'errors', 'errors': {B.REJECT_REASON_BLOCK: text}}, None
+	def error(text, block=B.REJECT_REASON_BLOCK):
+		return {'response_action': 'errors', 'errors': {block: text}}, None
 
 	product, emergency = _product_and_emergency(meta.get('product_id'))
 	if product is None or emergency is None:
@@ -179,12 +176,14 @@ def reject_product(actor, payload):
 		return error("Your Slack account isn't linked to an active SIMS Portal account.")
 	if not can_review_products(actor, emergency):
 		return error(_not_reviewer(emergency))
-	if len(reason) < 3:
-		return error('Please say why, so the uploader can fix it.')
-	decided = decide_product(product.id, actor, approve=False, reason=reason[:1000])
+	if not reason:
+		return error('Choose a reason, so the uploader knows what to change.')
+	decided, problem = decide_product(product.id, actor, approve=False, reason=reason, note=note)
 	db.session.refresh(product)
-	if decided is None:
+	if problem == 'conflict':
 		return error('Already done: ' + _already(B.product_ref(product.id), B.product_outcome_text(product)))
+	if not decided:
+		return error(problem, B.REJECT_NOTE_BLOCK if reason == 'other' else B.REJECT_REASON_BLOCK)
 	outcome = B.product_outcome_text(product, actor, datetime.utcnow())
 	return None, Reply(blocks=B.product_resolved_blocks(product, emergency, outcome), text=outcome,
 	                   resolve_ref=B.product_ref(product.id), resolved_text=outcome)

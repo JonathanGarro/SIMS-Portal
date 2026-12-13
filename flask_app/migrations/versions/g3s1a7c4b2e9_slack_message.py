@@ -1,7 +1,7 @@
 """Slack messages with buttons
 
 Revision ID: g3s1a7c4b2e9
-Revises: d1a7c3e9f5b2
+Revises: l3a9c5e1d7f2
 Create Date: 2026-12-13 12:00:00.000000
 
 Workstream G (Slack as a front door, docs/v2/10-slack-app.md): slack_message records each
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'g3s1a7c4b2e9'
-down_revision = 'd1a7c3e9f5b2'
+down_revision = 'l3a9c5e1d7f2'
 branch_labels = None
 depends_on = None
 

@@ -83,17 +83,17 @@ Turn on the **Messages tab** so members can receive DMs from the app (it is how 
 2. **Workspace**: `team.id` must be `SLACK_TEAM_ID` (403 otherwise).
 3. **Who**: `user.id` is mapped to exactly one Portal account by `User.slack_id`; Pending, Removed, unknown or duplicated IDs get a private "isn't linked" note.
 4. **Permission**: the same `permissions.py` rule as the web route: `can_review_products` (coordinators with rights in force, and admins) for products, `can_approve_members` (admins) for registrations. Refusals are a private note; nothing changes.
-5. **Idempotency**: the decision is taken under a row lock (`SELECT … FOR UPDATE`) and only if the record is still waiting. A second click, by anyone, replaces the message with the outcome and says privately "Already done: Approved by K. Example on 13 Dec at 14:02 UTC."
+5. **Idempotency**: product decisions go through `portfolios.reviews.decide_product_review(..., via='slack')`, the same function as the website (row lock, `ProductReviewEvent`, log, notifications); member approvals lock the user row. A decision is only taken if the record is still waiting. A second click, by anyone, replaces the message with the outcome and says privately "Already done: Approved by K. Example on 13 Dec at 14:02 UTC."
 6. **Updating in place**: every copy of a request shares a `ref` (`product_review:<id>`, `member_approval:<id>`) recorded in `slack_message` when sent. On a decision, the clicked copy is replaced through its `response_url` and every other copy is updated with `chat.update` (job `slack_update_copies`).
 
 Slack wants an answer within 3 seconds, so Slack calls are queue jobs (`slack_respond`, `slack_update_copies`). The one exception is `views.open` for the "Reject…" modal, which must use the click's `trigger_id` within 3 seconds and is called in the request (2.5 s timeout; on failure the member gets a link to the Portal's review page).
 
 | Message | Sent to | Buttons |
 |---|---|---|
-| Public sharing request (`product_review_requested`) | **every** coordinator of the emergency with rights in force (was: only the latest) | Approve · Reject… (modal, reason required, stored in `approver_message`, sent to the uploader) · Open in Portal |
+| Public sharing request (`product_review_requested`) | **every** coordinator of the emergency with rights in force (was: only the latest) | Approve · Reject… (modal: a reason from `portfolios.reviews.REJECT_REASONS` plus a note, required for "Another reason") · Open in Portal |
 | New registration (`member_registered`, new) | every active admin | Approve · Open in Portal |
 | Availability (`availability_request`, new) | members on open responses, weekly | Weekdays (Mon–Fri) · Same as this week (when reported) · Not available · Pick days… (Portal) |
-| Product approved / not approved (`product_review_decided`, new) | the uploader | View product |
+| `product_approved` / `product_rejected` (from the reviews workstream, only with `NOTIFY_PRODUCT_DECISIONS=1`) | the uploader (and collaborators on approval) | View product |
 | `account_approved`, `product_uploaded` | as before | Open the Portal / View product |
 
 Buttons are only sent when `SLACK_SIGNING_SECRET` is set; email always gets the plain-text version.
@@ -125,5 +125,5 @@ Buttons are only sent when `SLACK_SIGNING_SECRET` is set; email always gets the 
 - Prompts at 10:00 in each member's own time zone (`User.time_zone`) instead of New York; the Monday reminder; "Pick days…" as a Slack modal.
 - `/sims` slash command and Events API.
 - Email fallback with signed one-click links (04 §13.6) instead of plain links.
-- The web approve/reject routes should call `slack.actions.decide_product` / `decide_member` so the website and Slack share one code path (and the web side updates the Slack copies too). Left to the reviews workstream to avoid overlapping edits.
+- Decisions taken on the website don't update the Slack copies yet: the web routes could call `slack.tasks.mark_resolved` + enqueue `slack_update_copies` after `decide_product_review` / `approve_user`. Member approval on the web (`users/routes.py approve_user`) and in Slack (`slack.actions.decide_member`) are still two code paths.
 - SLA nudges (48 h) and escalation to the admin inbox.
