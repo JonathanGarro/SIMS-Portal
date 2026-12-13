@@ -101,6 +101,10 @@ def _init_templating(app):
 	from SIMS_Portal.portfolios.utils import product_visibility_label
 	app.add_template_global(product_visibility_label)
 
+	# acronym links come from members: only http(s) addresses are linked
+	from SIMS_Portal.acronym.utils import safe_web_url
+	app.add_template_global(safe_web_url)
+
 	# replaces Flask-Markdown, which is incompatible with Flask 3
 	@app.template_filter('markdown')
 	def markdown_filter(text):

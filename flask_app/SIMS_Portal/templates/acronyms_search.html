@@ -177,9 +177,9 @@
                                                 </a>
                                             </div>
                                             {% endif %}
-                                            {% if acronym.relevant_link %}
+                                            {% set relevant_link = safe_web_url(acronym.relevant_link) %}{% if relevant_link %}
                                             <div class="text-end">
-                                                <a href="{{acronym.relevant_link}}">
+                                                <a href="{{ relevant_link }}">
                                                     <button type="button" class="btn btn-dark">Relevant Link</button>
                                                 </a>
                                             </div>

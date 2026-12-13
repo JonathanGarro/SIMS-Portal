@@ -180,6 +180,8 @@ def admin_upload_badges():
 @portal_admin.route('/admin/approve_members', methods=['GET', 'POST'])
 @login_required
 def admin_approve_members():
+	if current_user.is_admin != 1:
+		abort(403)
 	pending_users = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.status=='Pending').all()
 
 	return render_template('admin_approve_members.html', pending_users=pending_users)
@@ -188,6 +190,8 @@ def admin_approve_members():
 @portal_admin.route('/admin/process_reviews')
 @login_required
 def admin_process_reviews():
+	if current_user.is_admin != 1:
+		abort(403)
 	open_reviews = db.session.query(Review, Emergency).join(Emergency, Emergency.id == Review.emergency_id).filter(Review.status == 'Open').all()
 
 	return render_template('admin_process_reviews.html', open_reviews=open_reviews)

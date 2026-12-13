@@ -1,6 +1,6 @@
 from flask import (
 	request, render_template, url_for, flash, redirect,
-	Blueprint, current_app
+	Blueprint, current_app, abort
 )
 from flask_login import (
 	current_user, login_required
@@ -82,6 +82,8 @@ def process_op_review(id):
 @reviews.route('/operation_review/drop/<int:id>', methods=['POST'])
 @login_required
 def drop_op_review(id):
+	if current_user.is_admin != 1:
+		abort(403)
 	db.session.query(Review).filter(Review.id == id).update({'status': 'Dropped'})
 	db.session.commit()
 	return redirect(url_for('reviews.view_op_review', id=id))
