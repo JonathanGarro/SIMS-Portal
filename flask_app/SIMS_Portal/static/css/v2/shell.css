@@ -374,6 +374,8 @@ body.app-body { min-height: 100vh; }
 .site-footer ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
 .site-footer a:link, .site-footer a:visited { color: #E6E9ED; font-weight: 400; }
 .site-footer a:hover { color: #fff; }
+.site-footer__switch { padding: 0; border: 0; background: none; color: #E6E9ED; font: inherit; text-align: start; text-decoration: underline; cursor: pointer; }
+.site-footer__switch:hover { color: #fff; }
 .site-footer :focus-visible { outline-color: var(--color-shell-focus); }
 .site-footer__legal { border-block-start: 1px solid #232933; padding: var(--space-4) var(--page-gutter); text-align: center; color: #8A93A0; font-size: var(--fs-xs); }
 .site-body { display: flex; flex-direction: column; min-height: 100vh; }

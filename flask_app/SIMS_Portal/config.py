@@ -87,3 +87,6 @@ class Config:
 	# local page views never reach Google.
 	ANALYTICS_ENABLED = os.environ.get('ANALYTICS_ENABLED', '1') != '0'
 	ANALYTICS_ID = 'G-4YMC00C35S'
+	# The UI for anyone who has not picked one with the "Try the new Portal" switch:
+	# 'v1' (the classic Portal) or 'v2' (2.0). Set to v2 to make 2.0 the default for everyone.
+	UI_DEFAULT_VERSION = os.environ.get('UI_DEFAULT_VERSION', 'v1')

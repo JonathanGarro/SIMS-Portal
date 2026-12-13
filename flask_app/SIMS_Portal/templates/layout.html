@@ -91,6 +91,7 @@
 							<div class="ui-menu__sep"></div>
 							<button class="ui-menu__item" type="button" x-bind:aria-pressed="$store.prefs.density === 'compact' ? 'true' : 'false'" x-on:click="$store.prefs.setDensity($store.prefs.density === 'compact' ? 'comfortable' : 'compact')">{{ c.icon('rows') }}Compact density</button>
 							<div class="ui-menu__sep"></div>
+							{% from 'partials/ui_switch.html' import ui_switch %}{{ ui_switch('v1', c.icon('refresh') ~ 'Switch back to the classic Portal', 'ui-menu__item') }}
 							<a class="ui-menu__item" href="{{ url_for('users.logout') }}">{{ c.icon('logout') }}Sign out</a>
 						</div>
 					</div>

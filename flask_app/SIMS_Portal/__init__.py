@@ -47,6 +47,9 @@ from SIMS_Portal import models  # noqa: E402,F401  (registers the models with SQ
 
 def create_app(config_class=Config):
 	app = Flask(__name__)
+	# classic (v1) or 2.0 templates per request; must be set before jinja_env is first used
+	from SIMS_Portal.ui_version import VersionedEnvironment
+	app.jinja_environment = VersionedEnvironment
 	app.config.from_object(config_class)
 
 	# Trust X-Forwarded-For/-Proto from this many proxies in front of the app, so
@@ -78,6 +81,8 @@ def create_app(config_class=Config):
 	init_security_headers(app)
 	init_password_policy(app)
 	_register_blueprints(app)
+	from SIMS_Portal.ui_version import init_ui_version
+	init_ui_version(app)
 	init_admin(app, db)
 	init_cli(app)
 	init_scheduler(app)

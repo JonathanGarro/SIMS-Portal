@@ -11,5 +11,9 @@
 	{% endcall %}
 
 	{% include 'admin/_inbox_queues.html' %}
+
+	{%- set ui_counts = ui_version_counts() %}
+	{%- set on_v2 = ui_counts['v2'] + (ui_counts[none] if default_ui_version() == 'v2' else 0) %}
+	<p class="u-text-sm u-muted" id="adm-ui-versions">{{ on_v2 }} of {{ ui_counts.values()|sum }} active members use the new Portal: {{ ui_counts['v2'] }} chose it, {{ ui_counts['v1'] }} chose the classic Portal and {{ ui_counts[none] }} have not chosen (they get the {{ 'new' if default_ui_version() == 'v2' else 'classic' }} one).</p>
 </div>
 {% endblock %}

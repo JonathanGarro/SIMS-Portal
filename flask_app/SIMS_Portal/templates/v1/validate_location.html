@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class='container mt-4'>
+	<div class='row'>
+		<div class='col'>
+			<h4 class='text-danger Montserrat'>Confirm Location</h4>
+			<p class='lead'>Hit 'Confirm' below if this location looks correct. Otherwise, hit 'Edit' to return and search again.</p>
+			<div class='row'>
+				<div class='col'>
+					<form method='POST' action="{{ url_for('users.confirm_user_location', user_id=user_id) }}" class='d-inline'><input type='hidden' name='csrf_token' value='{{ csrf_token() }}'><button type='submit' class='btn btn-danger'>Confirm Location</button></form>
+					<a href='/save_work_location/{{user_id}}'><button class='btn btn-secondary'>Edit Location</button></a>
+				</div>
+			</div>
+		</div>
+		<div class='col'>
+			<div class="ratio ratio-16x9">
+				<iframe style="filter: grayscale(100%) invert(92%) contrast(83%); border: 0;" referrerpolicy="no-referrer-when-downgrade"
+				src="{{query_url}}" title="Map of the location you searched for" allowfullscreen></iframe>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock content %}

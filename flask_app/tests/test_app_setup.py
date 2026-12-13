@@ -211,7 +211,8 @@ MAX_INLINE_STYLES = 1
 def test_inline_styles_do_not_increase():
 	import re
 	count = sum(len(re.findall(r'''\sstyle\s*=\s*["']''', p.read_text()))
-	            for p in TEMPLATES_DIR.rglob('*.html') if p.parent.name != 'admin')
+	            for p in TEMPLATES_DIR.rglob('*.html')
+	            if p.parent.name != 'admin' and p.relative_to(TEMPLATES_DIR).parts[0] != 'v1')  # v1/: frozen classic copies
 	assert count <= MAX_INLINE_STYLES, (
 		f'{count} inline style attributes (limit {MAX_INLINE_STYLES}); move the new ones into static/css/main.css')
 	if count < MAX_INLINE_STYLES:

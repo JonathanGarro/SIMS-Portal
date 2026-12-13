@@ -236,6 +236,8 @@ class User(db.Model, UserMixin):
 	# (set on registration, reset, change, or logging in with a long-enough one).
 	# Existing accounts start False and are sent to change it; see password_policy.py.
 	password_compliant = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+	# 'v1' (classic) or 'v2' (2.0) Portal, from the switch in either UI; NULL = the site default
+	ui_version = db.Column(db.String(2))
 
 	ns_id = db.Column(db.Integer, db.ForeignKey('nationalsociety.ns_go_id'))
 
