@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{#- "Setting up": the activation wizard's setup steps for one emergency, each with its status.
+    The list polls while any step is queued or running. -#}
+{% import "v2/components.html" as c %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/activation.css') }}">
+{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency.emergency_name, url_for('emergencies.view_emergency', id=emergency.id)), ('Setting up', none)]) }}{% endblock %}
+
+{% block content %}
+<div class="ui-page act">
+	{% call c.page_header('Setting up ' ~ emergency.emergency_name, eyebrow='Start a response', lead='The emergency is saved. Each part of its workspace is set up on its own; anything that fails can be run again here.') %}
+		{{ c.button('Open the emergency', href=url_for('emergencies.view_emergency', id=emergency.id), variant='primary', icon_name='arrow') }}
+	{% endcall %}
+	<div class="ui-split">
+		<div class="ui-split__main">
+			{% include 'emergencies/_setup_steps.html' %}
+		</div>
+		<aside class="ui-split__rail" aria-label="What happens next">
+			{% call c.card('Next', overline_title=true, sunken=true) %}
+				<ul class="ui-list u-text-sm">
+					<li>Ask an admin or a coordinator to log the SIMS Remote Coordinator assignment.</li>
+					<li>GO documents and situational data appear on the emergency page within the hour, and refresh hourly.</li>
+					<li>Anything skipped can be added by hand on the <a href="{{ url_for('emergencies.edit_emergency', id=emergency.id) }}">edit page</a>.</li>
+				</ul>
+			{% endcall %}
+		</aside>
+	</div>
+</div>
+{% endblock content %}

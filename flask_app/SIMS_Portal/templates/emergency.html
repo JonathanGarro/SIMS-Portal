@@ -143,6 +143,8 @@
 				</section>
 				{%- endif %}
 
+				{% include 'emergencies/_go_panels.html' %}
+
 				<section class="ui-section" aria-labelledby="em-latest-h">
 					<div class="ui-section-head">
 						<h2 class="ui-section-head__title" id="em-latest-h">Latest products</h2>
@@ -442,6 +444,7 @@
 		{#- ================= RAIL ================= -#}
 		<aside class="ui-split__rail em-rail" aria-label="About this response">
 			<div class="em-attn-rail">{{ attention }}</div>
+			{% include 'emergencies/_setup_rail.html' %}
 
 			{%- if my_assignment %}
 			{% call c.card('Your assignment', overline_title=true, accent=true, cls='em-mine') %}

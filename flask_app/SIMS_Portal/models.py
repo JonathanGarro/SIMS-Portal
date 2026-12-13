@@ -806,3 +806,53 @@ class SlackMessage(db.Model):
 
 	def __repr__(self):
 		return f"SlackMessage({self.ref}, {self.channel}, {self.ts})"
+
+
+class GoEventCache(db.Model):
+	"""A cached snapshot of one IFRC GO event, kept fresh by the GO sync job (SIMS_Portal/go).
+
+	Pages read this table only; they never call GO. `event` is the normalised event
+	(name, countries, appeals, key figures, field report count), `documents` the GO
+	documents for it (featured documents, appeal documents, situation reports).
+	`etag` / `last_modified` make the next fetch conditional; `failures` and
+	`next_attempt_at` back the sync off while GO is failing for this event."""
+	__tablename__ = 'go_event_cache'
+
+	id = db.Column(db.Integer, primary_key=True)
+	go_event_id = db.Column(db.Integer, nullable=False, unique=True)
+	event = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"))
+	documents = db.Column(JSONB, nullable=False, server_default=db.text("'[]'::jsonb"))
+	etag = db.Column(db.String(200))
+	last_modified = db.Column(db.String(100))
+	fetched_at = db.Column(db.DateTime)  # UTC; last time GO sent data (200)
+	checked_at = db.Column(db.DateTime)  # UTC; last successful check (200 or 304)
+	last_error = db.Column(db.Text)
+	failures = db.Column(db.Integer, nullable=False, server_default='0')  # consecutive failed syncs
+	next_attempt_at = db.Column(db.DateTime)  # UTC; no sync before this while backing off
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"GoEventCache({self.go_event_id}, fetched {self.fetched_at})"
+
+
+class EmergencySetupStep(db.Model):
+	"""One setup step of an emergency started from the activation wizard (Slack channel,
+	GitHub repo, Dropbox folder, checklist). Each runs as a job; a failed one can be
+	retried without touching the emergency. See SIMS_Portal/activation."""
+	__tablename__ = 'emergency_setup_step'
+	__table_args__ = (db.UniqueConstraint('emergency_id', 'step', name='uq_emergency_setup_step'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	emergency_id = db.Column(db.Integer, db.ForeignKey('emergency.id', ondelete='CASCADE'), nullable=False)
+	step = db.Column(db.String(20), nullable=False)  # slack, github, dropbox, checklist
+	status = db.Column(db.String(20), nullable=False, server_default='queued')  # queued, running, retrying, done, failed, skipped
+	options = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"))  # e.g. channel name, checklist ids
+	detail = db.Column(db.Text)  # what happened, in words (shown on the setup panel)
+	result_url = db.Column(db.String(500))  # link to what was made
+	job_id = db.Column(db.Integer)  # the last job that ran it
+	started_by = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	updated_at = db.Column(db.DateTime, onupdate=func.now())
+
+	def __repr__(self):
+		return f"EmergencySetupStep({self.emergency_id}, {self.step}, {self.status})"

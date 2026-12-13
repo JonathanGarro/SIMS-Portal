@@ -1,0 +1,10 @@
+{
+  "count": 3,
+  "next": null,
+  "previous": null,
+  "results": [
+    {"created_at": "2026-12-03T00:00:00Z", "document": null, "document_url": "https://example.org/go/DownloadFile/1/MDRTS001do", "appeal": {"id": 9001, "code": "MDRTS001", "event": {"id": 7421, "name": "TST: Flood - 12-2026"}, "start_date": "2026-12-03T00:00:00Z"}, "type": "DREF Operation", "iso": "TL", "description": "MDRTS001do", "id": 11, "name": "Testland - Floods (MDRTS001) DREF operation"},
+    {"created_at": "2026-12-10T00:00:00Z", "document": null, "document_url": "https://example.org/go/DownloadFile/2/MDRTS001ou1", "appeal": {"id": 9001, "code": "MDRTS001", "event": null, "start_date": "2026-12-03T00:00:00Z"}, "type": "Operations Update", "iso": "TL", "description": "MDRTS001ou1", "id": 12, "name": "Testland - Floods (MDRTS001) Operations update 1"},
+    {"created_at": "2025-08-11T00:00:00Z", "document": null, "document_url": "https://example.org/go/DownloadFile/3/MDRXX025do", "appeal": {"id": 4085, "code": "MDRXX025", "event": {"id": 5000}, "start_date": "2025-08-04T00:00:00Z"}, "type": "DREF Operation", "iso": "XX", "description": "MDRXX025do", "id": 13, "name": "Another event entirely (MDRXX025)"}
+  ]
+}

@@ -8,7 +8,7 @@
 {% block content %}
 <div class="ui-page">
 	{% call c.page_header('Emergencies', lead='Every response SIMS has supported, newest first. Open one to see its team, products and learning.') %}
-		{%- if is_admin(current_user) %}{{ c.button('New emergency', href=url_for('emergencies.new_emergency'), variant='primary', icon_name='plus') }}{% endif %}
+		{%- if is_admin(current_user) %}{{ c.button('Start a response', href=url_for('activation.activate'), variant='primary', icon_name='plus') }}{% endif %}
 	{% endcall %}
 
 	{% call c.filter_bar(action=url_for('emergencies.view_all_emergencies'), search_value=q, placeholder='Search by name, country, GLIDE or GO ID', search_label='Search emergencies', id='em-filters',

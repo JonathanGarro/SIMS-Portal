@@ -51,6 +51,8 @@ TASK_MODULES = (
 	'SIMS_Portal.portfolios.tasks',
 	'SIMS_Portal.notifications',
 	'SIMS_Portal.slack.tasks',
+	'SIMS_Portal.go.sync',
+	'SIMS_Portal.activation.steps',
 )
 
 DEFAULT_QUEUE = 'default'

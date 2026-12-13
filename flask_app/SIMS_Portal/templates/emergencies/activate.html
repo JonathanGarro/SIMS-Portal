@@ -1,0 +1,163 @@
+{% extends "layout.html" %}
+{#- The activation wizard: (1) pick an IFRC GO event, (2) check the details GO filled in,
+    (3) choose the workspace to set up, (4) review and activate. Steps 2-4 are one form;
+    Alpine shows one part at a time (without JavaScript every part shows). -#}
+{% import "v2/components.html" as c %}
+{% import "emergencies/macros.html" as em %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/activation.css') }}">
+{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), ('Start a response', none)]) }}{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/activation.js') }}"></script>{% endblock %}
+
+{% block content %}
+{%- set has_event = event or form.go_event_id.data -%}
+{%- set wizard_steps = [('event', 'GO event'), ('details', 'Details'), ('workspace', 'Workspace'), ('review', 'Review')] -%}
+<div class="ui-page act" x-data="actWizard({{ start_step|tojson|forceescape }})">
+	{% call c.page_header('Start a response', eyebrow='Emergencies', lead='Start from the IFRC GO event: the Portal fills in the details and sets up the Slack channel, GitHub repository, Dropbox folder and checklist for you.') %}
+		{{ c.button('Use the blank form', href=url_for('emergencies.new_emergency'), variant='ghost', icon_name='edit') }}
+	{% endcall %}
+
+	<nav class="act-steps" aria-label="Activation steps">
+		<ol class="act-steps__list">
+			{%- for key, label in wizard_steps %}
+			<li class="act-steps__item" :class="{ 'is-current': step === '{{ key }}', 'is-done': done('{{ key }}') }"{% if key == start_step %} aria-current="step"{% endif %} :aria-current="step === '{{ key }}' ? 'step' : null">
+				<span class="act-steps__n" aria-hidden="true">{{ loop.index }}</span><span>{{ label }}</span>
+			</li>
+			{%- endfor %}
+		</ol>
+	</nav>
+
+	{#- ================= 1. EVENT ================= -#}
+	<section class="act-panel" aria-labelledby="act-event-h" x-show="step === 'event'"{% if has_event %} x-cloak{% endif %}>
+		<h2 class="act-panel__title" id="act-event-h">Which IFRC GO event is this response for?</h2>
+		{%- if not go_on %}
+		{% call c.alert(tone='warning', title='IFRC GO is not connected.') %}This Portal has no GO address set (GO_API_BASE_URL), so events can't be searched. <a href="{{ url_for('emergencies.new_emergency') }}">Use the blank form</a> instead.{% endcall %}
+		{%- else %}
+		{%- if go_error and not has_event %}{{ c.alert(go_error, tone='warning') }}{% endif %}
+		<form class="act-search" method="GET" action="{{ url_for('activation.activate') }}" role="search"
+			hx-get="{{ url_for('activation.search') }}" hx-target="#act-results" hx-trigger="input changed delay:400ms from:find input, submit" hx-indicator="#act-busy">
+			{% call c.field('Search GO events', 'act-q', help='A name, country or GLIDE number, or the GO event number from its URL. The newest events are listed first.') %}
+			<div class="act-search__row">
+				<input class="ui-input" type="search" id="act-q" name="q" value="{{ q }}" autocomplete="off" spellcheck="false" aria-describedby="act-q-help" placeholder="e.g. Fictionland cyclone, or 7421">
+				<span class="ui-spinner ui-indicator" id="act-busy" aria-hidden="true"></span>
+			</div>
+			{% endcall %}
+		</form>
+		<div id="act-results" class="act-results" aria-live="polite" hx-get="{{ url_for('activation.search', q=q) }}" hx-trigger="load">
+			<p class="u-text-sm u-muted">Loading recent GO events…</p>
+		</div>
+		{%- endif %}
+	</section>
+
+	{%- if has_event %}
+	{#- ================= the chosen event ================= -#}
+	<div class="act-chosen">
+		{% call c.card(title=(event.name if event else 'GO event ' ~ form.go_event_id.data), eyebrow='IFRC GO event', level=2, sunken=true,
+			head_end=c.button('Change event', href=url_for('activation.activate'), size='sm', variant='ghost', icon_name='refresh')) %}
+			{%- if event %}
+			<dl class="ui-dl act-dl">
+				<dt>GO id</dt><dd><a href="https://go.ifrc.org/emergencies/{{ event.id }}" target="_blank" rel="noopener"><bdi class="u-mono" dir="ltr">{{ event.id }}</bdi><span class="sr-only"> (opens IFRC GO in a new tab)</span></a></dd>
+				{%- if event.dtype_name %}<dt>Type on GO</dt><dd>{{ event.dtype_name }}</dd>{% endif %}
+				<dt>Countries</dt><dd>{% for country in event.countries %}{{ country.name }}{% if country.iso3 %} <bdi class="u-mono u-muted" dir="ltr">{{ country.iso3 }}</bdi>{% endif %}{% if not loop.last %}, {% endif %}{% else %}<span class="u-muted">None listed</span>{% endfor %}</dd>
+				{%- if event.disaster_start_date %}<dt>Started</dt><dd><bdi dir="ltr">{{ event.disaster_start_date }}</bdi></dd>{% endif %}
+				{%- if event.glide %}<dt>GLIDE</dt><dd><bdi class="u-mono" dir="ltr">{{ event.glide }}</bdi></dd>{% endif %}
+				{%- if event.appeal_codes %}<dt>Appeals</dt><dd>{% for a in event.appeals %}<bdi class="u-mono" dir="ltr">{{ a.code }}</bdi>{% if a.type %} <span class="u-muted">({{ a.type }})</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+				{%- if event.severity %}<dt>Severity</dt><dd>{{ event.severity }}</dd>{% endif %}
+			</dl>
+			{%- if event.summary %}<p class="u-text-sm u-muted u-clamp-2 u-m-0">{{ event.summary }}</p>{% endif %}
+			{%- else %}
+			<p class="u-text-sm u-muted u-m-0">{{ go_error or 'GO details are not available right now.' }} You can still activate; the Portal fetches GO data again in the background.</p>
+			{%- endif %}
+		{% endcall %}
+	</div>
+
+	{%- if form.errors %}{{ c.alert('Some fields need attention. They are marked in the step that is open.', tone='danger', title='Not created yet.') }}{% endif %}
+
+	<form method="POST" action="{{ url_for('activation.activate') }}" class="em-form act-form" novalidate x-ref="form" @submit="submitting = true">
+		{{ form.hidden_tag() }}
+		{{ form.go_event_id(type='hidden') }}
+		<input type="hidden" name="step" :value="step" value="{{ start_step }}">
+
+		{#- ================= 2. DETAILS ================= -#}
+		<fieldset class="ui-card em-fieldset act-panel" x-show="step === 'details'" data-step="details">
+			<legend class="em-legend">Details from GO</legend>
+			<p class="u-text-sm u-muted u-m-0">Filled in from GO. Edit anything that is wrong: the Portal's values win over GO's.</p>
+			{{ em.form_field(form.emergency_name, help='The name on IFRC GO, or a shorter one people will recognise.', required=true, attrs={'autocomplete': 'off', 'required': true}) }}
+			<div class="em-form__row">
+				{{ em.form_field(form.emergency_location_id, kind='select', help='From the first country on GO. For multi-country events pick the most affected.', required=true, attrs={'required': true}) }}
+				{{ em.form_field(form.emergency_type_id, kind='select', help='Matched to the GO disaster type.', required=true, attrs={'required': true}) }}
+			</div>
+			{{ em.form_field(form.emergency_glide, help='From GO when it has one, e.g. FL-2026-000123-TST.', attrs={'autocomplete': 'off', 'spellcheck': 'false'}) }}
+			{{ em.form_field(form.activation_details, kind='textarea', help='Why SIMS was activated, who asked, and any IM surge alerts the network triaged.', required=true, attrs={'rows': 5, 'required': true}) }}
+			<div class="em-form__actions">
+				<button class="ui-btn ui-btn--primary" type="button" @click="next()">Next: workspace</button>
+			</div>
+		</fieldset>
+
+		{#- ================= 3. WORKSPACE ================= -#}
+		<fieldset class="ui-card em-fieldset act-panel" x-show="step === 'workspace'" data-step="workspace">
+			<legend class="em-legend">Workspace</legend>
+			<p class="u-text-sm u-muted u-m-0">Each choice runs on its own after you activate, and shows done, skipped or failed (with a button to try again). Nothing here can stop the emergency being created.</p>
+			<div class="act-option">
+				<label class="act-option__check">{{ form.setup_slack(**{'x-model': 'opts.slack'}) }} <span class="u-medium">{{ form.setup_slack.label.text }}</span></label>
+				<div class="act-option__body" x-show="opts.slack">{{ em.form_field(form.slack_name, help='Lower case, no spaces. If it exists already the Portal adds _2.', attrs={'spellcheck': 'false', 'dir': 'ltr'}) }}</div>
+			</div>
+			<div class="act-option">
+				<label class="act-option__check">{{ form.setup_github(**{'x-model': 'opts.github'}) }} <span class="u-medium">{{ form.setup_github.label.text }}</span></label>
+				<div class="act-option__body" x-show="opts.github">{{ em.form_field(form.github_name, help='Made in Surge-Information-Management-Support (from the SIMS template when one is set). Its issues become this response\'s requests.', attrs={'spellcheck': 'false', 'dir': 'ltr'}) }}</div>
+			</div>
+			<div class="act-option">
+				<label class="act-option__check">{{ form.setup_dropbox(**{'x-model': 'opts.dropbox'}) }} <span class="u-medium">{{ form.setup_dropbox.label.text }}</span></label>
+				<div class="act-option__body" x-show="opts.dropbox">{{ em.form_field(form.dropbox_name, help='Made in the SIMS Emergencies folder and shared by link.', attrs={'spellcheck': 'false'}) }}</div>
+			</div>
+			<div class="act-option">
+				<label class="act-option__check">{{ form.setup_checklist(**{'x-model': 'opts.checklist'}) }} <span class="u-medium">{{ form.setup_checklist.label.text }}</span></label>
+				<div class="act-option__body" x-show="opts.checklist">
+					{%- if form.checklist_ids.choices %}
+					<fieldset class="act-checks">
+						<legend class="ui-label">Checklist tasks</legend>
+						{{ form.checklist_ids(class='act-checks__list') }}
+					</fieldset>
+					{%- else %}
+					<p class="u-text-sm u-muted u-m-0">No checklist tasks are set up yet, so this step will be skipped.</p>
+					{%- endif %}
+				</div>
+			</div>
+			<div class="em-form__actions">
+				<button class="ui-btn ui-btn--primary" type="button" @click="next()">Next: review</button>
+				<button class="ui-btn ui-btn--secondary" type="button" @click="back()">Back</button>
+			</div>
+		</fieldset>
+
+		{#- ================= 4. REVIEW ================= -#}
+		<fieldset class="ui-card em-fieldset act-panel" x-show="step === 'review'" data-step="review">
+			<legend class="em-legend">Review and activate</legend>
+			<dl class="ui-dl act-dl">
+				<dt>Name</dt><dd x-text="val('emergency_name')">{{ form.emergency_name.data or '' }}</dd>
+				<dt>Country</dt><dd x-text="label('emergency_location_id')"></dd>
+				<dt>Type</dt><dd x-text="label('emergency_type_id')"></dd>
+				<dt>Set up</dt><dd x-text="chosen()"></dd>
+			</dl>
+			{%- if existing %}
+			{% call c.alert(tone='warning', title='This GO event already has a record.') %}
+				{% for e in existing %}<a href="{{ url_for('emergencies.view_emergency', id=e.id) }}">{{ e.emergency_name }}</a> ({{ e.emergency_status }}){% if not loop.last %}, {% endif %}{% endfor %}. Open it instead, unless this is a separate SIMS activation.
+			{% endcall %}
+			{%- set dup_err = form.confirm_duplicate.errors[0] if form.confirm_duplicate.errors else none %}
+			<div class="ui-field">
+				<label class="act-option__check">{{ form.confirm_duplicate(**({'aria-describedby': 'confirm_duplicate-error', 'aria-invalid': 'true'} if dup_err else {})) }} {{ form.confirm_duplicate.label.text }}</label>
+				{%- if dup_err %}<span class="ui-error" id="confirm_duplicate-error">{{ c.icon('alert', size='sm') }}{{ dup_err }}</span>{% endif %}
+			</div>
+			{%- endif %}
+			<p class="u-text-sm u-muted u-m-0">The emergency is saved first. Then each workspace step runs and you see its progress on the next page.</p>
+			<div class="em-form__actions">
+				<button class="ui-btn ui-btn--primary" type="submit" :disabled="submitting">{{ c.icon('siren') }}Activate SIMS</button>
+				<button class="ui-btn ui-btn--secondary" type="button" @click="back()">Back</button>
+			</div>
+		</fieldset>
+	</form>
+	{%- endif %}
+</div>
+{% endblock content %}

@@ -160,3 +160,10 @@ def _register_blueprints(app):
 
 	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym, notification_settings, library):
 		app.register_blueprint(blueprint)
+
+	# workstream I: the activation wizard (start a response from IFRC GO) and the GO panels
+	from SIMS_Portal.activation.routes import activation, init_activation
+	from SIMS_Portal.go.sync import init_go
+	app.register_blueprint(activation)
+	init_activation(app)
+	init_go(app)
