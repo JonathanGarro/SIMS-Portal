@@ -250,6 +250,40 @@ For searching months at a time, set up Athena on the bucket instead of downloadi
 
 These logs hold visitors' IP addresses. Keep downloaded copies out of the repo and delete them when you're done.
 
+## Staging
+
+`https://staging.rcrcsims.org` runs the 2.0 branch (`v2/ideation`) against a copy of production data, for testing before a release. It shares nothing writable with production. Every page shows a "Staging" banner, and every response asks search engines not to index it.
+
+To deploy the current commit (any branch) to staging:
+
+```bash
+aws login --profile sims        # if the session has expired
+AWS_PROFILE=sims tools/deploy_staging.sh
+```
+
+The script builds and pushes `simsportal:staging-<sha>`, registers new revisions of both staging task definitions with that image, runs the migrations as a one-off task, rolls both services and smoke-tests the site. It never touches the `SIMSPortal` service.
+
+| What | Staging | Production |
+|---|---|---|
+| Address | `staging.rcrcsims.org`, on its own load balancer `SIMSPortal-staging` (HTTPS, certificate in ACM us-east-2) | `rcrcsims.org`, through CloudFront |
+| Services (cluster `simsportal`) | `SIMSPortal-staging` (web, 0.5 vCPU / 1 GB) and `SIMSPortal-staging-worker` (`flask worker`, 1 vCPU / 2 GB) | `SIMSPortal` |
+| Task definitions | `simsportal-staging`, `simsportal-staging-worker` | `simsportal` |
+| Database | database `simsportal_staging` on the dev instance `simsportdbdevelopment` | `simsportaldb` |
+| Files | bucket `sims-portal-uploads-staging` (a copy of production's uploads, made 2026-12-13) | `sims-portal-uploads` |
+| Task role | `simsPortalStagingTaskRole`: the staging bucket only | `simsPortalEcsTaskRole` |
+| Security groups | `SIMSPortalStagingALB`, `SIMSPortalStagingTask` (the database group admits the latter on 5432) | |
+| Logs | `/ecs/simsportal-staging` (streams `web/` and `worker/`, kept 90 days) | `/ecs/simsportal` |
+
+What staging leaves out, on purpose: Slack, Dropbox, GitHub, email, Logtail and the heartbeat monitors are not configured, so nothing reaches members or real channels, and setup steps that need them show as skipped. `SCHEDULED_JOBS` limits the schedule to the GDACS watch, the watch digest, GO sync and badges, so jobs that message members or mark accounts inactive never run. It defaults to 2.0 (`UI_DEFAULT_VERSION=v2`).
+
+**Refreshing its data from production:** dump production as in the dev refresh, then on the dev instance `DROP DATABASE simsportal_staging; CREATE DATABASE simsportal_staging;`, `pg_restore --no-owner --no-privileges` the dump into it, and run `tools/deploy_staging.sh` (its migration step brings the schema up to the branch). For files: `aws s3 sync s3://sims-portal-uploads s3://sims-portal-uploads-staging`.
+
+**Changing a setting:** edit it in a new task definition revision of both families (as in step 4 above), then rerun the script or `update-service` both services.
+
+**Pausing it** (stops the Fargate cost, about $55 a month for both tasks; the load balancer, about $18 a month, keeps running): `aws ecs update-service --cluster simsportal --service SIMSPortal-staging --desired-count 0`, and the same for `SIMSPortal-staging-worker`. Set both back to 1 to resume.
+
+**Removing it:** scale both services to 0 and delete them; delete the load balancer `SIMSPortal-staging` and target group `SIMSPortal-staging`; delete the Route 53 records `staging.rcrcsims.org` and the certificate's `_…staging.rcrcsims.org` CNAME, then the certificate; remove the 5432 rule for `SIMSPortalStagingTask` from `SIMSPortalDatabase`, then delete both staging security groups; delete the role `simsPortalStagingTaskRole`, the bucket `sims-portal-uploads-staging`, the log group `/ecs/simsportal-staging`, and `DROP DATABASE simsportal_staging` on the dev instance.
+
 ## Troubleshooting
 
 - **`apt` errors (404) during the build:** the Debian release in the Dockerfile's `FROM` has reached end of life. Move to the next one (that's what #195 did).
