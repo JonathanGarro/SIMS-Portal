@@ -11,6 +11,7 @@ This folder is ideation for a major redesign of the SIMS Portal. It lives on the
 | [04-workflows.md](04-workflows.md) | Workflows | 12 workflows today vs 2.0, automatic covers, Slack approvals, one inbox, 36 prioritised proposals |
 | [05-integrations.md](05-integrations.md) | Integrations | GO, Slack, GDACS, ReliefWeb, HDX, GitHub, Microsoft sign-in; facts marked [Code], [Doc] or [Assumption] |
 | [06-big-ideas.md](06-big-ideas.md) | Big ideas | Vision, north-star outcomes, 26 scored ideas, wild ideas, top 5 |
+| [09-jobs-storage-deploy.md](09-jobs-storage-deploy.md) | Jobs, storage, notifications | Built in phase 1: the Postgres job queue and `flask worker`, S3 storage and automatic covers, `notify()`, and the AWS changes production needs |
 
 ## Before any 2.0 work: security fixes on `main`
 

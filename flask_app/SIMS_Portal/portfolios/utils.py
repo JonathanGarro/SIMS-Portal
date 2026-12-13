@@ -166,14 +166,6 @@ def product_file_size(product):
 		return None
 
 
-def product_has_file(product):
-	"""Whether download_portfolio can serve this product's file."""
-	if original_asset(product) is not None:
-		return True
-	path = legacy_file_path(product)
-	return bool(path and os.path.isfile(path))
-
-
 def get_full_portfolio(id):
 	"""
 	Retrieve the full portfolio of a user by their ID.
