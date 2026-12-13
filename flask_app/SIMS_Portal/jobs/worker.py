@@ -89,8 +89,8 @@ def work(queues=(DEFAULT_QUEUE,), burst=False, max_jobs=None, schedule=False, po
 
 	cron = None
 	if schedule:
-		from SIMS_Portal.scheduler import JOBS
-		cron = CronSchedule(JOBS, app.config['SCHEDULER_TIMEZONE'])
+		from SIMS_Portal.scheduler import enabled_jobs
+		cron = CronSchedule(enabled_jobs(app.config), app.config['SCHEDULER_TIMEZONE'])
 	if not burst:
 		_Heartbeat(heartbeat_path()).start()
 

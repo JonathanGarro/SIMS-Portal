@@ -115,6 +115,14 @@ JOBS = [
 ]
 
 
+def enabled_jobs(config):
+	"""JOBS, less any left out by the SCHEDULED_JOBS setting."""
+	allowed = config.get('SCHEDULED_JOBS')
+	if not allowed:
+		return list(JOBS)
+	return [job for job in JOBS if job[0] in allowed]
+
+
 # What the admin Scheduled Jobs page shows for each job in JOBS: (title, schedule in words)
 JOB_DESCRIPTIONS = {
 	'run_surge_alert_refresh': ('Surge Alert Refresh', 'Every three hours, 1 AM to 4 PM Eastern'),
@@ -192,7 +200,7 @@ def init_scheduler(app):
 		job.__name__ = func.__name__
 		return job
 
-	for job_id, func, trigger_args in JOBS:
+	for job_id, func, trigger_args in enabled_jobs(app.config):
 		scheduler.add_job(id=job_id, func=recorded(job_id, func), **trigger_args)
 
 	scheduler.start()

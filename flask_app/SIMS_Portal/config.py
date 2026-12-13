@@ -76,7 +76,8 @@ class Config:
 	PORTFOLIO_TYPES = ['Map', 'Infographic', 'Dashboard', 'Mobile Data Collection', 'Assessment', 'Internal Analysis', 'External Report', 'Code Snippet', 'Other']
 	POSITION_STACK_TOKEN = os.environ.get('POSITION_STACK_TOKEN')
 	GOOGLE_MAPS_TOKEN = os.environ.get('GOOGLE_MAPS_TOKEN')
-	UPLOAD_BUCKET = 'sims-portal-uploads'
+	# profile photos, story images and legacy uploads; staging points this at its own bucket
+	UPLOAD_BUCKET = os.environ.get('UPLOAD_BUCKET', 'sims-portal-uploads')
 	CACHE_TYPE = 'simple'
 	RECAPTCHA_PUBLIC_KEY = os.environ.get('RECAPTCHA_PUBLIC_KEY')
 	RECAPTCHA_PRIVATE_KEY = os.environ.get('RECAPTCHA_PRIVATE_KEY')
@@ -120,6 +121,9 @@ class Config:
 	# Run the cron schedule (scheduler.JOBS) in `flask worker` instead of APScheduler in the
 	# web process. Off until the worker service is deployed; then set it on both services.
 	SCHEDULER_IN_WORKER = os.environ.get('SCHEDULER_IN_WORKER', '0') == '1'
+	# Only run these scheduled jobs (comma-separated ids from scheduler.JOBS). Unset: all of
+	# them. Staging sets it so jobs that message members or change accounts never run there.
+	SCHEDULED_JOBS = [j.strip() for j in os.environ.get('SCHEDULED_JOBS', '').split(',') if j.strip()] or None
 
 	# --- file storage (SIMS_Portal/storage.py) --------------------------------------------
 	# 'local' keeps files on disk under STORAGE_LOCAL_ROOT (dev, tests, the 2.0 preview);
@@ -128,7 +132,7 @@ class Config:
 	STORAGE_BACKEND = os.environ.get('STORAGE_BACKEND') or (
 		'local' if DEBUG or os.environ.get('SIMS_PORTFOLIO_LOCAL_STORAGE') == '1' else 's3')
 	STORAGE_LOCAL_ROOT = os.environ.get('STORAGE_LOCAL_ROOT')  # default: <instance folder>/storage
-	STORAGE_BUCKET = os.environ.get('STORAGE_BUCKET', 'sims-portal-uploads')
+	STORAGE_BUCKET = os.environ.get('STORAGE_BUCKET') or os.environ.get('UPLOAD_BUCKET', 'sims-portal-uploads')
 	STORAGE_REGION = os.environ.get('STORAGE_REGION')  # default: the task's AWS_REGION
 	STORAGE_PRESIGN_SECONDS = int(os.environ.get('STORAGE_PRESIGN_SECONDS', '300'))
 	# Copy each new product file to Dropbox (in a job) and save its shared link, as uploads
