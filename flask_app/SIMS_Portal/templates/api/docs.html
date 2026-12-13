@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/api.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('API documentation', none)]) }}{% endblock %}
+
+{%- set base = spec.servers[0].url -%}
+{%- macro schema_type(schema) -%}
+{%- if schema['$ref'] is defined %}{{ schema['$ref'].rsplit('/', 1)[-1] }}
+{%- elif schema.enum is defined %}{{ schema.enum|join(' | ') }}
+{%- elif schema.type is defined %}{{ schema.type if schema.type is string else schema.type|join(' or ') }}
+{%- else %}object{% endif -%}
+{%- endmacro -%}
+
+{% block content %}
+<div class="ui-page">
+	{% call c.page_header('SIMS Portal API', eyebrow='Version ' ~ spec.info.version, lead='Read SIMS Portal data from scripts, dashboards and partner tools. Public data needs no account; member data needs a personal API token.') %}
+		{{ c.button('OpenAPI description', href=url_for('api_v1.openapi_spec'), icon_name='code', cls='ui-btn--keep') }}
+		{%- if current_user.is_authenticated %}{{ c.button('Your API tokens', href=url_for('api_tokens.manage'), variant='primary', icon_name='lock') }}{% endif %}
+	{% endcall %}
+
+	<div class="api-docs">
+		<section class="ui-section" aria-labelledby="start">
+			{{ c.section_head('Getting started', id='start') }}
+			<div class="u-stack u-measure">
+				<p>The base URL is <code class="u-mono u-ltr">{{ base }}</code>. Every response is JSON.</p>
+				<pre><code>curl {{ base }}/emergencies?status=Active
+
+curl -H "Authorization: Bearer sims_pat_..." {{ base }}/members?skill=QGIS</code></pre>
+				<p><strong>Who sees what.</strong> Without a token you get what a visitor sees on the site: emergencies (name, status, GLIDE, country), public products, acronyms and National Societies. With a token or a signed-in session you get what members see. Removed records stay hidden, and a token never has admin rights.</p>
+				<p><strong>Tokens.</strong> Create one on {% if current_user.is_authenticated %}<a href="{{ url_for('api_tokens.manage') }}">your API tokens page</a>{% else %}your profile's API tokens page{% endif %}. Choose only the permissions you need:</p>
+				<ul class="ui-list">
+					{%- for scope, description in scopes.items() %}
+					<li><span><span class="u-mono u-medium">{{ scope }}</span>: {{ description }}</span></li>
+					{%- endfor %}
+				</ul>
+				<p><strong>Pages.</strong> Lists return <code class="u-mono">{"data": [...], "count": n, "next_cursor": "..."}</code>. Pass <code class="u-mono">next_cursor</code> back as <code class="u-mono">?cursor=</code> until it is <code class="u-mono">null</code>. Use <code class="u-mono">?fields=id,name</code> to trim responses and <code class="u-mono">?updated_since=2026-12-01</code> to fetch only what changed.</p>
+				<p><strong>Errors</strong> are <a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457</a> problem details with a stable <code class="u-mono">code</code>:</p>
+				<pre><code>{"type": "about:blank", "title": "Authentication required", "status": 401,
+ "code": "invalid_token", "detail": "The API token is not valid. It may have expired or been revoked."}</code></pre>
+				<p><strong>Limits.</strong> Requests are rate-limited per token, member or IP address. On a <code class="u-mono">429</code>, wait a minute and retry. Responses carry an <code class="u-mono">ETag</code>; send it in <code class="u-mono">If-None-Match</code> to get a quick <code class="u-mono">304</code> when nothing changed.</p>
+				<p><strong>Old endpoints.</strong> <code class="u-mono">/api/emergencies</code>, <code class="u-mono">/api/portfolio</code>, <code class="u-mono">/api/users</code> and <code class="u-mono">/acronyms/api/search</code> still work but are deprecated; their responses name the replacement in a <code class="u-mono">Link</code> header.</p>
+			</div>
+		</section>
+
+		<section class="ui-section" aria-labelledby="endpoints">
+			{{ c.section_head('Endpoints', id='endpoints') }}
+			<ul class="api-toc">
+				{%- for o in operations %}
+				<li><a href="#{{ o.op.operationId }}"><span class="u-mono u-text-xs">{{ o.method|upper }}</span> <bdi class="u-mono u-ltr">{{ o.path }}</bdi></a></li>
+				{%- endfor %}
+			</ul>
+		</section>
+
+		{%- for o in operations %}
+		{% call c.card(id=o.op.operationId, cls='api-op') %}
+			<div class="api-op__line">
+				<span class="api-method api-method--{{ o.method }}">{{ o.method|upper }}</span>
+				<h2 class="api-op__path u-m-0" id="{{ o.op.operationId }}-title"><bdi>{{ o.path }}</bdi></h2>
+				{%- if o.op['x-sims-access'] == 'public' %}{{ c.badge('Public', tone='public', size='sm') }}{% else %}{{ c.badge('Members', tone='members', size='sm', icon_name='lock') }}{% endif %}
+				{%- if o.op['x-sims-scope'] and o.op['x-sims-scope'] != 'read' %}{{ c.badge('Scope: ' ~ o.op['x-sims-scope'], tone='warning', size='sm') }}{% endif %}
+			</div>
+			<p class="u-medium u-m-0">{{ o.op.summary }}</p>
+			<p class="u-muted u-measure">{{ o.op.description }}</p>
+			{%- if o.params %}
+			{% call c.data_table(caption='Parameters for ' ~ o.method|upper ~ ' ' ~ o.path, stack=true) %}
+				<thead><tr><th scope="col">Parameter</th><th scope="col">In</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+				<tbody>
+					{%- for p in o.params %}
+					<tr>
+						<td class="is-entity" data-label="Parameter"><span class="u-mono">{{ p.name }}</span>{% if p.required %} <span class="u-muted u-text-xs">(required)</span>{% endif %}</td>
+						<td data-label="In">{{ p['in'] }}</td>
+						<td data-label="Type"><span class="u-mono u-text-sm">{{ schema_type(p.schema) }}</span></td>
+						<td data-label="Description">{{ p.description }}</td>
+					</tr>
+					{%- endfor %}
+				</tbody>
+			{% endcall %}
+			{%- endif %}
+			{%- if o.op.requestBody is defined %}
+			{%- set body_schema = o.op.requestBody.content['application/json'].schema['$ref'].rsplit('/', 1)[-1] %}
+			<p class="u-text-sm u-m-0">Body (<span class="u-mono">application/json</span>, {{ body_schema }}):</p>
+			<pre><code>{{ spec.components.schemas[body_schema].example|tojson(indent=2) }}</code></pre>
+			{%- endif %}
+		{% endcall %}
+		{%- endfor %}
+	</div>
+</div>
+{% endblock %}

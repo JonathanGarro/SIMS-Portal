@@ -1,0 +1,110 @@
+{% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/api.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Your profile', url_for('users.profile')), ('API tokens', none)]) }}{% endblock %}
+
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('API tokens', eyebrow='Profile', lead='Personal tokens let your scripts and tools use the SIMS Portal API as you. Treat a token like a password: anyone who has it can do whatever its permissions allow.') %}
+		{{ c.button('API documentation', href=url_for('api_v1.docs'), icon_name='book') }}
+	{% endcall %}
+
+	{%- if new_raw %}
+	<section class="ui-section">
+		{% call c.card('Copy your new token now', id='new-token', attention=true) %}
+			<p class="u-m-0">This is the only time it is shown. If you lose it, revoke it and create another.</p>
+			<div class="api-secret" x-data="{ copied: false }">
+				<label class="sr-only" for="new-token-value">Token for {{ new_token.name }}</label>
+				<input class="ui-input api-secret__value u-mono" id="new-token-value" type="text" value="{{ new_raw }}" readonly autocomplete="off" spellcheck="false" x-ref="value" x-on:focus="$el.select()">
+				<button class="ui-btn ui-btn--primary" type="button" x-on:click="navigator.clipboard.writeText($refs.value.value).then(() => { copied = true; SIMS.toast('Token copied', 'success'); })">{{ c.icon('file') }}<span x-text="copied ? 'Copied' : 'Copy'">Copy</span></button>
+			</div>
+			<p class="u-text-sm u-muted u-m-0">Send it as <code class="u-mono u-ltr">Authorization: Bearer &lt;token&gt;</code>. It expires on {{ new_token.expires_at.strftime('%d %B %Y') }}.</p>
+		{% endcall %}
+	</section>
+	{%- endif %}
+
+	<section class="ui-section">
+		{% call c.card('Create a token', id='create') %}
+			<form class="api-form u-stack" action="{{ url_for('api_tokens.create') }}" method="POST" novalidate>
+				<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+				{%- if errors.form %}{{ c.alert(errors.form, tone='danger') }}{% endif %}
+				{%- set name_described = 'token-name-help' ~ (' token-name-error' if errors.name else '') %}
+				{% call c.field('Name', 'token-name', help='What will use it, for example "Power BI dashboard" or "my QGIS script".', error=errors.name, required=true) %}
+					<input class="ui-input" id="token-name" name="name" type="text" maxlength="100" required value="{{ form.name or '' }}" aria-describedby="{{ name_described }}"{% if errors.name %} aria-invalid="true"{% endif %}>
+				{% endcall %}
+
+				<fieldset class="api-fieldset"{% if errors.scopes %} aria-describedby="token-scopes-error"{% endif %}>
+					<legend class="ui-label">Permissions</legend>
+					{%- set chosen = form.scopes if form.scopes is defined and form.scopes else default_scopes %}
+					{%- for scope, description in scopes.items() %}
+					<label class="api-check">
+						<input type="checkbox" name="scopes" value="{{ scope }}"{% if scope in chosen %} checked{% endif %}>
+						<span><span class="u-medium u-mono">{{ scope }}</span><span class="api-check__help">{{ description }}</span></span>
+					</label>
+					{%- endfor %}
+					{%- if errors.scopes %}<p class="ui-field__error" id="token-scopes-error">{{ c.icon('alert', size='sm') }} {{ errors.scopes }}</p>{% endif %}
+				</fieldset>
+
+				{% call c.field('Expires after', 'token-expiry', error=errors.expires_in_days) %}
+					<select class="ui-select" id="token-expiry" name="expires_in_days"{% if errors.expires_in_days %} aria-invalid="true" aria-describedby="token-expiry-error"{% endif %}>
+						{%- for days in expiry_choices %}
+						<option value="{{ days }}"{% if (form.expires_in_days or default_expiry) == days %} selected{% endif %}>{{ days }} days</option>
+						{%- endfor %}
+					</select>
+				{% endcall %}
+
+				<div class="u-cluster">
+					{{ c.button('Create token', type='submit', variant='primary', icon_name='plus') }}
+					<span class="u-text-sm u-muted">{{ active_count }} of {{ max_active }} active tokens</span>
+				</div>
+			</form>
+		{% endcall %}
+	</section>
+
+	<section class="ui-section">
+		{{ c.section_head('Your tokens') }}
+		{%- if tokens %}
+		{% call c.data_table(caption='Your API tokens', stack=true) %}
+			<thead>
+				<tr>
+					<th scope="col">Name</th>
+					<th scope="col">Permissions</th>
+					<th scope="col">Last used</th>
+					<th scope="col">Expires</th>
+					<th scope="col" class="is-end"><span class="sr-only">Actions</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				{%- for token in tokens %}
+				{%- set active = is_active(token, now) %}
+				<tr>
+					<td class="is-entity" data-label="Name">
+						<div>{{ token.name }}</div>
+						<div class="u-text-xs u-muted u-mono u-ltr">{{ token.token_prefix }}…</div>
+					</td>
+					<td data-label="Permissions"><span class="u-cluster">{% for scope in token.scope_list %}{{ c.badge(scope, tone='info' if scope == 'read' else 'warning', size='sm') }}{% endfor %}</span></td>
+					<td class="is-num" data-label="Last used">{{ token.last_used_at.strftime('%d %b %Y') if token.last_used_at else 'Never' }}</td>
+					<td class="is-num" data-label="Expires">
+						{%- if token.revoked_at %}{{ c.badge('Revoked', tone='removed', size='sm') }}
+						{%- elif not active %}{{ c.badge('Expired', tone='closed', size='sm') }}
+						{%- else %}{{ token.expires_at.strftime('%d %b %Y') }}{% endif %}
+					</td>
+					<td class="is-end" data-label="Actions">
+						{%- if active %}
+						<form action="{{ url_for('api_tokens.revoke', token_id=token.id) }}" method="POST" x-data x-on:submit="if (!confirm('Revoke this token? Anything using it stops working.')) $event.preventDefault()">
+							<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+							{{ c.button('Revoke', type='submit', variant='danger', size='sm', attrs={'aria-label': 'Revoke ' ~ token.name}) }}
+						</form>
+						{%- endif %}
+					</td>
+				</tr>
+				{%- endfor %}
+			</tbody>
+		{% endcall %}
+		{%- else %}
+		{{ c.empty_state('No tokens yet.', body='Tokens you create show here, with when they were last used. Revoke one at any time.', icon_name='lock') }}
+		{%- endif %}
+	</section>
+</div>
+{% endblock %}

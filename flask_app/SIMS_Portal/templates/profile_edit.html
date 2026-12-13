@@ -42,6 +42,7 @@
 			<a href="#sec-photo">Photo</a>
 			{%- if not admin_edit %}<a href="#sec-privacy">Privacy</a>{% endif %}
 			{%- if not admin_edit %}<a href="{{ url_for('users.change_password') }}">Change password {{ c.icon('arrow', size='sm', directional=true) }}</a>{% endif %}
+			{%- if not admin_edit %}<a href="{{ url_for('api_tokens.manage') }}">API tokens {{ c.icon('arrow', size='sm', directional=true) }}</a>{% endif %}
 		</nav>
 
 		<form class="pedit-form" action="" method="POST" enctype="multipart/form-data" novalidate x-data="peditForm" x-on:input="dirty = true" x-on:change="dirty = true" x-on:submit="dirty = false">

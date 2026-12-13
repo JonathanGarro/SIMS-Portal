@@ -73,6 +73,7 @@ def create_app(config_class=Config):
 	_init_logging(app)
 
 	from SIMS_Portal.admin import init_admin
+	from SIMS_Portal.api import init_api
 	from SIMS_Portal.cli import init_cli
 	from SIMS_Portal.password_policy import init_password_policy
 	from SIMS_Portal.scheduler import init_scheduler
@@ -85,6 +86,7 @@ def create_app(config_class=Config):
 	_register_blueprints(app)
 	from SIMS_Portal.ui_version import init_ui_version
 	init_ui_version(app)
+	init_api(app)
 	init_admin(app, db)
 	init_cli(app)
 	init_scheduler(app)
