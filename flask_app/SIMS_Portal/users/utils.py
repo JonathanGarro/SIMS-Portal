@@ -265,12 +265,14 @@ class SlackSendError(Exception):
 		self.permanent = permanent
 
 
-def post_slack_dm(message, slack_id):
+def post_slack_dm(message, slack_id, blocks=None):
 	"""
 	Post `message` to a Slack user (or channel) ID as the SIMS Portal bot. Raises
 	SlackSendError on a Slack error (`.permanent` when retrying won't help) and requests'
 	exceptions on network trouble. send_slack_dm() is the forgiving wrapper; the
 	notification service (SIMS_Portal/notifications) calls this to retry and fall back.
+	`blocks` (Block Kit, a list) is shown instead of `message`, which stays as the
+	notification text. Returns Slack's answer, whose `channel` and `ts` identify the message.
 	"""
 	slack_token = current_app.config['SIMS_PORTAL_SLACK_BOT']
 	if not slack_token:
@@ -281,6 +283,8 @@ def post_slack_dm(message, slack_id):
 			'as_user': True,
 			'text': message
 	}
+	if blocks:
+		data['blocks'] = json.dumps(blocks)
 	response = requests.post(url='https://slack.com/api/chat.postMessage', data=data, timeout=10)
 	response_data = response.json()
 	if not response_data.get('ok'):

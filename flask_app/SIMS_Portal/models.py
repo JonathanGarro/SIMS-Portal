@@ -779,3 +779,30 @@ class ApiToken(db.Model):
 
 	def __repr__(self):
 		return f"ApiToken({self.id}, user {self.user_id}, {self.token_prefix})"
+
+
+class SlackMessage(db.Model):
+	"""An interactive Slack message the Portal sent (see SIMS_Portal/slack), so a decision taken
+	from one copy (a coordinator approving a product) can update every copy in place.
+
+	`ref` names what the buttons act on ('product_review:42', 'member_approval:17'); every
+	coordinator's copy of the same request shares it. `resolved_text` is the outcome shown once
+	someone has acted ("Approved by K. Example"), so a later click can say it is already done."""
+	__tablename__ = 'slack_message'
+	__table_args__ = (
+		db.UniqueConstraint('channel', 'ts', name='uq_slack_message_channel_ts'),
+		db.Index('ix_slack_message_ref', 'ref'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	ref = db.Column(db.String(100), nullable=False)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'))  # the recipient
+	channel = db.Column(db.String(40), nullable=False)  # the DM (D...) or channel id Slack answered with
+	ts = db.Column(db.String(40), nullable=False)  # Slack's message timestamp: its id within the channel
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	resolved_at = db.Column(db.DateTime)  # UTC
+	resolved_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	resolved_text = db.Column(db.Text)
+
+	def __repr__(self):
+		return f"SlackMessage({self.ref}, {self.channel}, {self.ts})"

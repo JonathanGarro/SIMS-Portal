@@ -92,6 +92,11 @@ class TestConfig(Config):
 	STORAGE_BACKEND = 'local'
 	STORAGE_LOCAL_ROOT = tempfile.mkdtemp(prefix='sims-test-storage-')
 	SIMS_PORTAL_SLACK_BOT = None
+	# no Slack app: no Sign in with Slack, no buttons (tests turn these on with monkeypatch)
+	SLACK_TEAM_ID = None
+	SLACK_CLIENT_ID = None
+	SLACK_CLIENT_SECRET = None
+	SLACK_SIGNING_SECRET = None
 	MAIL_SERVER = None
 	SCHEDULER_IN_WORKER = False
 

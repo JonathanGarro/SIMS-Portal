@@ -14,7 +14,7 @@ One way to tell a member something: `notify(user, kind, **context)`.
 - Every delivery is written to notification_log: sent, skipped (and why) or failed.
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from flask import current_app
 
@@ -30,6 +30,8 @@ PREFERENCES = ('auto', 'slack', 'email', 'none')
 class Message:
 	subject: str
 	text: str  # Slack mrkdwn: <url|label> links and *bold*; turned into plain text for email
+	blocks: list = None  # Block Kit for Slack (SIMS_Portal/slack/blocks.py); `text` stays the fallback
+	ref: str = None  # what the message's buttons act on; the sent message is recorded under it
 
 
 MESSAGES = {}
@@ -54,7 +56,7 @@ def _account_approved(user, approver_name):
 
 
 @message('product_uploaded')
-def _product_uploaded(user, title, public_requested):
+def _product_uploaded(user, title, public_requested, product_id=None):
 	if public_requested:
 		text = ('You have successfully posted {} to the portal! Since you have requested that it be publicly visible, it has been '
 		        'added to the review queue for a SIMS Remote Coordinator. In the meantime, the product will be visible to logged-in '
@@ -66,7 +68,7 @@ def _product_uploaded(user, title, public_requested):
 
 
 @message('product_review_requested')
-def _product_review_requested(user, emergency_name, emergency_id):
+def _product_review_requested(user, emergency_name, emergency_id, product_id=None):
 	return Message(
 		f'A product for {emergency_name} is waiting for your review',
 		'A remote supporter for {} has posted a product that they have requested to be made publicly available. As a SIMS '
@@ -165,11 +167,14 @@ def _send_slack(user, msg):
 	if not user.slack_id:
 		raise Unavailable('no Slack ID')
 	try:
-		post_slack_dm(msg.text, user.slack_id)
+		sent = post_slack_dm(msg.text, user.slack_id, blocks=msg.blocks)
 	except SlackSendError as e:
 		if e.permanent:
 			raise Unavailable(f'Slack: {e.error}') from None
 		raise  # rate limited, Slack down: retry the job
+	if msg.ref:
+		from SIMS_Portal.slack.tasks import record_sent
+		record_sent(msg.ref, user.id, sent)
 
 
 def _send_email(user, msg):
@@ -201,6 +206,10 @@ def deliver_notification(user_id, kind, context):
 		_log(user_id, kind, 'none', 'failed', f'Unknown notification kind {kind!r}')
 		return {'outcome': 'unknown-kind'}
 	msg = MESSAGES[kind](user, **context)
+	from SIMS_Portal.slack.blocks import for_notification
+	blocks, ref = for_notification(kind, user, msg, context)  # buttons, when the Slack app allows them
+	if blocks:
+		msg = replace(msg, blocks=blocks, ref=ref)
 
 	preference = preferred_channel(user_id, kind)
 	if preference == 'none':

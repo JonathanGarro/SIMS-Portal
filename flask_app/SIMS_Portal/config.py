@@ -144,6 +144,24 @@ class Config:
 	MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
 	MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
 	MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER', 'SIMS Portal <no-reply@rcrcsims.org>')
+
+	# --- Slack as a front door (SIMS_Portal/slack, docs/v2/10-slack-app.md) ---------------
+	# The SIMS Slack workspace (team) id, T...: sign-ins and button clicks from any other
+	# workspace are refused. Required for Sign in with Slack.
+	SLACK_TEAM_ID = os.environ.get('SLACK_TEAM_ID')
+	# "Sign in with Slack" (OpenID Connect) shows on the 2.0 sign-in page only when the app's
+	# client id and secret and SLACK_TEAM_ID are all set. The redirect URL defaults to
+	# <this site>/login/slack/callback; set it when the app sits behind a proxy that changes it.
+	SLACK_CLIENT_ID = os.environ.get('SLACK_CLIENT_ID')
+	SLACK_CLIENT_SECRET = os.environ.get('SLACK_CLIENT_SECRET')
+	SLACK_OIDC_REDIRECT_URI = os.environ.get('SLACK_OIDC_REDIRECT_URI')
+	# Buttons in Slack messages (approve a product, approve a member, report availability).
+	# Without the signing secret /slack/interactions answers 404 and messages are sent
+	# without buttons, as before.
+	SLACK_SIGNING_SECRET = os.environ.get('SLACK_SIGNING_SECRET')
+	# The weekly availability DM to members on open emergencies (Fridays, see scheduler.JOBS).
+	SLACK_AVAILABILITY_PROMPTS = os.environ.get('SLACK_AVAILABILITY_PROMPTS', '1') == '1'
+
 	# Tell members the outcome of a product review (product_approved / product_rejected, with
 	# the reviewer's reason), and ask the emergency's coordinators again when a member
 	# resubmits. Off by default: today nobody is told. Set NOTIFY_PRODUCT_DECISIONS=1 to
