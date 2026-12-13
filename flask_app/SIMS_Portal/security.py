@@ -5,6 +5,9 @@ These are part of a compliance requirement for AmRC hosting on AWS; see
 https://learn-sims.org/portal-documentation/adding-and-updating-security-headers/
 When adding a new CDN or third-party script, add its origin to the matching
 directive below or the browser will block it.
+
+Cache-Control is set per response by static_assets.py (private, no-store for
+signed-in pages, as this requirement expects).
 """
 
 CONTENT_SECURITY_POLICY = '; '.join([
@@ -22,7 +25,6 @@ CONTENT_SECURITY_POLICY = '; '.join([
 ]) + ';'
 
 SECURITY_HEADERS = {
-	'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
 	'X-Content-Type-Options': 'nosniff',
 	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 	'X-Frame-Options': 'DENY',
