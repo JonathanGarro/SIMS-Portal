@@ -229,7 +229,7 @@ body.app-body { min-height: 100vh; }
 .app-cmdk__kbd { margin-inline-start: auto; display: inline-flex; gap: 2px; }
 @media (max-width: 1023.98px) { .app-cmdk { width: 220px; } }
 @media (max-width: 767.98px) {
-	.app-cmdk { width: 40px; height: 40px; padding: 0; justify-content: center; border-color: transparent; background: transparent; margin: 0; }
+	.app-cmdk { width: 44px; height: 44px; padding: 0; justify-content: center; border-color: transparent; background: transparent; margin: 0; }
 	.app-cmdk__label, .app-cmdk__kbd { display: none; }
 }
 .app-menu-btn { display: none; }
@@ -238,6 +238,7 @@ body.app-body { min-height: 100vh; }
 .app-user-btn { all: unset; cursor: pointer; display: inline-flex; border-radius: var(--radius-full); margin-inline-start: var(--space-1); }
 .app-user-btn:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: 2px; }
 .app-user-btn .ui-avatar { width: 32px; height: 32px; }
+@media (pointer: coarse) { .app-user-btn { padding: 6px; margin-inline-start: 0; } } /* 44px tap target */
 
 /* ---------- in-app footer: one quiet line ---------- */
 .app-footer {
@@ -252,6 +253,8 @@ body.app-body { min-height: 100vh; }
 	font-size: var(--fs-xs);
 }
 .app-footer a:link, .app-footer a:visited { color: var(--color-text-muted); font-weight: 400; }
+/* links inside a line of text need more than colour to stand out (WCAG 1.4.1) */
+.app-footer > span a, .site-footer__legal a { text-decoration: underline; text-underline-offset: 2px; }
 .app-footer__links { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0 0 0 auto; padding: 0; list-style: none; }
 [dir="rtl"] .app-footer__links { margin: 0 auto 0 0; }
 

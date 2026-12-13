@@ -273,7 +273,7 @@ Rules: animate opacity and transform only; no card lift on hover (today's `trans
   --red-800:#7E0B1E; --red-900:#3C1218;
   /* primitives: graphite neutrals */
   --n-0:#FFFFFF; --n-25:#FAFBFC; --n-50:#F5F6F8; --n-100:#EEF0F3; --n-200:#DDE1E6;
-  --n-300:#C3C9D1; --n-400:#98A2AE; --n-500:#6F7885; --n-600:#5B6470; --n-700:#3A424D;
+  --n-300:#C3C9D1; --n-400:#98A2AE; --n-500:#6F7885; --n-550:#646E78; --n-600:#5B6470; --n-700:#3A424D;
   --n-800:#242A33; --n-850:#1A1F27; --n-900:#171B22; --n-950:#12161C;
   /* primitives: data-viz */
   --viz-1:#3D6FE0; --viz-2:#E59400; --viz-3:#2E9E62; --viz-4:#8A5CD1; --viz-5:#0F9BA8; --viz-6:#6F7885;
@@ -322,7 +322,7 @@ Rules: animate opacity and transform only; no card lift on hover (today's `trans
   --color-border-strong:var(--n-300);
   --color-text:var(--n-900);
   --color-text-muted:var(--n-600);
-  --color-text-subtle:var(--n-500);
+  --color-text-subtle:var(--n-550);       /* 4.5:1 on surface, bg, sunken and hover (axe checks this in tests_e2e) */
   --color-text-on-brand:#FFFFFF;
   --color-link:var(--n-900);              /* links are neutral + underlined on hover */
   --color-link-accent:var(--red-700);     /* in-prose links only */
@@ -711,7 +711,7 @@ Goal: replace the current dashboard (KPI tiles, large map, two long tables, foca
 
 ## 6. Accessibility
 
-- **Target:** WCAG 2.2 AA on every page, AAA (7:1) for body text where possible. All token pairs in section 3 are checked: body text 17.3:1 light / 14.9:1 dark; muted text 6.0:1 / 7.0:1; brand red on white 5.88:1; every status fg/bg pair 5.5:1 or more. `--n-400` and `--n-500` are not used for text under 18px on white.
+- **Target:** WCAG 2.2 AA on every page, AAA (7:1) for body text where possible. All token pairs in section 3 are checked: body text 17.3:1 light / 14.9:1 dark; muted text 6.0:1 / 7.0:1; brand red on white 5.88:1; every status fg/bg pair 5.5:1 or more. `--n-400` and `--n-500` are not used for text under 18px on white; subtle text uses `--n-550`, which keeps 4.5:1 on white, `--color-bg`, `--color-surface-sunken` and `--color-surface-hover`.
 - **Links**: identifiable without color: prose links are underlined; navigational links inside tables/cards are the entity name in 500 weight with underline on hover/focus.
 - **Focus**: `:focus-visible` ring 3px `--color-focus` (blue, so it is visible on red buttons, maps and dark sidebar) with 2px offset; never `outline: none` without a replacement. Focus order follows visual order in both LTR and RTL.
 - **Keyboard**: every action reachable; skip link "Skip to content" as the first element; `Ctrl/Cmd+K` or `/` for the palette, `g` then `e/p/m/h` to jump to Emergencies/Portfolio/Members/Home, `?` shows shortcuts. Shortcuts are disabled while typing in fields and can be turned off (WCAG 2.1.4).

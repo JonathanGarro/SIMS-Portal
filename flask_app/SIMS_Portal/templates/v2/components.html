@@ -141,7 +141,7 @@
 	{%- for it in items %}
 	{%- if it is mapping %}{% set key, text, href, n = it.key, it.label, it.href, it.count %}{% else %}{% set key, text, href, n = it[0], it[1], (it[2] if it|length > 2 else none), (it[3] if it|length > 3 else none) %}{% endif %}
 	{%- if alpine %}
-	<button class="ui-tabs__tab" type="button" role="tab" id="tab-{{ key }}" x-on:click="{{ alpine }} = '{{ key }}'" x-bind:aria-selected="{{ alpine }} === '{{ key }}' ? 'true' : 'false'" aria-selected="{{ 'true' if key == current else 'false' }}">{{ text }}{% if n is not none %} {{ count(n) }}{% endif %}</button>
+	<button class="ui-tabs__tab" type="button" role="tab" id="tab-{{ key }}" x-on:click="{{ alpine }} = '{{ key }}'" x-bind:aria-selected="{{ alpine }} === '{{ key }}' ? 'true' : 'false'" aria-selected="{{ 'true' if key == current else 'false' }}" x-bind:tabindex="{{ alpine }} === '{{ key }}' ? '0' : '-1'"{% if current is not none %} tabindex="{{ '0' if key == current else '-1' }}"{% endif %}>{{ text }}{% if n is not none %} {{ count(n) }}{% endif %}</button>
 	{%- else %}
 	<a class="ui-tabs__tab" href="{{ href or '#' }}"{% if key == current %} aria-current="page"{% endif %}>{{ text }}{% if n is not none %} {{ count(n) }}{% endif %}</a>
 	{%- endif %}

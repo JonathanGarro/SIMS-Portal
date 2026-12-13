@@ -18,7 +18,7 @@
 	--red-800: #7E0B1E; --red-900: #3C1218;
 	/* primitives: graphite neutrals */
 	--n-0: #FFFFFF; --n-25: #FAFBFC; --n-50: #F5F6F8; --n-100: #EEF0F3; --n-200: #DDE1E6;
-	--n-300: #C3C9D1; --n-400: #98A2AE; --n-500: #6F7885; --n-600: #5B6470; --n-700: #3A424D;
+	--n-300: #C3C9D1; --n-400: #98A2AE; --n-500: #6F7885; --n-550: #646E78; --n-600: #5B6470; --n-700: #3A424D;
 	--n-800: #242A33; --n-850: #1A1F27; --n-900: #171B22; --n-950: #12161C;
 	/* primitives: data-viz (categorical, then sequential) */
 	--viz-1: #3D6FE0; --viz-2: #E59400; --viz-3: #2E9E62; --viz-4: #8A5CD1; --viz-5: #0F9BA8; --viz-6: #6F7885;
@@ -73,7 +73,7 @@
 	--color-border-strong: var(--n-300);
 	--color-text: var(--n-900);
 	--color-text-muted: var(--n-600);
-	--color-text-subtle: var(--n-500);
+	--color-text-subtle: var(--n-550); /* 4.5:1 on surface, bg, sunken and hover */
 	--color-text-on-brand: #FFFFFF;
 	--color-link: var(--n-900);
 	--color-link-accent: var(--red-700);

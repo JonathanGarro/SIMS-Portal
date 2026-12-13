@@ -131,6 +131,13 @@
 		Alpine.data('uiMenu', function () {
 			return {
 				open: false,
+				/* tabbing out of an open menu closes it, so it never covers what has focus */
+				init: function () {
+					var self = this;
+					this.$el.addEventListener('focusout', function (e) {
+						if (self.open && e.relatedTarget && !self.$el.contains(e.relatedTarget)) { self.open = false; }
+					});
+				},
 				toggle: function () {
 					this.open = !this.open;
 					if (this.open) { var self = this; this.$nextTick(function () { self.move(0); }); }
@@ -300,6 +307,29 @@
 			if (pending) { timer = setTimeout(function () { pending = false; }, 1200); }
 		});
 	})();
+
+	/* client tabs (c.tabs(alpine=...)): arrow keys, Home and End move between tabs and
+	   select them; only the selected tab is in the Tab order (WAI-ARIA tabs pattern) */
+	document.addEventListener('keydown', function (e) {
+		var tab = e.target.closest ? e.target.closest('[role="tab"]') : null;
+		var list = tab && tab.closest('[role="tablist"]');
+		if (!list || e.altKey || e.ctrlKey || e.metaKey) { return; }
+		var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+		var i = tabs.indexOf(tab);
+		var step = getComputedStyle(list).direction === 'rtl' ? -1 : 1;
+		var next;
+		switch (e.key) {
+			case 'ArrowRight': next = i + step; break;
+			case 'ArrowLeft': next = i - step; break;
+			case 'Home': next = 0; break;
+			case 'End': next = tabs.length - 1; break;
+			default: return;
+		}
+		e.preventDefault();
+		next = (next + tabs.length) % tabs.length;
+		tabs[next].focus();
+		tabs[next].click();
+	});
 
 	/* data-drawer-open="ID" on any element opens that drawer (also with hx-get) */
 	document.addEventListener('click', function (e) {

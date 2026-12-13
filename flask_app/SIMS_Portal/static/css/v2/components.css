@@ -152,7 +152,7 @@ a.ui-btn, a.ui-btn:link, a.ui-btn:visited { font-weight: var(--fw-medium); }
 .ui-btn.htmx-request { opacity: .7; cursor: progress; }
 @media (pointer: coarse) {
 	.ui-btn { min-height: 44px; }
-	.ui-btn--icon { width: 44px; }
+	.ui-btn--icon, .ui-btn--sm.ui-btn--icon { width: 44px; }
 }
 
 /* ---------- status badges ---------- */
