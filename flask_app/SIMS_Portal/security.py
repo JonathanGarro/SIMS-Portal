@@ -30,8 +30,28 @@ SECURITY_HEADERS = {
 }
 
 
+def content_security_policy(image_sources=()):
+	"""CONTENT_SECURITY_POLICY with extra img-src origins."""
+	if not image_sources:
+		return CONTENT_SECURITY_POLICY
+	base = "img-src 'self' data: https://www.google.com https://www.gstatic.com"
+	return CONTENT_SECURITY_POLICY.replace(base, base + ' ' + ' '.join(image_sources), 1)
+
+
 def init_security_headers(app):
+	from flask import request
+	from SIMS_Portal.upload_links import UPLOAD_IMAGE_CACHE_CONTROL, aws_region, bucket_image_sources
+	headers = dict(SECURITY_HEADERS)
+	# presigned image links (upload_links.py) point at the upload bucket's own S3 hosts
+	headers['Content-Security-Policy'] = content_security_policy(bucket_image_sources(app.config['UPLOAD_BUCKET'], aws_region()))
+
 	@app.after_request
 	def add_security_headers(response):
-		response.headers.update(SECURITY_HEADERS)
+		# an upload image redirect may be kept by the viewer's own browser for a few
+		# minutes; every other response stays no-store
+		keep_cache = (request.endpoint == 'main.download_file' and response.status_code == 302
+			and response.headers.get('Cache-Control') == UPLOAD_IMAGE_CACHE_CONTROL)
+		response.headers.update(headers)
+		if keep_cache:
+			response.headers['Cache-Control'] = UPLOAD_IMAGE_CACHE_CONTROL
 		return response

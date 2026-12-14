@@ -224,6 +224,11 @@ def get_active_emergencies():
 
 @main.route('/uploads/<path:name>')
 def download_file(name):
+    # images: straight from S3 through a short-lived link the browser may reuse (upload_links.py)
+    from SIMS_Portal.upload_links import upload_image_redirect
+    image_redirect = upload_image_redirect(name)
+    if image_redirect is not None:
+        return image_redirect
     s3 = boto3.resource('s3')
     file_stream = io.BytesIO()
     s3_object = s3.Object(current_app.config['UPLOAD_BUCKET'], name)

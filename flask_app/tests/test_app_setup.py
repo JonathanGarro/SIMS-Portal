@@ -12,7 +12,10 @@ def test_security_headers_on_every_response(client):
 	for url in ('/', '/health', '/does-not-exist'):
 		response = client.get(url)
 		for header, value in SECURITY_HEADERS.items():
+			if header == 'Content-Security-Policy':
+				continue  # the app's copy also allows the upload bucket's images (test_upload_links.py)
 			assert response.headers[header] == value
+		assert "object-src 'none'" in response.headers['Content-Security-Policy']
 
 
 def test_csp_blocks_plugins_and_framing():
