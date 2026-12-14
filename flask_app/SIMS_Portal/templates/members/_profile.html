@@ -90,7 +90,7 @@
 			<section class="prof-section" id="about" aria-labelledby="about-h">
 				{{ c.section_head('About', overline=true, id='about-h') }}
 				{%- if user_info.bio %}
-				<div class="prof-bio u-measure">{{ user_info.bio|markdown }}</div>
+				<div class="prof-bio">{{ user_info.bio|markdown }}</div>
 				{%- elif own_profile %}
 				{% call c.empty_state('Tell the network what you do.', body='A few lines on your background and the kind of support you like to give helps coordinators find you.', icon_name='user') %}{{ c.button('Add a bio', href=url_for('users.update_profile') ~ '#sec-about', size='sm', icon_name='edit') }}{% endcall %}
 				{%- else %}
@@ -147,7 +147,7 @@
 				{{ c.section_head('Badges', href=url_for('users.view_all_user_badges', user_id=user_info.id) if (signed_in and count_badges > badges|length) else none, link_label='All ' ~ count_badges ~ ' badges', overline=true, id='badges-h') }}
 				{%- if badges %}
 				<div class="prof-medals">
-					{%- for badge in badges %}{{ m.medal(badge.name, badge.badge_url, href=url_for('badges.badges') ~ '#' ~ badge.id) }}{% endfor %}
+					{%- for badge in badges %}{{ m.medal(badge.name, badge.badge_url, href=url_for('badges.badges') ~ '#' ~ badge.id, size='lg') }}{% endfor %}
 				</div>
 				{%- else %}
 				<p class="u-muted u-m-0">No badges yet. <a href="{{ url_for('badges.badges') }}">See what you can earn</a>.</p>

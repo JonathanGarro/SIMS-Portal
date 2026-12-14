@@ -188,3 +188,21 @@ def test_story_form_with_a_bad_file_shows_the_error_instead_of_failing(admin_cli
 def test_converted_pages_opt_in_to_v2(admin_client, url):
 	page = admin_client.get(url).get_data(as_text=True)
 	assert 'is-v2' in page and 'css/v2/pages/emergencies.css' in page
+
+
+def test_header_links_every_coordinator_and_the_team_table_links_national_societies(member_client):
+	from datetime import timedelta
+	from SIMS_Portal.models import NationalSociety, User
+	from tests.seed import NS_GO_ID
+	today = date.today()
+	db.session.get(Assignment, 1).role = 'SIMS Remote Coordinator'
+	db.session.add(Assignment(role='SIMS Remote Coordinator', start_date=today - timedelta(days=2), end_date=today + timedelta(days=5),
+		remote=True, assignment_status='Active', user_id=ADMIN_ID, emergency_id=1))
+	db.session.commit()
+	page = member_client.get('/emergency/1').get_data(as_text=True)
+	member, admin = db.session.get(User, MEMBER_ID), db.session.get(User, ADMIN_ID)
+	ns = NationalSociety.query.filter_by(ns_go_id=NS_GO_ID).first()
+	assert 'Coordinators: ' in page
+	for user in (member, admin):
+		assert f'<a href="/profile/view/{user.id}">{user.firstname} {user.lastname}</a>' in page
+	assert f'<a href="/national_societies/{NS_GO_ID}">{ns.ns_name}</a>' in page

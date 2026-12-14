@@ -40,6 +40,34 @@ def test_table_view_and_cards_view(member_client):
 	assert 'mem-grid' in cards and 'mem-table' not in cards
 
 
+def _add_members(n):
+	db.session.add_all([User(id=9000 + i, firstname='Paged', lastname=f'Person{i:03d}', email=f'paged{i}@example.org', password='x',
+		status='Active', ns_id=NS_GO_ID) for i in range(n)])
+	db.session.commit()
+
+
+@pytest.mark.parametrize('view', ['', 'table'])
+def test_directory_shows_a_page_at_a_time_with_show_more(member_client, view):
+	from SIMS_Portal.users.directory import DIRECTORY_PAGE_SIZE
+	_add_members(DIRECTORY_PAGE_SIZE + 5)
+	total = User.query.filter_by(status='Active').count()
+	base = f'{URL}?view={view}&' if view else f'{URL}?'
+	first = _results(member_client, base.rstrip('&?'))
+	assert first.count('/profile/view/') == DIRECTORY_PAGE_SIZE
+	assert f'({total - DIRECTORY_PAGE_SIZE} more)' in first and 'more=1' in first
+	# htmx: only the next page, no repeats of the first
+	html = member_client.get(f'{base}page=2&more=1', headers={'HX-Request': 'true'}).get_data(as_text=True)
+	assert html.count('/profile/view/') == total - DIRECTORY_PAGE_SIZE
+	assert 'mem-results__bar' not in html and 'more)' not in html  # nothing left after this page
+	# without JS, ?page=2 shows both pages
+	assert _results(member_client, f'{base}page=2').count('/profile/view/') == total
+
+
+def test_page_number_is_clamped(member_client):
+	assert member_client.get(f'{URL}?page=nonsense').status_code == 200
+	assert member_client.get(f'{URL}?page=-4').status_code == 200
+
+
 def test_htmx_request_returns_only_the_results(member_client):
 	response = member_client.get(f'{URL}?skill=QGIS', headers={'HX-Request': 'true'})
 	html = response.get_data(as_text=True)

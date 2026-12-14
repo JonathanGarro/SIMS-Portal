@@ -3,6 +3,13 @@
    watch rules and the admin digest. Prefix: wt-. Tokens only; logical properties only.
    ========================================================================== */
 
+/* room between the feed-down alert and the board, and the filters read in order:
+   search and level chips, then the three menus on their own line from the start edge */
+.wt-page > .ui-alert { margin-block-end: var(--space-6); }
+#wt-filters { row-gap: var(--space-3); margin-block-end: var(--space-6); }
+#wt-filters .ui-filterbar__end { margin-inline-start: 0; flex: 1 1 100%; }
+#wt-filters .ui-filterbar__end .ui-select { inline-size: auto; flex: 0 1 200px; min-inline-size: 0; }
+
 .wt-chip-radio { cursor: pointer; }
 .wt-chip-radio:has(input:checked) { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
 .wt-chip-radio:has(input:focus-visible) { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: 2px; }

@@ -41,7 +41,7 @@
 {%- if e.emergency_glide %}{% set glide_meta %}GLIDE <bdi class="u-mono" dir="ltr">{{ e.emergency_glide }}</bdi>{% endset %}{% set _ = meta.append(('flag', glide_meta)) %}{% endif -%}
 {%- if e.created_at %}{% set _ = meta.append(('cal', 'Activated ' ~ em.date(e.created_at))) %}{% endif -%}
 {%- if coordinators -%}
-	{%- set co_meta %}{% for row in coordinators %}{{ row.User.firstname }} {{ row.User.lastname }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset -%}
+	{%- set co_meta %}{% for row in coordinators %}<a href="{{ url_for('users.view_profile', id=row.User.id) }}">{{ row.User.firstname }} {{ row.User.lastname }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endset -%}
 	{%- set _ = meta.append(('user', ('Coordinator: ' if coordinators|length == 1 else 'Coordinators: ') ~ co_meta)) -%}
 {%- endif -%}
 
@@ -140,7 +140,7 @@
 				{%- if e.activation_details %}
 				<section class="ui-card em-activation" aria-labelledby="em-activation-h">
 					<div class="ui-card__head"><h2 class="ui-card__title u-overline" id="em-activation-h">Activation</h2></div>
-					<div class="ui-card__body"><p class="u-prose u-measure u-m-0 em-prose">{{ e.activation_details }}</p></div>
+					<div class="ui-card__body"><p class="u-prose u-m-0 em-prose">{{ e.activation_details }}</p></div>
 				</section>
 				{%- endif %}
 
@@ -211,8 +211,8 @@
 					<tbody>
 						{%- for row in rows %}
 						<tr>
-							<td class="is-entity" data-label="Member">{{ c.person(row.User.firstname ~ ' ' ~ row.User.lastname, href='/profile/view/' ~ row.User.id, src=(em.photo(row.User)|trim or none), size=32, sub=row.User.job_title) }}</td>
-							<td data-label="National Society">{{ row.NationalSociety.ns_name if row.NationalSociety else '' }}</td>
+							<td class="is-entity" data-label="Member">{{ c.person(row.User.firstname ~ ' ' ~ row.User.lastname, href=url_for('users.view_profile', id=row.User.id), src=(em.photo(row.User)|trim or none), size=32, sub=row.User.job_title) }}</td>
+							<td data-label="National Society">{% if row.NationalSociety %}<a href="{{ url_for('main.view_national_society', ns_id=row.NationalSociety.ns_go_id) }}">{{ row.NationalSociety.ns_name }}</a>{% endif %}</td>
 							{%- if show_role %}<td data-label="Role">{{ row.Assignment.role }}</td>{% endif %}
 							<td class="is-num" data-label="Start"><time datetime="{{ row.Assignment.start_date }}">{{ em.date(row.Assignment.start_date) }}</time></td>
 							{%- if show_end %}<td class="is-num" data-label="End">{% if row.Assignment.end_date %}<time datetime="{{ row.Assignment.end_date }}">{{ em.date(row.Assignment.end_date) }}</time>{% else %}<span class="u-subtle">Open-ended</span>{% endif %}</td>{% endif %}
@@ -467,7 +467,7 @@
 				{%- if shown %}
 				<ul class="em-team__list">
 					{%- for row in shown %}
-					<li>{{ c.person(row.User.firstname ~ ' ' ~ row.User.lastname, href='/profile/view/' ~ row.User.id, src=(em.photo(row.User)|trim or none), size=32, sub=row.Assignment.role) }}</li>
+					<li>{{ c.person(row.User.firstname ~ ' ' ~ row.User.lastname, href=url_for('users.view_profile', id=row.User.id), src=(em.photo(row.User)|trim or none), size=32, sub=row.Assignment.role) }}</li>
 					{%- endfor %}
 				</ul>
 				{%- if people_count > 6 %}<a class="u-text-sm" href="#people">+ {{ people_count - 6 }} more</a>{% endif %}

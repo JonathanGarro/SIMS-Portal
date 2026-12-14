@@ -93,7 +93,6 @@
 [dir="rtl"] .dash-switch input:checked::before { transform: translateX(-16px); }
 .dash-switch input:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: 2px; }
 .dash-alerts .dt-paging .page-link, .dash-alerts .dt-buttons .btn { font-size: var(--fs-sm); padding: var(--space-1) var(--space-3); min-height: 32px; }
-.dash-alerts .dt-layout-row { margin-block: var(--space-2); }
 .dash-alerts .dt-container { font-size: var(--fs-sm); }
 .dash-alert-table td a .ui-icon { margin-inline-start: 2px; }
 

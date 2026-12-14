@@ -131,7 +131,7 @@ abbr.mem-lang[title] { text-decoration: none; cursor: help; }
 	.prof-dep__end { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; }
 }
 
-.prof-medals { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.prof-medals { display: grid; gap: var(--space-5) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 
 .prof-checklist { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--fs-sm); }
 .prof-checklist li { display: flex; gap: var(--space-2); align-items: flex-start; }
@@ -228,14 +228,17 @@ abbr.mem-lang[title] { text-decoration: none; cursor: help; }
 }
 
 /* ---- badges -------------------------------------------------------------- */
-.bdg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); }
+.bdg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .bdg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bdg-item {
-	display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-4); align-items: start;
+	display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: var(--space-5); align-items: start;
 	padding: var(--card-pad); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
 	scroll-margin-block-start: calc(var(--topbar-h) + var(--space-4));
 }
 .bdg-item:target { border-color: var(--color-focus); box-shadow: 0 0 0 3px var(--st-info-bg); }
 .bdg-item .mem-medal__name { display: none; }
+.bdg-item .mem-medal__art { width: 128px; height: 128px; }
+@media (max-width: 479.98px) { .bdg-item { grid-template-columns: 88px minmax(0, 1fr); gap: var(--space-4); } .bdg-item .mem-medal__art { width: 88px; height: 88px; } }
 .bdg-item__body { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .bdg-item__title { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-semibold); }
 .bdg-item__desc { margin: 0; font-size: var(--fs-sm); color: var(--color-text-muted); }
@@ -323,8 +326,16 @@ abbr.mem-lang[title] { text-decoration: none; cursor: help; }
 @media (min-width: 1024px) { .prof-stacked-only { display: none; } }
 @media (max-width: 1023.98px) { .prof-wide-only { display: none; } }
 .mem-grid { list-style: none; margin: 0; padding: 0; }
+/* every card as tall as the tallest one in the grid; the status line sits at the bottom of each */
+.mem-grid { grid-auto-rows: 1fr; }
 .mem-grid > li { display: flex; min-width: 0; }
-.mem-card { flex: 1; min-width: 0; }
+.mem-card { flex: 1; min-width: 0; align-items: stretch; }
+.mem-card > .ui-avatar { align-self: flex-start; }
+.mem-card > .u-stack { min-height: 100%; }
+.mem-card .mem-card__meta { margin-block-start: auto; }
+.mem-more { display: flex; justify-content: center; margin-block-start: var(--space-6); }
+.mem-more:empty { display: none; }
+.mem-more-row td { text-align: center; padding-block: var(--space-4); }
 .mem-card--inactive .ui-avatar { opacity: .7; }
 .mem-card__meta .ui-icon { vertical-align: -2px; }
 .mem-card .mem-lang { position: relative; z-index: 1; }

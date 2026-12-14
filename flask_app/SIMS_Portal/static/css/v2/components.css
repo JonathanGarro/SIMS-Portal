@@ -320,6 +320,7 @@ a.ui-chip[aria-current]:link, a.ui-chip[aria-current]:visited {
 /* ---------- KPI tiles ---------- */
 .ui-kpi { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); }
 .ui-kpi__label { margin: 0; }
+.ui-kpi__label + .ui-kpi__value { margin-block-start: auto; } /* a wrapped label pushes no value out of line */
 .ui-kpi__value {
 	display: flex;
 	align-items: baseline;
@@ -334,7 +335,8 @@ a.ui-chip[aria-current]:link, a.ui-chip[aria-current]:visited {
 .ui-kpi__delta { font-size: var(--fs-xs); color: var(--color-text-muted); display: inline-flex; align-items: center; gap: var(--space-1); }
 .ui-kpi__delta--up { color: var(--st-success-fg); }
 .ui-kpi__delta--down { color: var(--st-danger-fg); }
-.ui-kpis { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* every row as tall as the tallest tile, so a label that wraps doesn't leave tiles of mixed heights */
+.ui-kpis { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
 @media (min-width: 1024px) { .ui-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ---------- avatars ---------- */

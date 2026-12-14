@@ -1,6 +1,7 @@
 {#- Member directory results (members_all.html, and the htmx live-search response). -#}
 {%- import "v2/components.html" as c -%}
 {%- import "members/macros.html" as m with context -%}
+{%- import "members/_directory_items.html" as items with context -%}
 {%- set ns_names = dict(facets.societies) -%}
 {%- macro chip_x(label, href) -%}<a class="mem-filter-pill" href="{{ href }}" aria-label="Remove filter: {{ label }}"><span>{{ label }}</span>{{ c.icon('x', size='sm') }}</a>{%- endmacro -%}
 <div class="mem-results__bar">
@@ -35,44 +36,13 @@
 			<th scope="col" class="is-end"><span class="sr-only">Contact</span></th>
 		</tr></thead>
 		<tbody>
-		{%- for member in members %}
-			<tr>
-				<td class="is-entity" data-label="Member">
-					{{ c.person(member.name, href=url_for('users.view_profile', id=member.id), src=member.photo, size=32, sub=member.job_title) }}
-					{%- if member.status == 'Inactive' or member.deployed %}<div class="u-cluster u-mt-0">{% if member.status == 'Inactive' %}{{ c.badge('Inactive', 'neutral') }}{% endif %}{% if member.deployed %}{{ c.availability_pill('deployed', 'On assignment') }}{% endif %}</div>{% endif %}
-				</td>
-				<td data-label="National society">{{ member.ns_name }}</td>
-				<td data-label="Languages">{% if member.languages %}{{ m.lang_codes(member.languages) }}{% else %}<span class="u-subtle">–</span>{% endif %}</td>
-				<td data-label="Support profiles"><div class="mem-table__tags">{% for p in member.profiles %}{{ c.tag(p) }}{% else %}<span class="u-subtle">–</span>{% endfor %}</div></td>
-				<td data-label="Skills"><div class="mem-table__tags">{% for s in member.skills[:4] %}{{ c.tag(s) }}{% endfor %}{% if member.skills|length > 4 %}{{ c.tag('+' ~ (member.skills|length - 4)) }}{% endif %}{% if not member.skills %}<span class="u-subtle">–</span>{% endif %}</div></td>
-				<td class="is-end" data-label="Contact">{% if member.slack_id %}{{ c.button('Message ' ~ member.firstname ~ ' on Slack', href=m.slack_href(member.slack_id), variant='ghost', size='sm', icon_name='message', icon_only=true, attrs={'target': '_blank', 'rel': 'noopener'}) }}{% endif %}</td>
-			</tr>
-		{%- endfor %}
+		{%- for member in shown %}{{ items.row(member) }}{% endfor %}
+		{{ items.more_row(filters, remaining) }}
 		</tbody>
 	{% endcall %}
 {%- else %}
-	<ul class="mem-grid" role="list">
-	{%- for member in members %}
-		<li>
-		<article class="ui-card ui-card--link ui-member-card mem-card{% if member.status == 'Inactive' %} mem-card--inactive{% endif %}">
-			{{ c.avatar(member.name, member.photo, 56) }}
-			<div class="u-stack u-stack--sm u-grow">
-				<div>
-					<h2 class="ui-member-card__name"><a class="ui-stretched" href="{{ url_for('users.view_profile', id=member.id) }}">{{ member.name }}</a></h2>
-					<p class="ui-member-card__role">{{ member.job_title or '' }}{% if member.job_title and member.ns_name %} · {% endif %}{{ member.ns_name }}</p>
-				</div>
-				{%- if member.skills %}<div class="u-cluster">{% for t in member.skills[:3] %}{{ c.tag(t) }}{% endfor %}{% if member.skills|length > 3 %}{{ c.tag('+' ~ (member.skills|length - 3)) }}{% endif %}</div>{% endif %}
-				{%- if member.deployed or member.status == 'Inactive' or member.languages or member.profiles %}
-				<div class="mem-card__meta">
-					{%- if member.status == 'Inactive' %}{{ c.badge('Inactive', 'neutral') }}{% endif %}
-					{%- if member.deployed %}{{ c.availability_pill('deployed', 'On assignment') }}{% endif %}
-					{%- if member.profiles %}<span>{{ c.icon('shield', size='sm') }} {{ member.profiles|length }} support {{ 'profile' if member.profiles|length == 1 else 'profiles' }}</span>{% endif %}
-					{%- if member.languages %}<span class="u-push">{{ m.lang_codes(member.languages) }}</span>{% endif %}
-				</div>
-				{%- endif %}
-			</div>
-		</article>
-		</li>
-	{%- endfor %}
+	<ul class="mem-grid" role="list" id="mem-list">
+	{%- for member in shown %}{{ items.card(member) }}{% endfor %}
 	</ul>
+	{{ items.more_card(filters, remaining) }}
 {%- endif %}

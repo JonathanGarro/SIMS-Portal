@@ -7,7 +7,7 @@
 {% block body_class %}is-v2{% endblock %}
 
 {% block content %}
-<div class="ui-page">
+<div class="ui-page wt-page">
 	{%- set gdacs = sources.get('gdacs') %}
 	{% call c.page_header('Watch', eyebrow='Before anyone asks',
 		lead='Hazards GDACS rates Orange or Red, with the national societies they touch and whether SIMS is already responding.',
@@ -28,7 +28,6 @@
 					{%- endfor %}
 				</div>
 				<div class="ui-filterbar__end">
-					<span class="ui-spinner ui-indicator" id="wt-busy" aria-hidden="true"></span>
 					<label class="sr-only" for="wt-hazard">Hazard</label>
 					<select class="ui-select ui-select--sm" id="wt-hazard" name="hazard">
 						<option value="">All hazards</option>
@@ -43,6 +42,7 @@
 					<select class="ui-select ui-select--sm" id="wt-days" name="days">
 						{%- for d in [7, 30, 90] %}<option value="{{ d }}"{% if filters.days == d %} selected{% endif %}>Last {{ d }} days</option>{% endfor %}
 					</select>
+					<span class="ui-spinner ui-indicator" id="wt-busy" aria-hidden="true"></span>
 					<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Filter</button></noscript>
 				</div>
 			{% endcall %}

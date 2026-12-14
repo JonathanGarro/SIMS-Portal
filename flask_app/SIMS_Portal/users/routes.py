@@ -36,7 +36,7 @@ from SIMS_Portal.permissions import (
 	is_admin, is_self
 )
 from SIMS_Portal.users.directory import (
-	DirectoryFilters, avatar_url, directory_members, directory_facets, filter_members,
+	DIRECTORY_PAGE_SIZE, DirectoryFilters, avatar_url, directory_members, directory_facets, filter_members,
 	is_current_assignment, profile_checklist, skill_groups, sort_assignment_history
 )
 
@@ -95,10 +95,18 @@ def members_all():
 	filters = DirectoryFilters.from_args(request.args)
 	everyone = directory_members(filters)
 	members = filter_members(everyone, filters)
+	# a page at a time: without JS ?page=n shows the first n pages; "Show more" (htmx, more=1)
+	# fetches only page n and appends it
+	size = DIRECTORY_PAGE_SIZE
+	more = bool(request.args.get('more')) and bool(request.headers.get('HX-Request'))
+	start = (filters.page - 1) * size if more else 0
+	shown = members[start:filters.page * size]
 	context = dict(
-		title='Members', members=members, total=len(everyone), filters=filters,
-		show_all=filters.show_all, facets=directory_facets(everyone),
+		title='Members', members=members, shown=shown, remaining=max(len(members) - filters.page * size, 0),
+		total=len(everyone), filters=filters, show_all=filters.show_all, facets=directory_facets(everyone),
 	)
+	if more:
+		return render_template('members/_directory_page.html', **context)
 	if request.headers.get('HX-Request') and not request.headers.get('HX-Boosted'):
 		return render_template('members/_directory_results.html', **context)
 	return render_template('members_all.html', **context)

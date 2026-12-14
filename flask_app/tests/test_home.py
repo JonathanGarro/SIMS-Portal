@@ -114,12 +114,21 @@ def test_week_keys_cover_padded_and_unpadded_forms():
 	assert home.week_keys(date(2026, 12, 28), offset=1) == {'2027-1', '2027-01'}  # rolls into the next ISO year
 
 
-def test_greeting_uses_profile_time_zone(app):
+def test_greeting_keeps_profile_time_zone_for_the_date(app):
 	from datetime import datetime, timezone
-	user = User(time_zone='Asia/Tokyo')
-	text, local = home.greeting(user, now=datetime(2026, 12, 12, 1, 0, tzinfo=timezone.utc))
-	assert text == 'Good morning' and local.hour == 10
-	assert home.greeting(User(time_zone='Not/AZone'), now=datetime(2026, 12, 12, 20, 0, tzinfo=timezone.utc))[0] == 'Good evening'
+	_, local = home.greeting(User(time_zone='Asia/Tokyo', firstname='Ana'), now=datetime(2026, 12, 12, 1, 0, tzinfo=timezone.utc))
+	assert local.hour == 10
+	assert home.greeting(User(time_zone='Not/AZone'), now=datetime(2026, 12, 12, 20, 0, tzinfo=timezone.utc))[1].hour == 20
+
+
+def test_greeting_says_hello_in_one_of_the_members_languages(app):
+	from SIMS_Portal.models import Language
+	user = User(firstname='Ana <b>', languages=[Language(name='English'), Language(name='Spanish'), Language(name='Klingon')])
+	seen = []
+	text, _ = home.greeting(user, choose=lambda options: seen.append(options) or options[-1])
+	assert sorted(h for h, _ in seen[0]) == ['Hello', 'Hola']  # unknown languages are skipped
+	assert str(text) == '<bdi lang="es">Hola</bdi>, Ana &lt;b&gt;'
+	assert str(home.greeting(User(firstname='Bo'))[0]) == '<bdi lang="en">Hello</bdi>, Bo'
 
 
 # ---- search -----------------------------------------------------------------------

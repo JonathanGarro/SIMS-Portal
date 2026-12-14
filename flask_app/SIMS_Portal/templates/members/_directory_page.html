@@ -1,0 +1,9 @@
+{#- A later page of the member directory, for "Show more" (htmx). -#}
+{%- import "members/_directory_items.html" as items with context -%}
+{%- if filters.view == 'table' -%}
+{%- for member in shown %}{{ items.row(member) }}{% endfor %}
+{{ items.more_row(filters, remaining) }}
+{%- else -%}
+{%- for member in shown %}{{ items.card(member) }}{% endfor %}
+{{ items.more_card(filters, remaining, oob=true) }}
+{%- endif -%}

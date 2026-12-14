@@ -381,17 +381,36 @@ def site_search(q, user, limit=30):
 	return results
 
 
-def greeting(user, now=None):
-	"""'Good morning' etc. in the member's own time zone (UTC when unknown), and that local time.
-	home.js refines it from the browser clock, which is right even when the profile isn't."""
+# "Hello" in each language a member can list on their profile (Language.name -> (hello, BCP 47 tag)).
+HELLO = {
+	'Arabic': ('مرحبا', 'ar'), 'Bahasa Indonesia': ('Halo', 'id'), 'Bambara': ('I ni ce', 'bm'),
+	'Bengali': ('নমস্কার', 'bn'), 'Cantonese': ('你好', 'yue'), 'Chinese': ('你好', 'zh'), 'Creole': ('Bonjou', 'ht'),
+	'Dutch': ('Hallo', 'nl'), 'English': ('Hello', 'en'), 'Farsi': ('سلام', 'fa'), 'Filipino': ('Kumusta', 'fil'),
+	'Philipino': ('Kumusta', 'fil'), 'French': ('Bonjour', 'fr'), 'German': ('Hallo', 'de'), 'Greek': ('Γεια σας', 'el'),
+	'Hebrew': ('שלום', 'he'), 'Hindi': ('नमस्ते', 'hi'), 'Ilocano': ('Kumusta', 'ilo'), 'Italian': ('Ciao', 'it'),
+	'Japanese': ('こんにちは', 'ja'), 'Kanada': ('ನಮಸ್ಕಾರ', 'kn'), 'Kiswahili': ('Jambo', 'sw'), 'Korean': ('안녕하세요', 'ko'),
+	'Macedonian': ('Здраво', 'mk'), 'Malay': ('Helo', 'ms'), 'Mandarin': ('你好', 'zh'), 'Polish': ('Cześć', 'pl'),
+	'Portugese': ('Olá', 'pt'), 'Portuguese': ('Olá', 'pt'), 'Russian': ('Привет', 'ru'), 'Shona': ('Mhoro', 'sn'),
+	'Spanish': ('Hola', 'es'), 'Swedish': ('Hej', 'sv'), 'Tagalog': ('Kumusta', 'tl'), 'Tamili': ('வணக்கம்', 'ta'),
+	'Turkish': ('Merhaba', 'tr'), 'Turkmen': ('Salam', 'tk'), 'Uzbek': ('Salom', 'uz'),
+}
+
+
+def greeting(user, now=None, choose=None):
+	"""'Hello, <first name>' in one of the member's profile languages, picked at random on each load
+	(English when they list none we know), plus the local time in their profile time zone (UTC when unknown)."""
+	import random
 	from zoneinfo import ZoneInfo
+	from markupsafe import Markup
 	try:
 		tz = ZoneInfo(user.time_zone) if user.time_zone else ZoneInfo('UTC')
 	except (KeyError, ValueError):
 		tz = ZoneInfo('UTC')
 	local = (now or datetime.now(tz)).astimezone(tz)
-	part = 'morning' if 5 <= local.hour < 12 else 'afternoon' if 12 <= local.hour < 18 else 'evening'
-	return f'Good {part}', local
+	options = sorted({HELLO[lang.name] for lang in (user.languages or []) if lang.name in HELLO}) or [HELLO['English']]
+	hello, tag = (choose or random.choice)(options)
+	text = Markup('<bdi lang="{}">{}</bdi>, {}').format(tag, hello, user.firstname or '')
+	return text, local
 
 
 def highlight(text, q):

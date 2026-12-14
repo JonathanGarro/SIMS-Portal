@@ -28,6 +28,17 @@ def avatar_url(image_file):
 	return '/uploads/' + image_file
 
 
+# members per page: every card's photo is fetched through the app, so a long first page is slow
+DIRECTORY_PAGE_SIZE = 24
+
+
+def _page_number(value):
+	try:
+		return min(max(int(value), 1), 1000)
+	except (TypeError, ValueError):
+		return 1
+
+
 def _split(value):
 	return [part for part in (value or '').split(', ') if part]
 
@@ -42,6 +53,7 @@ class DirectoryFilters:
 	show_all: bool = False
 	deployed: bool = False
 	view: str = 'cards'
+	page: int = 1
 
 	@classmethod
 	def from_args(cls, args):
@@ -55,6 +67,7 @@ class DirectoryFilters:
 			show_all=args.get('show') == 'all',
 			deployed=args.get('deployed') == '1',
 			view=view if view in ('cards', 'table') else 'cards',
+			page=_page_number(args.get('page')),
 		)
 
 	@property

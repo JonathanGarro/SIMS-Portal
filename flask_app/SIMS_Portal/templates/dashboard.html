@@ -11,7 +11,7 @@
 {%- set tasks = week.tasks %}
 {%- set first_live = (cards|selectattr('emergency.emergency_status', 'equalto', 'Active')|first) %}
 <div class="ui-page dash">
-	{% call c.page_header(hello ~ ', ' ~ current_user.firstname, eyebrow=local_now.strftime('%A') ~ ' ' ~ local_now.day ~ local_now.strftime(' %B'), cls='dash-header') %}
+	{% call c.page_header(hello, eyebrow=local_now.strftime('%A') ~ ' ' ~ local_now.day ~ local_now.strftime(' %B'), cls='dash-header') %}
 		{%- if first_live %}
 		{{ c.button('Upload product', href=url_for('portfolios.new_portfolio_from_assignment', assignment_id=first_live.assignment.id, user_id=current_user.id, emergency_id=first_live.emergency.id), icon_name='upload', cls='u-hide-phone') }}
 		{{ c.button('Report availability', href=url_for('availability.report_availability', disaster_id=first_live.emergency.id), variant='primary', icon_name='cal') }}
