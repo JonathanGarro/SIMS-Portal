@@ -381,3 +381,6 @@
 .about-kpis > :last-child .ui-kpi__value { font-size: var(--fs-lg); line-height: var(--lh-lg); font-weight: var(--fw-semibold); }
 .err__body p { margin: 0; }
 .err__body p + p { margin-block-start: var(--space-3); }
+
+/* public home: 20px more air between sections (products, what SIMS does, activation...) */
+.home-sections > .ui-section + .ui-section { margin-block-start: calc(var(--space-10) + var(--space-5)); }
