@@ -710,6 +710,16 @@ def change_password():
 		deadline=upgrade_deadline(), next_page=next_page,
 	)
 
+@users.route('/change_password/forgot')
+@login_required
+def forgot_current_password():
+	"""From the change-password page: someone who doesn't know their current password (a
+	browser filled it in at login, say) would otherwise be stuck there. Sign them out and
+	send them to the reset page, which only works signed out."""
+	logout_user()
+	flash('You have been signed out. Request a reset link and choose your new password from there.', 'info')
+	return redirect(url_for('users.reset_request'))
+
 @users.route('/change_password/skip', methods=['POST'])
 @login_required
 def skip_password_upgrade():
