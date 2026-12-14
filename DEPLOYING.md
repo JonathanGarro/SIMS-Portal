@@ -266,7 +266,7 @@ The script builds and pushes `simsportal:staging-<sha>`, registers new revisions
 | What | Staging | Production |
 |---|---|---|
 | Address | `staging.rcrcsims.org`, on its own load balancer `SIMSPortal-staging` (HTTPS, certificate in ACM us-east-2) | `rcrcsims.org`, through CloudFront |
-| Services (cluster `simsportal`) | `SIMSPortal-staging` (web, 0.5 vCPU / 1 GB) and `SIMSPortal-staging-worker` (`flask worker`, 1 vCPU / 2 GB) | `SIMSPortal` |
+| Services (cluster `simsportal`) | `SIMSPortal-staging` (web) and `SIMSPortal-staging-worker` (`flask worker`), each 0.25 vCPU / 1 GB on Fargate Spot | `SIMSPortal` (Fargate) |
 | Task definitions | `simsportal-staging`, `simsportal-staging-worker` | `simsportal` |
 | Database | database `simsportal_staging` on the dev instance `simsportdbdevelopment` | `simsportaldb` |
 | Files | bucket `sims-portal-uploads-staging` (a copy of production's uploads, made 2026-12-13) | `sims-portal-uploads` |
@@ -280,7 +280,7 @@ What staging leaves out, on purpose: Slack, Dropbox, GitHub, email, Logtail and 
 
 **Changing a setting:** edit it in a new task definition revision of both families (as in step 4 above), then rerun the script or `update-service` both services.
 
-**Pausing it** (stops the Fargate cost, about $55 a month for both tasks; the load balancer, about $18 a month, keeps running): `aws ecs update-service --cluster simsportal --service SIMSPortal-staging --desired-count 0`, and the same for `SIMSPortal-staging-worker`. Set both back to 1 to resume.
+**Pausing it:** `AWS_PROFILE=sims tools/staging.sh down` stops both tasks, and `up` starts them again (about 2 minutes); `status` says which. Running, the two tasks cost about $7 a month on Fargate Spot (Spot can stop a task now and then; ECS starts a new one within a couple of minutes). The load balancer, about $18 a month, runs either way.
 
 **Removing it:** scale both services to 0 and delete them; delete the load balancer `SIMSPortal-staging` and target group `SIMSPortal-staging`; delete the Route 53 records `staging.rcrcsims.org` and the certificate's `_…staging.rcrcsims.org` CNAME, then the certificate; remove the 5432 rule for `SIMSPortalStagingTask` from `SIMSPortalDatabase`, then delete both staging security groups; delete the role `simsPortalStagingTaskRole`, the bucket `sims-portal-uploads-staging`, the log group `/ecs/simsportal-staging`, and `DROP DATABASE simsportal_staging` on the dev instance.
 
