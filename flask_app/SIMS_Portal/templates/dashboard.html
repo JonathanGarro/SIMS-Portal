@@ -28,7 +28,7 @@
 			<section class="ui-card dash-week{% if tasks %} ui-card--attention{% endif %}" aria-labelledby="week-title">
 				<div class="ui-card__head">
 					<div class="u-stack u-stack--xs u-grow">
-						<h2 class="ui-card__title" id="week-title">Your week</h2>
+						<h2 class="ui-card__title" id="week-title">Action Items</h2>
 						<p class="u-m-0 u-text-sm u-muted">{% if tasks %}{{ tasks|length }} thing{{ 's' if tasks|length != 1 }} for you, most important first.{% else %}Nothing is waiting on you.{% endif %}</p>
 					</div>
 					{%- if tasks %}<span class="ui-above">{{ c.count(tasks|length, label='things to do') }}</span>{% endif %}

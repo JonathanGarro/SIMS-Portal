@@ -263,7 +263,7 @@ def _profile_context(user_info, public_products_only=False):
 	languages_list = sorted(user_info.languages, key=lambda language: language.name.lower())
 	qualifying_profile_list = db.session.execute(QUALIFYING_PROFILES_QUERY, {'user_id': user_info.id}).fetchall()
 
-	badges = db.session.execute(text('SELECT b.id, b.name, b.badge_url, ub.assigner_justify FROM user_badge ub JOIN badge b ON b.id = ub.badge_id WHERE ub.user_id = :user_id ORDER BY b.name'), {'user_id': user_info.id}).fetchall()
+	badges = db.session.execute(text('SELECT b.id, b.name, b.badge_url, ub.assigner_justify FROM user_badge ub JOIN badge b ON b.id = ub.badge_id WHERE ub.user_id = :user_id AND b.limited_edition IS NOT TRUE ORDER BY b.name'), {'user_id': user_info.id}).fetchall()  # special editions (star rim) stay on the badges page
 
 	return dict(
 		user_info=user_info, ns=ns, ns_association=ns_association,

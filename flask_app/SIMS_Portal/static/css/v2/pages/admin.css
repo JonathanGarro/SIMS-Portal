@@ -15,8 +15,8 @@
 .adm-queues {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+	grid-auto-rows: 1fr;
 	gap: var(--space-4);
-	align-items: start;
 }
 .adm-queue { display: flex; flex-direction: column; gap: var(--space-3); }
 .adm-queue__head { display: flex; align-items: flex-start; gap: var(--space-3); }
@@ -174,3 +174,6 @@ a.ui-chip[aria-current="true"] { color: var(--color-surface); }
 .res-area__body { display: grid; gap: var(--space-1); min-width: 0; }
 .res-area__title { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-md); line-height: var(--lh-md); font-weight: var(--fw-semibold); }
 .res-area__title a { color: var(--color-link); text-decoration: none; }
+
+/* the portal-version line sits apart from the queue cards above it */
+.adm-ui-versions { margin-block-start: var(--space-6); }

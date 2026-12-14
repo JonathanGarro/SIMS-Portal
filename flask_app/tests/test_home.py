@@ -47,7 +47,7 @@ def test_landing_and_about_hide_removed_emergencies(client):
 
 def test_home_lists_my_assignment_and_asks_for_availability(member_client):
 	html = _html(member_client, '/dashboard')
-	assert 'Your week' in html and 'Your assignments' in html
+	assert 'Action Items' in html and 'Your assignments' in html
 	assert 'Report your availability for Test Flood' in html
 	assert '/availability/report/1' in html
 	# the member already has a product for this emergency, so no upload nudge

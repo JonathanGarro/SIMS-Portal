@@ -363,6 +363,7 @@ a.ui-chip[aria-current]:link, a.ui-chip[aria-current]:visited {
 .ui-avatar--56 { width: 56px; height: 56px; font-size: var(--fs-md); }
 .ui-avatar--96 { width: 96px; height: 96px; font-size: var(--fs-xl); }
 .ui-person { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ui-person > .u-stack { gap: 0; line-height: var(--lh-sm); }
 
 /* ---------- tabs (underline) ---------- */
 .ui-tabs {

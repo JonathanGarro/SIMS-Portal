@@ -207,3 +207,13 @@ def test_erase_actions_appear_on_the_right_profiles(client):
 	_login(client, ADMIN_ID)
 	other = client.get(f'/profile/view/{MEMBER_ID}').get_data(as_text=True)
 	assert 'Erase member permanently' in other and f'/user/erase/{MEMBER_ID}' in other
+
+
+def test_profile_leaves_out_special_edition_badges(member_client):
+	user = db.session.get(User, MEMBER_ID)
+	db.session.add_all([Badge(id=81, name='Everyday Badge'), Badge(id=82, name='Special Badge', limited_edition=True)])
+	db.session.flush()
+	user.badges = [db.session.get(Badge, 81), db.session.get(Badge, 82)]
+	db.session.commit()
+	html = member_client.get(f'/profile/view/{MEMBER_ID}').get_data(as_text=True)
+	assert 'Everyday Badge' in html and 'Special Badge' not in html

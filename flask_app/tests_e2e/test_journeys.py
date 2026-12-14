@@ -16,7 +16,7 @@ def test_sign_in_with_the_form_lands_on_your_week(new_page, base_url):
 	page.get_by_role('button', name='Log in').click()
 	page.wait_for_url('**/dashboard')
 	expect(page.get_by_role('heading', level=1)).to_contain_text('Lee')
-	expect(page.get_by_role('heading', name='Your week')).to_be_visible()
+	expect(page.get_by_role('heading', name='Action Items')).to_be_visible()
 
 
 def test_sign_in_with_a_wrong_password_stays_on_the_form(new_page, base_url):

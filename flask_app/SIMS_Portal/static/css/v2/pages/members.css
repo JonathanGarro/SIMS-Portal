@@ -18,7 +18,7 @@ abbr.mem-lang[title] { text-decoration: none; cursor: help; }
 	background: var(--color-surface-sunken); color: var(--color-text-subtle);
 	border: 1px solid var(--color-border);
 }
-.mem-medal--lg .mem-medal__art { width: 112px; height: 112px; }
+.mem-medal--lg .mem-medal__art { width: 146px; height: 146px; }
 .mem-medal__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--color-surface); }
 .mem-medal__name { font-size: var(--fs-xs); font-weight: var(--fw-medium); line-height: var(--lh-xs); color: var(--color-text); }
 .mem-medal__link:hover .mem-medal__name { text-decoration: underline; }
@@ -131,7 +131,7 @@ abbr.mem-lang[title] { text-decoration: none; cursor: help; }
 	.prof-dep__end { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; }
 }
 
-.prof-medals { display: grid; gap: var(--space-5) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.prof-medals { display: grid; gap: var(--space-5) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
 
 .prof-checklist { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--fs-sm); }
 .prof-checklist li { display: flex; gap: var(--space-2); align-items: flex-start; }
