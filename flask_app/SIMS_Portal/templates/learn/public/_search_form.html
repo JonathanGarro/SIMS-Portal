@@ -1,0 +1,16 @@
+{#- The Learn search box (home and search pages). Without JS it submits to /learn/search;
+    with htmx it fetches the results fragment as you type into #learn-results and updates the
+    address bar. hx_url: where results come from (the home page or the search page). -#}
+{%- set hx_url = hx_url or url_for('learn.index') %}
+<form class="learn-search" role="search" method="get" action="{{ url_for('learn.search') }}"
+	hx-get="{{ hx_url }}" hx-target="#learn-results" hx-swap="innerHTML" hx-push-url="true"
+	hx-trigger="input changed delay:250ms from:#learn-q, search from:#learn-q, submit" hx-indicator="#learn-busy">
+	<label class="sr-only" for="learn-q">Search guides</label>
+	{{ c.icon('search', cls='learn-search__icon') }}
+	<input class="ui-input" id="learn-q" name="q" type="search" value="{{ q }}" maxlength="200"
+		placeholder="Search guides, tools and topics" autocomplete="off" aria-describedby="learn-q-hint" aria-controls="learn-results"{% if autofocus %} autofocus{% endif %}>
+	<span class="ui-indicator learn-search__busy" id="learn-busy" aria-hidden="true"></span>
+	<input type="hidden" name="topic" id="learn-topic" value="{{ topic_slug }}">
+	<span class="sr-only" id="learn-q-hint">Results update as you type.</span>
+	<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm learn-search__go" type="submit">Search</button></noscript>
+</form>

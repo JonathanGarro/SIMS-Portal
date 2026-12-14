@@ -415,7 +415,7 @@ def test_article_page_for_a_visitor(client):
 	response = client.get('/learn/joining-p-codes-in-qgis')
 	page = response.get_data(as_text=True)
 	assert response.status_code == 200
-	assert '<h1>Joining P-codes in QGIS</h1>' in page and 'class="learn-prose"' in page
+	assert re.search(r'<h1[^>]*>Joining P-codes in QGIS</h1>', page) and 'class="learn-prose"' in page
 	assert 'learn-callout--tip' in page and 'data-embed-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"' in page
 	assert 'Test Flood' not in page and 'the test flood' in page  # emergencies are for members
 	assert 'href="#before-you-start"' in page

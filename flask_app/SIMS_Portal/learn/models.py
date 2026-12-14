@@ -354,7 +354,29 @@ class LearnPathItem(db.Model):
 
 
 # ---- phase 2: reader agent models (learn/public.py) ------------------------------
-# e.g. LearnFeedback. Schema changes go in migrations/versions/n2b4d6f8a0c1_learn_reader.py.
+# Schema changes go in migrations/versions/n2b4d6f8a0c1_learn_reader.py.
+
+class LearnFeedback(db.Model):
+	"""One answer to "Did this guide help?" at the end of an article. Visitors may answer
+	(rate-limited, honeypot); user_id is set for members. The comment is optional and goes
+	to the article's authors and editors only, never shown on the page."""
+	__tablename__ = 'learn_feedback'
+	__table_args__ = (db.Index('ix_learn_feedback_article', 'article_id', 'created_at'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	article_id = db.Column(db.Integer, db.ForeignKey('learn_article.id', ondelete='CASCADE'), nullable=False)
+	# the revision readers saw when they answered
+	revision_id = db.Column(db.Integer, db.ForeignKey('learn_revision.id', ondelete='SET NULL'))
+	helpful = db.Column(db.Boolean, nullable=False)
+	comment = db.Column(db.Text)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	article = db.relationship('LearnArticle', backref=db.backref('feedback', lazy='dynamic',
+		cascade='all, delete-orphan', passive_deletes=True))
+
+	def __repr__(self):
+		return f"LearnFeedback({self.article_id}, {'yes' if self.helpful else 'no'})"
 
 
 # ---- phase 2: editor agent models (learn/manage.py) ------------------------------

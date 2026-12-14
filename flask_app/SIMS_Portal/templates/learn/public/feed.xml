@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+	<title>{{ site_name }}: new and updated guides</title>
+	<id>{{ absolute(url_for('learn.index')) }}</id>
+	<link rel="alternate" type="text/html" href="{{ absolute(url_for('learn.index')) }}"/>
+	<link rel="self" type="application/atom+xml" href="{{ absolute(url_for('learn.feed')) }}"/>
+	<author><name>SIMS</name></author>
+	<updated>{{ updated.strftime('%Y-%m-%dT%H:%M:%SZ') }}</updated>
+{%- for a in articles %}
+	<entry>
+		<title>{{ a.title }}</title>
+		<id>{{ absolute(url_for('learn.article', slug=a.slug)) }}</id>
+		<link rel="alternate" type="text/html" href="{{ absolute(url_for('learn.article', slug=a.slug)) }}"/>
+		<published>{{ (a.published_at or a.last_published_at).strftime('%Y-%m-%dT%H:%M:%SZ') }}</published>
+		<updated>{{ a.last_published_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}</updated>
+		{%- for author in a.authors %}
+		<author><name>{{ author.display_name }}</name></author>
+		{%- endfor %}
+		{%- if a.category %}<category term="{{ a.category.slug }}" label="{{ a.category.name }}"/>{% endif %}
+		<summary>{{ meta_description(a.summary or a.body_text, 400) }}</summary>
+	</entry>
+{%- endfor %}
+</feed>

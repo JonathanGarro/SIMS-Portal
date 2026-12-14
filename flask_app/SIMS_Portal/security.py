@@ -49,8 +49,28 @@ def content_security_policy(image_sources=()):
 	return CONTENT_SECURITY_POLICY.replace(base, base + ' ' + ' '.join(image_sources), 1)
 
 
+def with_frame_sources(policy, sources):
+	"""`policy` with extra frame-src (and child-src) origins."""
+	extra = ' '.join(sorted(set(sources)))
+	if not extra:
+		return policy
+	for directive in ('frame-src', 'child-src'):
+		policy = policy.replace(f"{directive} 'self'", f"{directive} 'self' {extra}", 1)
+	return policy
+
+
+def allow_frames(*origins):
+	"""Let this one response frame these origins (added to frame-src for it alone).
+	Learn articles call it with the players their video embeds load from, so the rest of
+	the site keeps the narrow default (docs/v2/learn/05-build-notes.md, reader)."""
+	from flask import g
+	g.csp_frame_sources = set(getattr(g, 'csp_frame_sources', ())) | set(origins)
+
+
 def init_security_headers(app):
 	import os
+
+	from flask import g
 	region = app.config.get('STORAGE_REGION') or os.environ.get('AWS_REGION') or os.environ.get('AWS_DEFAULT_REGION')
 	headers = dict(SECURITY_HEADERS)
 	headers['Content-Security-Policy'] = content_security_policy(bucket_image_sources(app.config['UPLOAD_BUCKET'], region))
@@ -58,4 +78,7 @@ def init_security_headers(app):
 	@app.after_request
 	def add_security_headers(response):
 		response.headers.update(headers)
+		frames = g.pop('csp_frame_sources', None)
+		if frames:
+			response.headers['Content-Security-Policy'] = with_frame_sources(headers['Content-Security-Policy'], frames)
 		return response

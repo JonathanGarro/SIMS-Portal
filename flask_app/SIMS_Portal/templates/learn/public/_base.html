@@ -1,0 +1,29 @@
+{% extends "learn/base.html" %}
+{#- Base for the reader pages (learn/public.py): learn-reader.css and learn.js, the page
+    title ("<title> · SIMS Learn"), canonical URL, description, robots and Open Graph tags.
+    Pages set: canonical (absolute), description, og_type, noindex, and fill reader_head. -#}
+{% block title %}{{ seo_title or title }} · {{ site_name }}{% endblock %}
+{% block head %}
+	{{ super() }}
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/learn-reader.css') }}">
+	{%- if noindex %}
+	<meta name="robots" content="noindex, follow">
+	{%- endif %}
+	{%- if canonical %}
+	<link rel="canonical" href="{{ canonical }}">
+	{%- endif %}
+	{%- if description %}
+	<meta name="description" content="{{ description }}">
+	{%- endif %}
+	<link rel="alternate" type="application/atom+xml" title="{{ site_name }}: new and updated guides" href="{{ url_for('learn.feed') }}">
+	{%- if canonical and not noindex %}
+	<meta property="og:site_name" content="{{ site_name }}">
+	<meta property="og:type" content="{{ og_type or 'website' }}">
+	<meta property="og:title" content="{{ seo_title or title }}">
+	{%- if description %}<meta property="og:description" content="{{ description }}">{% endif %}
+	<meta property="og:url" content="{{ canonical }}">
+	<meta name="twitter:card" content="summary">
+	{%- endif %}
+	{% block reader_head %}{% endblock %}
+{% endblock %}
+{% block v2_scripts %}<script defer src="{{ url_for('static', filename='js/v2/learn.js') }}"></script>{% endblock %}

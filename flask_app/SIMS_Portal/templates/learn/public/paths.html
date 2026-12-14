@@ -1,0 +1,20 @@
+{% extends "learn/public/_base.html" %}
+{#- /learn/paths: every published learning path. -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set description = 'Learning paths: ordered series of SIMS guides, from a first remote assignment to a finished map.' %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Learning paths', none)]) }}{% endblock %}
+{% block learn_content %}
+<div class="learn-listpage">
+	{{ r.crumbs([('Learn', url_for('learn.index')), ('Learning paths', none)]) }}
+	<header class="learn-pagehead">
+		<p class="u-overline">SIMS Learn</p>
+		<h1>Learning paths</h1>
+		<p class="lead">Guides in an order that builds a skill. Read them at your own pace: a path is not a course, and nothing is graded.</p>
+	</header>
+	{%- if paths %}
+	<div class="learn-paths">{% for p in paths %}{{ r.path_card(p, level=2) }}{% endfor %}</div>
+	{%- else %}
+	{{ c.empty_state('No learning paths yet.', body='Paths group guides into a sequence. Editors are putting the first ones together.', icon_name='layers') }}
+	{%- endif %}
+</div>
+{% endblock %}

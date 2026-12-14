@@ -1,0 +1,18 @@
+{% extends "learn/public/_base.html" %}
+{#- /learn/search: the full-page version of the home page's results (noindex). -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set noindex = true %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Search', none)]) }}{% endblock %}
+{% block learn_content %}
+<div class="learn-home learn-searchpage is-searching" data-learn-home>
+	{{ r.crumbs([('Learn', url_for('learn.index')), ('Search', none)]) }}
+	<header class="learn-pagehead">
+		<h1>Search guides</h1>
+		{% set hx_url = url_for('learn.search') %}{% set autofocus = not q %}
+		{% include "learn/public/_search_form.html" %}
+	</header>
+	<section class="learn-results" id="learn-results" aria-labelledby="learn-results-h" aria-live="polite">
+		{% include "learn/public/_results.html" %}
+	</section>
+</div>
+{% endblock %}

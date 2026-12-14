@@ -1,0 +1,34 @@
+{% extends "learn/public/_base.html" %}
+{#- /learn/category/<slug>: one topic. Filters are links, so they work without JS. -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set description = category.description %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), (category.name, none)]) }}{% endblock %}
+{% block learn_content %}
+<div class="learn-listpage">
+	{{ r.crumbs([('Learn', url_for('learn.index')), (category.name, none)]) }}
+	<header class="learn-pagehead learn-pagehead--topic">
+		{{ r.topic_ic(category) }}
+		<div>
+			<p class="u-overline">Topic</p>
+			<h1>{{ category.name }}</h1>
+			{%- if category.description %}<p class="lead">{{ category.description }}</p>{% endif %}
+			<p class="learn-pagehead__meta">{{ plural(total, 'guide') }}{% if paths %} · {{ plural(paths|length, 'learning path') }}{% endif %}</p>
+		</div>
+	</header>
+	{%- if paths %}
+	<section class="learn-sec" aria-labelledby="topic-paths-h">
+		{{ c.section_head('Learning paths', id='topic-paths-h') }}
+		<div class="learn-paths">{% for p in paths %}{{ r.path_card(p) }}{% endfor %}</div>
+	</section>
+	{%- endif %}
+	<section class="learn-sec" aria-labelledby="topic-list-h">
+		{{ c.section_head('All guides in ' ~ category.name, id='topic-list-h') }}
+		{%- if total %}
+		{{ r.list_filters('learn.topic', category.slug, sort, sorts, article_type, types, total) }}
+		<ul class="learn-list">{% for a in articles %}{{ r.list_row(a, note=notes.get(a.id), show_topic=false) }}{% endfor %}</ul>
+		{%- else %}
+		{{ c.empty_state('No guides in this topic yet.', body='Guides appear here once they are published.', icon_name='book') }}
+		{%- endif %}
+	</section>
+</div>
+{% endblock %}

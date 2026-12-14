@@ -1,0 +1,51 @@
+{% extends "learn/public/_base.html" %}
+{#- /learn/paths/<slug>: one learning path, grouped by section label. "Read" ticks are kept in
+    this browser only (learn.js); nothing about reading is sent to the server. -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set path = p.path %}
+{% set noindex = path.status != 'published' %}
+{% set description = path.summary %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Learning paths', url_for('learn.paths')), (path.title, none)]) }}{% endblock %}
+{% block learn_content %}
+<div class="learn-listpage learn-pathpage" data-path-page data-path-slugs="{{ p['items']|map(attribute='article.slug')|join(' ') }}">
+	{{ r.crumbs([('Learn', url_for('learn.index')), ('Learning paths', url_for('learn.paths')), (path.title, none)]) }}
+	<header class="learn-pagehead learn-pagehead--topic">
+		{{ r.topic_ic(p.category) }}
+		<div>
+			<p class="u-overline">Learning path</p>
+			<h1>{{ path.title }}</h1>
+			{%- if path.summary %}<p class="lead">{{ path.summary }}</p>{% endif %}
+			<p class="learn-pagehead__meta">{{ plural(p.count, 'guide') }} · about {{ minutes_label(p.minutes) }} of reading<span data-path-status></span></p>
+			{%- if p['items'] %}
+			<div class="learn-actions">
+				<a class="ui-btn ui-btn--primary" href="{{ article_link(p['items'][0].article, path) }}" data-path-start>{{ c.icon('arrow', directional=true) }}<span>Start with guide 1</span></a>
+			</div>
+			{%- endif %}
+		</div>
+	</header>
+	{%- if p['items'] %}
+	{%- set ns = namespace(n=0) %}
+	{%- for label, items in sections %}
+	<section class="learn-sec" {% if label %}aria-labelledby="path-sec-{{ loop.index }}"{% else %}aria-label="Guides"{% endif %}>
+		{%- if label %}<h2 class="ui-section-head__title learn-pathsec" id="path-sec-{{ loop.index }}">{{ label }}</h2>{% endif %}
+		<ol class="learn-pathlist" start="{{ ns.n + 1 }}">
+			{%- for item in items %}{% set ns.n = ns.n + 1 %}{% set a = item.article %}
+			<li data-read-slug="{{ a.slug }}">
+				<span class="n" aria-hidden="true">{{ ns.n }}</span>
+				<div>
+					<a class="t ui-stretched" href="{{ article_link(a, path) }}">{{ a.title }}</a>
+					<span class="sub"><span>{{ a.type_label }}</span><span>{{ a.reading_minutes }} min read</span>{% if item.optional %}<span>Optional</span>{% endif %}{% if a.category %}<span>{{ a.category.name }}</span>{% endif %}</span>
+					{%- if a.summary %}<p>{{ a.summary }}</p>{% endif %}
+				</div>
+				<span class="learn-read-state" data-read-state></span>
+			</li>
+			{%- endfor %}
+		</ol>
+	</section>
+	{%- endfor %}
+	<p class="u-text-sm u-subtle learn-pathnote">Ticks show which guides you've read to the end on this device. They aren't sent anywhere.</p>
+	{%- else %}
+	{{ c.empty_state('This path has no published guides yet.', icon_name='layers') }}
+	{%- endif %}
+</div>
+{% endblock %}

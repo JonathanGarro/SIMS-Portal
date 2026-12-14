@@ -1,0 +1,58 @@
+{#- Search results: included by the home and search pages, and returned alone to htmx.
+    data-q tells learn.js whether a search is active (the home page hides its browse sections). -#}
+{%- import "v2/components.html" as c -%}
+<div class="learn-results__inner" data-q="{{ q }}">
+	{%- if q %}
+	<div class="learn-results__head">
+		<h2 class="ui-section-head__title" id="learn-results-h">Results</h2>
+		<p>
+			{%- if results.total %}{{ results.total }} {{ 'guide' if results.total == 1 else 'guides' }} for “{{ q }}”{% if results.topic %} in {{ results.topic.name }}{% endif %}
+			{%- else %}No guides match “{{ q }}”{% if results.topic %} in {{ results.topic.name }}{% endif %}{% endif %}
+		</p>
+		<a class="ui-btn ui-btn--ghost ui-btn--sm" href="{{ url_for('learn.index') }}" data-learn-clear>{{ c.icon('x') }}Clear search</a>
+	</div>
+	{%- if results.topics|length > 1 or results.topic %}
+	<div class="learn-facets" role="group" aria-label="Filter results by topic">
+		{%- set all_n = results.topics|sum(attribute=1) %}
+		<a class="ui-chip" href="{{ url_for(request.endpoint, q=q) }}" hx-get="{{ url_for(request.endpoint, q=q) }}" hx-target="#learn-results" hx-push-url="true"{% if not results.topic %} aria-current="true"{% endif %}>All topics {{ c.count(all_n) }}</a>
+		{%- for cat, n in results.topics %}
+		{%- set href = url_for(request.endpoint, q=q, topic=cat.slug) %}
+		<a class="ui-chip" href="{{ href }}" hx-get="{{ href }}" hx-target="#learn-results" hx-push-url="true"{% if results.topic and results.topic.id == cat.id %} aria-current="true"{% endif %}>{{ cat.name }} {{ c.count(n) }}</a>
+		{%- endfor %}
+	</div>
+	{%- endif %}
+	{%- if results.rows %}
+	<ul class="learn-list learn-list--results">
+		{%- for row in results.rows %}
+		{%- set a = row.article %}
+		<li>
+			<span class="learn-topic-ic learn-topic-ic--sm" data-hue="{{ topic_hue(a.category) }}" aria-hidden="true">{{ c.icon(topic_icon(a.category)) }}</span>
+			<a class="t ui-stretched" href="{{ url_for('learn.article', slug=a.slug) }}">{{ row.title }}</a>
+			<span class="sub">
+				{%- if a.category %}<span>{{ a.category.name }}</span>{% endif %}
+				<span>{{ a.type_label }}</span>
+				<span>{{ a.reading_minutes }} min read</span>
+				{%- if a.visibility == 'members' %}<span>{{ c.icon('lock', size='sm') }} Members</span>{% endif %}
+			</span>
+			{%- if row.snippet %}<span class="snippet">{{ row.snippet }}</span>{% endif %}
+			{%- if a.last_published_at %}<time datetime="{{ iso_date(a.last_published_at) }}">{{ short_day(a.last_published_at) }}</time>{% endif %}
+		</li>
+		{%- endfor %}
+	</ul>
+	{%- else %}
+	<div class="learn-noresults">
+		{% call c.empty_state('Nothing found for “' ~ q ~ '”.', body='Try a tool name (QGIS, Python, Kobo), fewer words, or another spelling. Still stuck? Ask on the SIMS Slack: someone has probably solved it.', icon_name='search') %}
+			{%- for term in (popular or []) %}<a class="ui-chip" href="{{ url_for('learn.search', q=term) }}">{{ term }}</a>{% endfor %}
+		{% endcall %}
+	</div>
+	{%- endif %}
+	{%- elif request.endpoint == 'learn.search' %}
+	<h2 class="sr-only" id="learn-results-h">Results</h2>
+	<p class="u-muted">Type a word above: a tool (QGIS, Kobo), a task (P-codes, dashboards) or a topic.</p>
+	{%- else %}
+	<h2 class="sr-only" id="learn-results-h">Results</h2>
+	{%- endif %}
+</div>
+{%- if request.headers.get('HX-Request') %}
+<input type="hidden" name="topic" id="learn-topic" value="{{ topic_slug }}" hx-swap-oob="true">
+{%- endif %}

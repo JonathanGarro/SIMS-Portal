@@ -428,6 +428,9 @@
 					{%- endif %}
 				</section>
 
+				{#- guides behind this response's products (SIMS_Portal/learn/public.py) -#}
+				<div hx-get="{{ url_for('learn.emergency_guides', emergency_id=e.id) }}" hx-trigger="intersect once" hx-swap="outerHTML"></div>
+
 				<section class="ui-section" aria-labelledby="em-story-h">
 					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-story-h">Response story</h2></div>
 					{%- if check_for_story %}
