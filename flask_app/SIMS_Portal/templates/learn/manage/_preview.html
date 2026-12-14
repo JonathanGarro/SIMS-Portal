@@ -1,0 +1,12 @@
+{#- POST /learn/render: the preview (swapped into #lrn-preview) plus out-of-band updates of
+    the checks, their count, the outline and the word count. Same renderer and sanitiser as the
+    public page: the HTML here is render().html. -#}
+{% import "v2/components.html" as c %}
+{% import "learn/macros.html" as l with context %}
+{% import "learn/manage/_macros.html" as m with context %}
+{{ l.prose(preview.html, article.language if article else none) }}
+<ul class="lrn-checklist" id="lrn-checks" hx-swap-oob="true">{% for check in checks.items %}{{ m.check_row(check) }}{% endfor %}</ul>
+<span id="lrn-checkcount" hx-swap-oob="true">{% include "learn/manage/_checkcount.html" %}</span>
+<ol class="lrn-outline" id="lrn-outline" hx-swap-oob="true">{% include "learn/manage/_outline.html" %}</ol>
+<span id="lrn-wc" class="u-num" hx-swap-oob="true">{{ preview.word_count }} words · ~{{ preview.reading_minutes }} min read</span>
+<span class="u-push" id="lrn-rendered" hx-swap-oob="true">rendered {{ rendered_at }}</span>

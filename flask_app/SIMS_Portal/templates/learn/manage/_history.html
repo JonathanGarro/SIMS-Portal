@@ -1,0 +1,62 @@
+{#- The history drawer body (GET /learn/<id>/revisions?from=&to=): compare any two revisions
+    (source diff, changed words marked) and restore an old one as a new revision. -#}
+{% import "v2/components.html" as c %}
+{%- macro rev_label(r) -%}#{{ r.number }}{% if r.id == article.published_revision_id %} · live{% endif %}{% if r.id == article.head_revision_id %} · latest{% endif %} · {{ day(r.created_at) }}{%- endmacro -%}
+<div class="lrn-history">
+	<form class="u-cluster lrn-history__pick" hx-get="{{ url_for('learn.revisions', article_id=article.id) }}" hx-target="#lrn-history-body" hx-trigger="change">
+		<label for="h-from" class="u-text-sm">Compare</label>
+		<select class="ui-select ui-select--sm" id="h-from" name="from">
+			<option value="0" {% if not from_rev %}selected{% endif %}>Nothing (show everything)</option>
+			{%- for r in revisions %}<option value="{{ r.number }}" {% if from_rev and from_rev.id == r.id %}selected{% endif %}>{{ rev_label(r) }}</option>{% endfor %}
+		</select>
+		<label for="h-to" class="u-text-sm">with</label>
+		<select class="ui-select ui-select--sm" id="h-to" name="to">
+			{%- for r in revisions %}<option value="{{ r.number }}" {% if to_rev and to_rev.id == r.id %}selected{% endif %}>{{ rev_label(r) }}</option>{% endfor %}
+		</select>
+		<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Compare</button></noscript>
+		{%- if diff %}<span class="u-push lrn-note">+{{ diff.added }} −{{ diff.removed }} lines</span>{% endif %}
+	</form>
+
+	{%- if diff is none %}
+	{{ c.empty_state('No revisions yet.') }}
+	{%- elif diff.same %}
+	{{ c.empty_state('These two revisions are the same.', icon_name='checkc') }}
+	{%- else %}
+	{%- if diff.fields %}
+	<dl class="ui-dl lrn-fieldchanges">
+		{%- for label, old, new in diff.fields %}
+		<dt>{{ label }}</dt><dd>{% if old is not none %}<del>{{ old }}</del> → {% endif %}<ins>{{ new }}</ins></dd>
+		{%- endfor %}
+	</dl>
+	{%- endif %}
+	{%- if diff.rows %}
+	<div class="lrn-diff" role="table" aria-label="Changes to the Markdown, revision {{ from_rev.number if from_rev else 0 }} to {{ to_rev.number }}">
+		{%- for row in diff.rows %}
+		{%- if row.kind == 'hunk' %}
+		<div class="lrn-diff__row is-hunk" role="row"><span class="lrn-diff__ln" role="cell"></span><span class="lrn-diff__m" role="cell"></span><span role="cell">{{ row.html }}</span></div>
+		{%- else %}
+		<div class="lrn-diff__row is-{{ row.kind }}" role="row"><span class="lrn-diff__ln" role="cell">{{ row.new_no or row.old_no }}</span><span class="lrn-diff__m" role="cell">{% if row.kind == 'add' %}+<span class="sr-only"> added</span>{% elif row.kind == 'del' %}−<span class="sr-only"> removed</span>{% endif %}</span><span role="cell">{{ row.html }}</span></div>
+		{%- endif %}
+		{%- endfor %}
+	</div>
+	{%- endif %}
+	{%- endif %}
+
+	<h3 class="u-text-sm u-strong">All revisions</h3>
+	<ul class="lrn-revs lrn-revs--full">
+		{%- for r in revisions %}
+		<li><span class="lrn-revs__n">#{{ r.number }}</span>
+			<span class="u-grow">{{ r.note or {'create': 'Created', 'import': 'Imported from WordPress', 'restore': 'Restored', 'minor': 'Minor edit'}.get(r.kind, 'Saved') }}
+				<small>{{ name_of(r.author) }} · {{ day(r.created_at) }}{% if r.id == article.head_revision_id %} · latest{% endif %}{% if r.id == article.published_revision_id %} · live{% endif %}</small></span>
+			{{ c.button('View', href=url_for('learn.preview', article_id=article.id, rev=r.number), variant='ghost', size='sm') }}
+			{%- if r.id != article.head_revision_id %}
+			<form method="post" action="{{ url_for('learn.restore', article_id=article.id, number=r.number) }}">
+				<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+				<button class="ui-btn ui-btn--ghost ui-btn--sm" type="submit">Restore<span class="sr-only"> revision {{ r.number }}</span></button>
+			</form>
+			{%- endif %}
+		</li>
+		{%- endfor %}
+	</ul>
+	<p class="lrn-note">Restoring never deletes history: it saves the old text as a new revision{% if article.published_revision_id %}, which then goes through review like any other change{% endif %}.</p>
+</div>

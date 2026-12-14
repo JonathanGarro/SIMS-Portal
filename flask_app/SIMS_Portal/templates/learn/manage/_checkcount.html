@@ -1,0 +1,2 @@
+{% import "v2/components.html" as c %}
+{%- if checks.blockers %}{{ c.badge(checks.blockers|length ~ ' to fix', 'danger') }}{% elif checks.warnings %}{{ c.badge(checks.warnings|length ~ (' warning' if checks.warnings|length == 1 else ' warnings'), 'warning') }}{% else %}{{ c.badge('Ready', 'success', icon_name='check') }}{% endif -%}

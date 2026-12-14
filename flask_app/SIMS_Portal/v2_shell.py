@@ -60,6 +60,7 @@ def shell_nav():
 			_nav_item('Acronyms', '/admin/process_acronyms', 'list'),
 			_nav_item('Skills', '/admin/edit_skills', 'briefcase'),
 			_nav_item('Focal points', '/admin/assign_regional_focal_point', 'globe'),
+			_nav_item('Learn editors', '/learn/manage/editors', 'book', match=('/learn/manage/editors', '/learn/manage/redirects')),
 			_nav_item('Checklists', '/admin/manage_checklist', 'checkc'),
 			_nav_item('Activity logs', '/admin/view_logs', 'activity'),
 			_nav_item('Slack message', '/admin/send_slack_message', 'message'),

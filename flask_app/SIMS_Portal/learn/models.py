@@ -380,7 +380,40 @@ class LearnFeedback(db.Model):
 
 
 # ---- phase 2: editor agent models (learn/manage.py) ------------------------------
-# e.g. LearnAutosave, LearnPreviewToken. Schema changes go in n3c5e7a9b1d2_learn_editor.py.
+# Schema in migrations/versions/n3c5e7a9b1d2_learn_editor.py.
+
+class LearnAutosave(db.Model):
+	"""The editor's rolling unsaved copy: one row per member per article, upserted every few
+	seconds while typing. Not a revision; an explicit Save writes the revision and clears it.
+	Also tells others "L. Demo is also editing" (a row saved in the last two minutes)."""
+	__tablename__ = 'learn_autosave'
+
+	article_id = db.Column(db.Integer, db.ForeignKey('learn_article.id', ondelete='CASCADE'), primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), primary_key=True)
+	title = db.Column(db.String(200))
+	summary = db.Column(db.Text)
+	body_markdown = db.Column(db.Text, nullable=False, server_default='', default='')
+	base_revision_id = db.Column(db.Integer, db.ForeignKey('learn_revision.id', ondelete='SET NULL'))
+	saved_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	article = db.relationship('LearnArticle', backref=db.backref('autosaves', lazy='dynamic',
+		cascade='all, delete-orphan', passive_deletes=True))
+	user = db.relationship('User', foreign_keys=[user_id])
+
+
+class LearnArticleSeo(db.Model):
+	"""Search and sharing overrides for an article (02-editor.md section 10); all optional.
+	Read it as ``article.seo`` (None when nothing was set). Applies at once, like the topic."""
+	__tablename__ = 'learn_article_seo'
+
+	article_id = db.Column(db.Integer, db.ForeignKey('learn_article.id', ondelete='CASCADE'), primary_key=True)
+	seo_title = db.Column(db.String(120))        # default: the article title
+	seo_description = db.Column(db.String(300))  # default: the summary
+	noindex = db.Column(db.Boolean, nullable=False, server_default=false(), default=False)
+	updated_at = db.Column(db.DateTime, nullable=False, server_default=func.now(), onupdate=func.now())
+
+	article = db.relationship('LearnArticle', backref=db.backref('seo', uselist=False, cascade='all, delete-orphan',
+		passive_deletes=True))
 
 
 # ---- phase 2: importer agent models (learn/importer.py) --------------------------

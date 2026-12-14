@@ -1,0 +1,318 @@
+{% extends "learn/manage/_base.html" %}
+{#- The article editor (docs/v2/mockups/learn-editor.html, "Editor"; 02-editor.md section 4.1).
+    A plain form: textarea + fields + Save work without JavaScript. learn-editor.js (Alpine
+    component learnEditor) adds the toolbar, shortcuts, autosave, uploads, paste conversion and
+    [[ autocomplete; htmx refreshes the preview, checks and outline from POST /learn/render.
+    Workflow buttons post their own small forms (the empty forms at the end), joined with form="". -#}
+{% import "learn/manage/_macros.html" as m with context %}
+{% import "learn/macros.html" as l with context %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Manage', url_for('learn.manage')), (article.title, none)]) }}{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/learn-editor.js') }}"></script>{% endblock %}
+{% block content %}
+{% include "learn/manage/_icons.html" %}
+<script type="application/json" id="lrn-config">{{ {
+	'articleId': article.id,
+	'saveUrl': url_for('learn.save', article_id=article.id),
+	'autosaveUrl': url_for('learn.autosave', article_id=article.id),
+	'uploadUrl': url_for('learn.upload_media'),
+	'pasteUrl': url_for('learn.paste'),
+	'refsUrl': url_for('learn.refs'),
+	'conflict': conflict is not none,
+	'title': form_title or '', 'summary': form_summary or '', 'slug': article.slug,
+	'savedLabel': ('Revision ' ~ head.number ~ ' · saved ' ~ day(head.created_at)) if head else '',
+}|tojson }}</script>
+<div class="lrn-edit" x-data="learnEditor" x-on:keydown.window="globalKeys($event)">
+<form id="lrn-form" method="post" action="{{ url_for('learn.save', article_id=article.id) }}" x-on:submit="submit($event)" x-on:input="dirty = true" novalidate>
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	<input type="hidden" name="article_id" value="{{ article.id }}">
+	<input type="hidden" name="base_revision_id" value="{{ base_revision_id or '' }}" x-ref="base">
+	<input type="hidden" name="preview_as" value="member" x-ref="previewAs">
+
+	<div class="lrn-edhead">
+		<div class="lrn-edhead__status">
+			{{ m.status(article, pending) }}
+			<span class="lrn-saved" role="status" aria-live="polite">{{ c.icon('checkc') }}<span x-text="savedLabel">{% if head %}Revision {{ head.number }} · saved {{ day(head.created_at) }}{% endif %}</span></span>
+		</div>
+		<div class="u-cluster lrn-edhead__actions">
+			<button class="ui-btn ui-btn--ghost ui-btn--sm u-hide-phone" type="button" data-drawer-open="lrn-history"
+				hx-get="{{ url_for('learn.revisions', article_id=article.id) }}" hx-target="#lrn-history-body">{{ c.icon('history') }}<span>History</span> <span class="ui-count" data-revision-count>{{ revision_count }}</span></button>
+			{{ c.button('Full preview', href=url_for('learn.preview', article_id=article.id), size='sm', icon_name='eye', cls='u-hide-phone') }}
+			<button class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--keep" type="submit" x-bind:disabled="saving"><span x-text="saving ? 'Saving…' : 'Save'">Save</span></button>
+			{%- if not pending and article.status != 'archived' and not (article.status == 'published' and not article.has_unpublished_changes) %}
+			<button class="ui-btn ui-btn--primary ui-btn--sm" type="submit" formaction="{{ url_for('learn.submit', article_id=article.id) }}">{{ c.icon('upload') }}<span>Submit for review</span></button>
+			{%- endif %}
+			{% call c.menu(label='More: preview as a visitor, live page, unpublish, archive', size='sm') %}
+				<a class="ui-menu__item" href="{{ url_for('learn.preview', article_id=article.id, **{'as': 'visitor'}) }}">{{ c.icon('eye') }}Preview as a visitor</a>
+				{%- if article.is_readable %}<a class="ui-menu__item" href="{{ url_for('learn.article', slug=article.slug) }}">{{ c.icon('external') }}Open the live page</a>{% endif %}
+				{%- if can_publish %}<a class="ui-menu__item" href="#lrn-status">{{ c.icon('settings') }}Unpublish or archive…</a>{% endif %}
+				<a class="ui-menu__item" href="{{ url_for('learn.manage') }}">{{ c.icon('list') }}All articles</a>
+			{% endcall %}
+		</div>
+	</div>
+
+	<div class="lrn-alerts" id="lrn-alerts" aria-live="polite">
+		{%- if conflict %}{{ c.alert(conflict, title='Not saved.', tone='danger') }}{% endif %}
+		<div x-cloak x-show="conflictMessage">{% call c.alert(tone='danger', title='Not saved.') %}<span x-text="conflictMessage"></span> <a href="{{ url_for('learn.edit', article_id=article.id) }}">Reload the latest</a>{% endcall %}</div>
+		{%- if restored %}{{ c.alert('These are your unsaved changes from ' ~ clock(autosave.saved_at) ~ '. Save to keep them.', tone='info') }}{% endif %}
+		{%- if offer_restore %}
+		{% call c.alert(tone='warning', title='Unsaved changes.') %}
+			You have changes from {{ day(autosave.saved_at) }} that were never saved.
+			<a href="{{ url_for('learn.edit', article_id=article.id, restore='autosave') }}">Restore them</a> or
+			<button class="ui-btn ui-btn--link" type="submit" form="lrn-f-discard">discard them</button>.
+		{% endcall %}
+		{%- endif %}
+		{%- if others %}{{ c.alert(others|join(', ') ~ (' is' if others|length == 1 else ' are') ~ ' also editing this article. Save often; if you both save, the second save will ask you to reload.', tone='warning') }}{% endif %}
+		{%- if changes %}
+		{% call c.alert(tone='warning', title='Changes requested by ' ~ name_of(changes.actor) ~ ':') %}{{ changes.note }}{% endcall %}
+		{%- endif %}
+		{%- if article.status == 'archived' %}{{ c.alert('This article is archived: readers see it with an "outdated" notice and it is left out of lists and search.', tone='neutral') }}{% endif %}
+	</div>
+
+	<div class="lrn-edgrid">
+		<div class="lrn-edmain">
+			<div class="u-stack u-stack--sm">
+				<label class="sr-only" for="ed-title">Title (required)</label>
+				<input id="ed-title" class="lrn-titlein" name="title" value="{{ form_title }}" maxlength="200" required dir="auto" lang="{{ article.language }}" placeholder="Title" x-model="title">
+				<div class="u-stack u-stack--xs">
+					<label class="ui-label" for="ed-summary">Summary <span class="u-muted">(required: shown in search, lists and link previews)</span></label>
+					<textarea id="ed-summary" class="lrn-summary" name="summary" rows="2" maxlength="600" dir="auto" aria-describedby="ed-summary-help" x-model="summary">{{ form_summary or '' }}</textarea>
+					<div class="lrn-fieldhelp" id="ed-summary-help"><span>One or two sentences. Plain text.</span><span class="u-num" x-text="summary.length + ' / 300'">{{ (form_summary or '')|length }} / 300</span></div>
+				</div>
+			</div>
+
+			<div class="lrn-editor" x-bind:data-mode="mode" data-mode="split">
+				<div class="lrn-tb" role="toolbar" aria-label="Formatting" aria-controls="ed-body" x-on:keydown="toolbarKeys($event)" x-on:click="toolbarClick($event)">
+					<button class="lrn-tb__btn" type="button" data-ins="h2" title="Section heading (H2)">H2</button>
+					<button class="lrn-tb__btn" type="button" data-ins="h3" title="Subsection heading (H3)" tabindex="-1">H3</button>
+					<span class="lrn-tb__sep" aria-hidden="true"></span>
+					<button class="lrn-tb__btn" type="button" data-ins="bold" aria-label="Bold (Ctrl+B)" title="Bold (Ctrl+B)" tabindex="-1">{{ c.icon('bold') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="italic" aria-label="Italic (Ctrl+I)" title="Italic (Ctrl+I)" tabindex="-1">{{ c.icon('italic') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="code" aria-label="Inline code (Ctrl+E)" title="Inline code (Ctrl+E)" tabindex="-1">{{ c.icon('code') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="link" aria-label="Link (Ctrl+Shift+K)" title="Link (Ctrl+Shift+K)" tabindex="-1">{{ c.icon('link') }}</button>
+					<span class="lrn-tb__sep" aria-hidden="true"></span>
+					<button class="lrn-tb__btn" type="button" data-ins="ul" aria-label="Bulleted list (Ctrl+Shift+8)" title="Bulleted list (Ctrl+Shift+8)" tabindex="-1">{{ c.icon('ul') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="ol" aria-label="Numbered list (Ctrl+Shift+7)" title="Numbered list (Ctrl+Shift+7)" tabindex="-1">{{ c.icon('ol') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="task" aria-label="Checklist" title="Checklist" tabindex="-1">{{ c.icon('task') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="quote" aria-label="Quote" title="Quote" tabindex="-1">{{ c.icon('quote') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="codeblock" aria-label="Code block" title="Code block" tabindex="-1">{{ c.icon('codeblock') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="table" aria-label="Table" title="Table" tabindex="-1">{{ c.icon('table') }}</button>
+					<span class="lrn-tb__sep" aria-hidden="true"></span>
+					<button class="lrn-tb__btn" type="button" data-ins="image" aria-label="Image (upload, paste or drop)" title="Image (upload, paste or drop)" tabindex="-1">{{ c.icon('image') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="file" aria-label="Download: upload a file" title="Download: upload a file" tabindex="-1">{{ c.icon('download') }}</button>
+					<div class="lrn-tb__menu" x-data="{ open: false }" x-on:keydown.escape.stop="open = false; $refs.calloutBtn.focus()" x-on:click.outside="open = false">
+						<button class="lrn-tb__btn lrn-tb__btn--wide" type="button" aria-label="Callout: note, tip, warning or caution" title="Callout" aria-haspopup="true" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false" x-ref="calloutBtn" x-on:click.stop="open = !open" tabindex="-1">{{ c.icon('callout') }}{{ c.icon('chev-down', size='sm') }}</button>
+						<div class="ui-menu__list ui-menu__list--start" x-cloak x-show="open" x-on:click="open = false">
+							<button class="ui-menu__item" type="button" data-ins="note">Note</button>
+							<button class="ui-menu__item" type="button" data-ins="tip">Tip</button>
+							<button class="ui-menu__item" type="button" data-ins="warning">Warning</button>
+							<button class="ui-menu__item" type="button" data-ins="caution">Caution</button>
+							<button class="ui-menu__item" type="button" data-ins="steps">Numbered steps</button>
+						</div>
+					</div>
+					<button class="lrn-tb__btn" type="button" data-ins="details" aria-label="Collapsible section" title="Collapsible section" tabindex="-1">{{ c.icon('details') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="embed" aria-label="Embed a video or dashboard (YouTube, Vimeo, Power BI, ArcGIS…)" title="Embed (YouTube, Vimeo, Power BI, ArcGIS…)" tabindex="-1">{{ c.icon('play') }}</button>
+					<button class="lrn-tb__btn" type="button" data-ins="ref" aria-label="Link to a Portal record: article, product, emergency, member, badge" title="Portal link: type [[" tabindex="-1">{{ c.icon('ref') }}</button>
+					<button class="lrn-tb__btn" type="button" aria-label="Formatting help" title="Formatting help" data-drawer-open="lrn-help" tabindex="-1">{{ c.icon('help') }}</button>
+					<div class="ui-seg lrn-tb__modes" role="group" aria-label="Editor layout">
+						<button type="button" x-on:click="setMode('write')" x-bind:aria-pressed="mode === 'write' ? 'true' : 'false'" aria-pressed="false">Write</button>
+						<button type="button" x-on:click="setMode('split')" x-bind:aria-pressed="mode === 'split' ? 'true' : 'false'" aria-pressed="true">Split</button>
+						<button type="button" x-on:click="setMode('preview')" x-bind:aria-pressed="mode === 'preview' ? 'true' : 'false'" aria-pressed="false">Preview</button>
+					</div>
+				</div>
+				<input type="file" class="sr-only" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp,image/gif" x-ref="imageInput" x-on:change="uploadFiles($event.target.files); $event.target.value = ''">
+				<input type="file" class="sr-only" tabindex="-1" aria-hidden="true" x-ref="fileInput" x-on:change="uploadFiles($event.target.files); $event.target.value = ''">
+
+				<div class="lrn-panes">
+					<div class="lrn-write" x-bind:class="dragging && 'is-dragging'">
+						<label class="sr-only" for="ed-body">Article body (Markdown)</label>
+						<textarea id="ed-body" class="lrn-src" name="body_markdown" spellcheck="true" dir="auto" lang="{{ article.language }}" aria-describedby="ed-body-help"
+							x-ref="body" x-on:keydown="bodyKeys($event)" x-on:input="bodyInput()" x-on:paste="paste($event)" x-on:click="closeAc()"
+							x-on:dragover.prevent="dragging = true" x-on:dragleave="dragging = false" x-on:drop.prevent="drop($event)"
+							x-bind:aria-activedescendant="ac.open && ac.items.length ? 'lrn-ac-' + ac.index : null">
+{{ form_body }}</textarea>
+						<div class="lrn-ac" role="dialog" aria-label="Insert a Portal link" x-cloak x-show="ac.open">
+							<header><span>Portal link · {{ c.kbd('[[') }} <span class="u-mono" x-text="ac.typed"></span></span>
+								<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" aria-label="Close" x-on:click="closeAc(true)">{{ c.icon('x') }}</button></header>
+							<ul role="listbox" id="lrn-ac-list" aria-label="Matches">
+								<template x-for="(item, i) in ac.items" x-bind:key="item.kind + item.target">
+									<li role="option" x-bind:id="'lrn-ac-' + i" x-bind:aria-selected="i === ac.index ? 'true' : 'false'" x-on:mousedown.prevent="pick(i)">
+										<span x-text="item.label"></span><span class="lrn-ac__k" x-text="item.kind + ':' + item.target"></span></li>
+								</template>
+								<li class="lrn-ac__hint" x-show="!ac.items.length" x-text="ac.hint"></li>
+							</ul>
+							<footer><span>{{ c.kbd('↑') }}{{ c.kbd('↓') }} move</span><span>{{ c.kbd('Enter') }} insert</span><span>{{ c.kbd('Esc') }} close</span></footer>
+						</div>
+						<div class="lrn-altdlg" role="dialog" aria-modal="false" aria-labelledby="lrn-alt-h" x-cloak x-show="alt.open" x-on:keydown.escape.stop="skipAlt()">
+							<h2 id="lrn-alt-h" class="u-text-sm u-strong">Describe the image</h2>
+							<p class="u-text-xs u-muted">For someone who can't see it: what does it show that matters here?</p>
+							<label class="sr-only" for="lrn-alt-in">Alt text</label>
+							<input id="lrn-alt-in" class="ui-input ui-input--sm" x-ref="altInput" x-model="alt.text" x-on:keydown.enter.prevent="applyAlt()" maxlength="300">
+							<div class="u-cluster"><button class="ui-btn ui-btn--primary ui-btn--sm" type="button" x-on:click="applyAlt()">Add</button>
+								<button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" x-on:click="skipAlt()">Later</button></div>
+						</div>
+						<div class="lrn-statusbar" id="ed-body-help">
+							<span>Markdown · <button class="ui-btn ui-btn--link" type="button" data-drawer-open="lrn-help">formatting help</button> · <span class="u-hide-phone">Esc then Tab leaves the editor</span></span>
+							<span class="u-push lrn-statusbar__end"><span aria-live="polite" x-text="uploadStatus"></span><span id="lrn-wc" class="u-num">{{ preview.word_count }} words · ~{{ preview.reading_minutes }} min read</span></span>
+						</div>
+					</div>
+
+					<div class="lrn-pv" role="region" aria-label="Preview">
+						<div class="lrn-pvbar">{{ c.icon('eye') }}Preview as
+							<button class="ui-chip" type="button" x-on:click="previewAs('visitor')" x-bind:aria-pressed="viewer === 'visitor' ? 'true' : 'false'" aria-pressed="false">Visitor</button>
+							<button class="ui-chip" type="button" x-on:click="previewAs('member')" x-bind:aria-pressed="viewer === 'member' ? 'true' : 'false'" aria-pressed="true">Member</button>
+							<span class="u-push" id="lrn-rendered">rendered on open</span>
+						</div>
+						<div id="lrn-preview" class="lrn-preview" hx-post="{{ url_for('learn.render_preview') }}" hx-include="#lrn-form" hx-trigger="input delay:600ms from:#lrn-form, change from:#lrn-form, lrn-refresh from:body" hx-sync="this:replace">
+							{{ l.prose(preview.html, article.language) }}
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="ui-field lrn-note">
+				<label class="ui-label" for="ed-note">What changed <span class="u-muted">(optional, saved with the revision)</span></label>
+				<input class="ui-input ui-input--sm" id="ed-note" name="note" maxlength="500" placeholder="For example: Added the QuickOSM warning">
+			</div>
+		</div>
+
+		<aside class="lrn-rail" aria-label="Article settings">
+			{%- include "learn/manage/_review_panel.html" %}
+
+			<details class="lrn-panel" open>
+				<summary>Publishing checks <span class="u-cluster"><span id="lrn-checkcount">{% include "learn/manage/_checkcount.html" %}</span>{{ c.icon('chev', cls='lrn-chev', directional=true) }}</span></summary>
+				<div class="lrn-panel__body">
+					<ul class="lrn-checklist" id="lrn-checks">{% for check in checks.items %}{{ m.check_row(check) }}{% endfor %}</ul>
+				</div>
+			</details>
+
+			<details class="lrn-panel" open>
+				<summary>Details {{ c.icon('chev', cls='lrn-chev', directional=true) }}</summary>
+				<div class="lrn-panel__body">
+					{%- set locked = not can_change_address %}
+					{% call c.field('Topic', 'd-topic', help='Only an editor can change this once published.' if locked else none) %}
+						<select class="ui-select ui-select--sm" id="d-topic" name="category_id"{% if locked %} disabled aria-describedby="d-topic-help"{% endif %}>
+							<option value="">No topic yet</option>
+							{%- for cat in categories %}<option value="{{ cat.id }}" {% if article.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+						</select>
+					{% endcall %}
+					{% call c.field('Type', 'd-type') %}
+						<select class="ui-select ui-select--sm" id="d-type" name="article_type">
+							{%- for key, label in type_labels.items() %}<option value="{{ key }}" {% if article.article_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+						</select>
+					{% endcall %}
+					<div class="ui-field" x-data="lrnTags({{ article.tags|map(attribute='name')|list|tojson|forceescape }})">
+						<label class="ui-label" for="d-tags">Tags</label>
+						<input type="hidden" name="tags" value="">
+						<div class="lrn-chiprow">
+							<template x-for="t in tags" x-bind:key="t"><span class="ui-tag"><input type="hidden" name="tags" x-bind:value="t"><span x-text="t"></span><button type="button" x-bind:aria-label="'Remove tag ' + t" x-on:click="remove(t)">{{ c.icon('x', size='sm') }}</button></span></template>
+						</div>
+						<noscript><input class="ui-input ui-input--sm" name="tags" value="{{ article.tags|map(attribute='name')|join(', ') }}" aria-label="Tags, separated by commas"></noscript>
+						<input class="ui-input ui-input--sm" id="d-tags" list="d-tags-list" placeholder="Add a tag…" x-model="draft" x-on:keydown.enter.prevent="add()" x-on:keydown.comma.prevent="add()" x-on:change="add()" aria-describedby="d-tags-help">
+						<datalist id="d-tags-list">{% for t in all_tags %}<option value="{{ t.name }}">{% endfor %}</datalist>
+						<span class="ui-help" id="d-tags-help">Up to 8. {% if can_create_tags %}New tags are created when you save.{% else %}Pick existing tags; editors add new ones.{% endif %}</span>
+					</div>
+					<div class="ui-field">
+						<span class="ui-label" id="d-vis-l">Visibility</span>
+						<div class="ui-seg lrn-seg" role="radiogroup" aria-labelledby="d-vis-l">
+							<label><input type="radio" class="sr-only" name="visibility" value="public" {% if article.visibility == 'public' %}checked{% endif %}{% if locked %} disabled{% endif %}>{{ c.icon('globe') }}Public</label>
+							<label><input type="radio" class="sr-only" name="visibility" value="members" {% if article.visibility == 'members' %}checked{% endif %}{% if locked %} disabled{% endif %}>{{ c.icon('lock') }}Members</label>
+						</div>
+					</div>
+					{% call c.field('URL', 'd-slug', help=('Only an editor can change this once published.' if locked else ('Published: changing it adds a redirect from the old URL.' if article.published_at else 'Free to change until it is published.'))) %}
+						<input class="ui-input ui-input--sm u-mono" id="d-slug" name="slug" value="{{ article.slug }}" dir="ltr" maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="d-slug-help" x-model="slug"{% if locked %} disabled{% endif %}>
+					{% endcall %}
+					<div class="ui-field" x-data="lrnAuthors({{ article.authors|map(attribute='id')|list|tojson|forceescape }})">
+						<span class="ui-label" id="d-authors-l">Authors</span>
+						<ul class="lrn-chiprow lrn-authorlist" aria-labelledby="d-authors-l">
+							{%- for a in article.authors %}
+							<li class="ui-tag" x-show="keep.includes({{ a.id }})"><input type="hidden" name="authors" value="{{ ('u:' ~ a.user_id) if a.user_id else ('a:' ~ a.id) }}" x-bind:disabled="!keep.includes({{ a.id }})">{{ c.avatar(a.display_name, size=20) }}{{ a.display_name }}{% if a.role == 'contributor' %} <span class="u-muted">(contributor)</span>{% endif %}
+								<button type="button" aria-label="Remove {{ a.display_name }}" x-show="keep.length + added.length > 1" x-on:click="drop({{ a.id }})">{{ c.icon('x', size='sm') }}</button></li>
+							{%- endfor %}
+							<template x-for="p in added" x-bind:key="p.target"><li class="ui-tag"><input type="hidden" name="authors" x-bind:value="'u:' + p.target"><span x-text="p.label"></span>
+								<button type="button" x-bind:aria-label="'Remove ' + p.label" x-on:click="added = added.filter(x => x.target !== p.target)">{{ c.icon('x', size='sm') }}</button></li></template>
+						</ul>
+						<label class="sr-only" for="d-author-add">Add an author</label>
+						<input class="ui-input ui-input--sm" id="d-author-add" placeholder="Add an author…" autocomplete="off" x-model="q" x-on:input.debounce.250ms="search()" x-on:keydown.escape="results = []">
+						<ul class="lrn-pick" x-cloak x-show="results.length">
+							<template x-for="p in results" x-bind:key="p.target"><li><button type="button" class="ui-menu__item" x-on:click="add(p)" x-text="p.label"></button></li></template>
+						</ul>
+					</div>
+				</div>
+			</details>
+
+			<details class="lrn-panel" open>
+				<summary>Outline {{ c.icon('chev', cls='lrn-chev', directional=true) }}</summary>
+				<div class="lrn-panel__body">
+					<ol class="lrn-outline" id="lrn-outline">{% include "learn/manage/_outline.html" %}</ol>
+					<span class="lrn-note">H2 headings become the article's table of contents.</span>
+				</div>
+			</details>
+
+			<details class="lrn-panel" x-data="{ seoTitle: {{ (seo.seo_title if seo else '')|tojson|forceescape }}, seoDesc: {{ (seo.seo_description if seo else '')|tojson|forceescape }} }">
+				<summary>Search and sharing {{ c.icon('chev', cls='lrn-chev', directional=true) }}</summary>
+				<div class="lrn-panel__body">
+					{% call c.field('SEO title', 's-title', help='Leave empty to use the title.') %}
+						<input class="ui-input ui-input--sm" id="s-title" name="seo_title" maxlength="120" value="{{ seo.seo_title if seo and seo.seo_title else '' }}" placeholder="{{ form_title }}" x-model="seoTitle" aria-describedby="s-title-help">
+					{% endcall %}
+					{% call c.field('Meta description', 's-desc', help='Leave empty to use the summary.') %}
+						<textarea class="ui-textarea" id="s-desc" name="seo_description" rows="2" maxlength="300" placeholder="Uses the summary" x-model="seoDesc" aria-describedby="s-desc-help">{{ seo.seo_description if seo and seo.seo_description else '' }}</textarea>
+					{% endcall %}
+					<div class="lrn-serp" aria-label="Search result preview">
+						<div class="lrn-serp__u u-ltr">rcrcsims.org › learn › <span x-text="slug">{{ article.slug }}</span></div>
+						<div class="lrn-serp__h"><span x-text="seoTitle || title">{{ (seo.seo_title if seo and seo.seo_title) or form_title }}</span> · SIMS Learn</div>
+						<p x-text="(seoDesc || summary).slice(0, 160)">{{ ((seo.seo_description if seo and seo.seo_description) or form_summary or '')[:160] }}</p>
+					</div>
+					<label class="lrn-check"><input type="checkbox" name="noindex" value="1" {% if seo and seo.noindex %}checked{% endif %}> Hide from search engines (noindex)</label>
+				</div>
+			</details>
+
+			<details class="lrn-panel">
+				<summary>Recent revisions {{ c.icon('chev', cls='lrn-chev', directional=true) }}</summary>
+				<div class="lrn-panel__body">
+					<ul class="lrn-revs">
+						{%- for r in revisions %}
+						<li><span class="lrn-revs__n">#{{ r.number }}</span><span>{{ r.note or ('Created' if r.kind == 'create' else ('Imported' if r.kind == 'import' else ('Restored' if r.kind == 'restore' else 'Saved'))) }}
+							<small>{{ name_of(r.author) }} · {{ day(r.created_at) }}{% if r.id == article.head_revision_id %} · latest{% endif %}{% if r.id == article.published_revision_id %} · live{% endif %}</small></span></li>
+						{%- endfor %}
+					</ul>
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" data-drawer-open="lrn-history"
+						hx-get="{{ url_for('learn.revisions', article_id=article.id) }}" hx-target="#lrn-history-body">Compare and restore</button>
+				</div>
+			</details>
+
+			{%- if can_publish %}
+			<details class="lrn-panel" id="lrn-status">
+				<summary>Unpublish or archive {{ c.icon('chev', cls='lrn-chev', directional=true) }}</summary>
+				<div class="lrn-panel__body">
+					{%- if article.status in ('published', 'archived') %}
+					<p class="u-text-sm u-muted">Unpublishing takes it off the site and back to draft, with all its revisions.</p>
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" form="lrn-f-unpublish" x-on:click="confirmOr($event, 'Take this article off the site?')">Unpublish</button>
+					{%- endif %}
+					{%- if article.status == 'archived' %}
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" form="lrn-f-unarchive">Restore from the archive</button>
+					{%- elif article.published_revision_id %}
+					{% call c.field('Reason for archiving', 'a-reason', help='Shown to readers, for example "Replaced by the 2026 guide".') %}
+						<input class="ui-input ui-input--sm" id="a-reason" name="reason" form="lrn-f-archive" maxlength="1000" aria-describedby="a-reason-help">
+					{% endcall %}
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" form="lrn-f-archive">Archive</button>
+					{%- else %}
+					<p class="u-text-sm u-muted">Not published yet: nothing to unpublish or archive.</p>
+					{%- endif %}
+					{%- if is_admin(current_user) and not article.published_at %}
+					<button class="ui-btn ui-btn--danger ui-btn--sm" type="submit" form="lrn-f-delete" x-on:click="confirmOr($event, 'Delete this draft and all its revisions? This cannot be undone.')">Delete draft</button>
+					{%- endif %}
+				</div>
+			</details>
+			{%- endif %}
+		</aside>
+	</div>
+</form>
+
+{#- the workflow forms (their fields and buttons live in the page above, joined with form="...") #}
+{%- for name, endpoint in [('discard', 'learn.discard_autosave'), ('publish', 'learn.publish'), ('changes', 'learn.request_changes'), ('unpublish', 'learn.unpublish'), ('archive', 'learn.archive'), ('unarchive', 'learn.unarchive'), ('delete', 'learn.delete')] %}
+<form id="lrn-f-{{ name }}" method="post" action="{{ url_for(endpoint, article_id=article.id) }}" hidden><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"></form>
+{%- endfor %}
+
+{% call c.drawer('lrn-history', 'History', wide=true) %}<div class="ui-skeleton ui-skeleton--block"></div>{% endcall %}
+{% call c.drawer('lrn-help', 'Formatting help', wide=true) %}{% include "learn/manage/_help.html" %}{% endcall %}
+</div>
+{% endblock %}

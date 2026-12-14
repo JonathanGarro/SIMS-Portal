@@ -1,0 +1,5 @@
+{%- for item in outline %}
+<li class="lrn-outline__h{{ item.level }}"><a href="#ed-body" data-goto-heading="{{ item.text }}">{{ item.text }}</a></li>
+{%- else %}
+<li class="u-muted u-text-sm">No headings yet. Start sections with ## .</li>
+{%- endfor %}

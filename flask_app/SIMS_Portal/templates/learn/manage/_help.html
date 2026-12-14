@@ -1,0 +1,29 @@
+{#- Formatting help (the drawer on the editor). The toolbar inserts all of these. -#}
+{% import "v2/components.html" as c %}
+{%- set rows = [
+	('Section and subsection', '## Before you start\n### Install QGIS', 'H2 headings make the table of contents. The title is the H1: don\'t use # in the body.'),
+	('Bold, italic, code', '**bold**, _italic_, `code`', 'Ctrl+B, Ctrl+I, Ctrl+E'),
+	('Link', '[the HDX page](https://data.humdata.org)', 'Ctrl+Shift+K'),
+	('Lists and checklists', '- item\n1. first step\n- [ ] to do', 'Enter continues a list; Enter on an empty item ends it. Tab indents inside a list.'),
+	('Big numbered steps', ':::steps\n1. Open the project.\n2. Add the layer.\n:::', ''),
+	('Callout', ':::tip Before you start\nInstall QGIS 3.34 or later.\n:::', 'note, tip, warning or caution; the title is optional.'),
+	('Collapsible', ':::details Show the full script\n…\n:::', ''),
+	('Image with caption', '![What it shows](learn-media:12 "Figure 1. The join dialog.")', 'Upload, paste or drop an image; describe it for someone who can\'t see it.'),
+	('Download', '::download[Practice files](learn-media:45)\n::download[product:12]', 'An uploaded file, or a product from the Portal library.'),
+	('Embed', '::embed[Joining P-codes](https://youtu.be/…)', 'YouTube, Vimeo, Google Slides, Power BI, ArcGIS StoryMaps, Flourish. Readers load it with a click.'),
+	('Portal link', '[[product:12]] [[emergency:4|the 2026 floods]] [[member:2]] [[badge:3]] [[article:some-slug]]', 'Type [[ to search. Readers who can\'t see the record get plain text.'),
+	('Keyboard keys', '[[kbd:Ctrl+Shift+P]]', ''),
+	('Code block', '```python title="clean.py"\nimport pandas as pd\n```', 'Use output for program output.'),
+	('Table', '| Column | Column |\n|---|---|\n| cell | cell |', ''),
+	('Footnote', 'A claim.[^1]\n\n[^1]: The source.', ''),
+] -%}
+<div class="lrn-help">
+	<p class="u-text-sm u-muted">Articles are written in Markdown. Raw HTML is shown as text, never run.</p>
+	<dl class="lrn-help__list">
+		{%- for title, example, note in rows %}
+		<dt>{{ title }}</dt>
+		<dd><pre class="lrn-help__ex u-ltr">{{ example }}</pre>{% if note %}<span class="u-text-xs u-muted">{{ note }}</span>{% endif %}</dd>
+		{%- endfor %}
+	</dl>
+	<p class="u-text-xs u-muted">Shortcuts: Ctrl/Cmd+S saves. Ctrl/Cmd+Shift+7 and 8 make lists. Ctrl/Cmd+K stays the Portal search.</p>
+</div>

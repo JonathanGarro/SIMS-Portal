@@ -1,0 +1,50 @@
+{% extends "learn/manage/_base.html" %}
+{#- Admins: old addresses that redirect to articles (slug changes, WordPress permalinks, manual). -#}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Manage', url_for('learn.manage')), ('Redirects', none)]) }}{% endblock %}
+{% block manage_content %}
+<div class="lrn-narrow lrn-narrow--wide">
+{% call c.page_header('Redirects', eyebrow='Learn · Admin', lead='Old addresses keep working: a changed article URL, an imported learn-sims.org permalink, or one added here. Hits show which old links still get traffic.', meta=[('link', total ~ ' redirects')]) %}
+	{{ c.button('All articles', href=url_for('learn.manage'), icon_name='list') }}
+{% endcall %}
+
+{% call c.card('Add a redirect', level=2) %}
+<form class="lrn-inlineform" method="post" action="{{ url_for('learn.redirects') }}">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	{% call c.field('Old address', 'r-from', help='A path, for example /learn/old-name', required=true) %}
+		<input class="ui-input u-mono" id="r-from" name="from_path" required maxlength="500" dir="ltr" placeholder="/learn/old-name" aria-describedby="r-from-help">
+	{% endcall %}
+	{% call c.field('Goes to', 'r-to', help='An article slug or /learn/ address, a path on this site, or an https:// address', required=true) %}
+		<input class="ui-input u-mono" id="r-to" name="target" required maxlength="500" dir="ltr" placeholder="new-article-slug" aria-describedby="r-to-help">
+	{% endcall %}
+	{{ c.button('Add redirect', type='submit', variant='primary') }}
+</form>
+{% endcall %}
+
+<section class="ui-section" aria-labelledby="rd-list-h">
+	{{ c.section_head('Redirects, most used first', id='rd-list-h') }}
+	{% call c.filter_bar(action=url_for('learn.redirects'), search_value=q, placeholder='Search old addresses', search_label='Search redirects', id='rd-filters') %}{% endcall %}
+	{%- if rows %}
+	{% call c.data_table(caption='Redirects', stack=true) %}
+		<thead><tr><th scope="col">Old address</th><th scope="col">Goes to</th><th scope="col">Source</th><th scope="col" class="is-num">Hits</th><th scope="col" class="is-num">Last hit</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<tbody>
+		{%- for row in rows %}
+			<tr>
+				<td class="is-entity u-mono u-ltr" data-label="Old address">{{ row.from_path }}</td>
+				<td data-label="Goes to">{% if row.article %}<a href="{{ url_for('learn.edit', article_id=row.article_id) }}">{{ row.article.title }}</a>{% else %}<span class="u-mono u-ltr">{{ row.to_url }}</span>{% endif %}</td>
+				<td data-label="Source">{{ {'slug_change': 'URL change', 'wordpress': 'learn-sims.org', 'manual': 'Added by hand'}.get(row.source, row.source) }}</td>
+				<td data-label="Hits" class="is-num">{{ row.hits }}</td>
+				<td data-label="Last hit" class="is-num">{{ row.last_hit_at.strftime('%d %b %Y') if row.last_hit_at else '–' }}</td>
+				<td class="is-end"><form method="post" action="{{ url_for('learn.delete_redirect', redirect_id=row.id) }}">
+					<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+					<button class="ui-btn ui-btn--ghost ui-btn--sm" type="submit">Remove<span class="sr-only"> redirect from {{ row.from_path }}</span></button>
+				</form></td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	{% endcall %}
+	{%- else %}
+	{{ c.empty_state('No redirects yet.' if not q else 'No redirect matches.', body='They appear when a published article changes its address, or when learn-sims.org posts are imported.', icon_name='link') }}
+	{%- endif %}
+</section>
+</div>
+{% endblock %}

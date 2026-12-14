@@ -635,6 +635,16 @@ def can_manage_learn(user):
 	return is_admin(user)
 
 
+def can_review_article(user, article, revision=None):
+	"""Approve and publish this revision (default: the head) without an exemption: an editor of
+	its topic who didn't write the changes, unless nobody else could review them (the
+	four-eyes rule, learn/review.py; minor edits and admin overrides are checked there)."""
+	if not can_publish_article(user, article):
+		return False
+	from SIMS_Portal.learn.review import needs_second_reviewer
+	return not needs_second_reviewer(user, article, revision)
+
+
 # ---- uploaded files (/uploads/<key>) --------------------------------------------
 
 def upload_visibility(key):
@@ -754,7 +764,7 @@ TEMPLATE_GLOBALS = (
 	can_work_on_request, can_volunteer_for_request, can_comment_on_request, can_view_requester_contact,
 	can_manage_request_intake,
 	is_learn_editor, can_write_articles, is_article_author, can_edit_article, can_publish_article,
-	can_read_article, can_manage_learn,
+	can_read_article, can_manage_learn, can_review_article,
 )
 
 

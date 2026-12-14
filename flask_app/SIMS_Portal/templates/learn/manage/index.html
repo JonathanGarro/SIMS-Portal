@@ -1,0 +1,74 @@
+{% extends "learn/manage/_base.html" %}
+{#- Manage articles (docs/v2/mockups/learn-editor.html, "Manage articles"): tabs by state, the
+    editors' review queue, a live filter bar and the article table (_list.html, also the htmx fragment). -#}
+{% import "learn/manage/_macros.html" as m with context %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Manage articles', none)]) }}{% endblock %}
+{% block manage_content %}
+{%- set meta = [('globe', counts.published ~ ' published'), ('edit', counts.drafts ~ (' draft' if counts.drafts == 1 else ' drafts')), ('clock', counts.review ~ ' in review')] -%}
+{% call c.page_header('Manage articles', eyebrow='Learn', meta=meta, tab_items=tab_items, current_tab=args.tab, tabs_label='Article views', surface=true, cls='lrn-phead') %}
+	{{ c.button('New article', href=url_for('learn.new'), variant='primary', icon_name='plus') }}
+	{%- if can_manage_learn(current_user) %}
+	{% call c.menu(label='More: editors and redirects') %}
+		<a class="ui-menu__item" href="{{ url_for('learn.editors') }}">{{ c.icon('users') }}Learn editors</a>
+		<a class="ui-menu__item" href="{{ url_for('learn.redirects') }}">{{ c.icon('link') }}Redirects</a>
+		<div class="ui-menu__sep"></div>
+		<a class="ui-menu__item" href="{{ url_for('learn.index') }}">{{ c.icon('book') }}Open Learn</a>
+	{% endcall %}
+	{%- endif %}
+{% endcall %}
+
+<div class="lrn-stack">
+	<div class="ui-kpis lrn-kpis">
+		<div class="ui-card ui-kpi"><span class="ui-kpi__label u-overline">Waiting for review</span><span class="ui-kpi__value"><span>{{ counts.review }}</span></span>
+			<span class="ui-kpi__delta">{% if oldest %}Oldest since {{ waiting_since[oldest.id].strftime('%d %b') }}{% if oldest.category %} · {{ oldest.category.name }}{% endif %}{% else %}Nothing waiting{% endif %}</span></div>
+		<div class="ui-card ui-kpi"><span class="ui-kpi__label u-overline">Your articles</span><span class="ui-kpi__value"><span>{{ counts.mine }}</span></span><span class="ui-kpi__delta">Created by you or crediting you</span></div>
+		<div class="ui-card ui-kpi"><span class="ui-kpi__label u-overline">Drafts</span><span class="ui-kpi__value"><span>{{ counts.drafts }}</span></span><span class="ui-kpi__delta">Not published yet</span></div>
+		<div class="ui-card ui-kpi"><span class="ui-kpi__label u-overline">Archived</span><span class="ui-kpi__value"><span>{{ counts.archived }}</span></span><span class="ui-kpi__delta">Readable, marked outdated</span></div>
+	</div>
+
+	{%- if queue %}
+	{% set queue_link %}<a class="u-text-sm" href="{{ url_for('learn.manage', tab='review') }}">All {{ counts.review }} →</a>{% endset %}
+	{% call c.card('Needs your review', attention=true, id='lrn-queue', head_end=queue_link) %}
+	<ul class="lrn-queue">
+		{%- for a in queue %}
+		{%- set first = a.authors[0].display_name if a.authors else 'Unknown' %}
+		<li>
+			{{ c.avatar(first) }}
+			<div class="lrn-queue__text"><span class="u-medium">{{ a.title }}</span>
+				<small>{{ 'Changes to a published article' if a.published_revision_id else 'New ' ~ a.type_label|lower }} · {{ first }} · submitted {{ waiting_since[a.id].strftime('%d %b %Y') }}{% if a.category %} · {{ a.category.name }}{% endif %}</small></div>
+			<span class="u-push">{{ c.badge('In review', 'warning', icon_name='clock') }}</span>
+			{{ c.button('Review', href=url_for('learn.edit', article_id=a.id) ~ '#review', size='sm') }}
+		</li>
+		{%- endfor %}
+	</ul>
+	{% endcall %}
+	{%- endif %}
+
+	<section aria-labelledby="lrn-list-h">
+		<h2 id="lrn-list-h" class="sr-only">Articles</h2>
+		{% call c.filter_bar(action=url_for('learn.manage'), search_value=args.q, placeholder='Search titles, authors, tags…', search_label='Search articles', id='lrn-filters',
+			attrs={'hx-get': url_for('learn.manage'), 'hx-target': '#lrn-results', 'hx-swap': 'outerHTML', 'hx-trigger': 'input changed delay:300ms from:find input[type=search], change', 'hx-push-url': 'true'}) %}
+			<input type="hidden" name="tab" value="{{ args.tab }}">
+			<div class="ui-filterbar__chips" role="group" aria-label="Topic">
+				<label class="lrn-chipradio"><input type="radio" name="topic" value="" {% if not args.topic %}checked{% endif %}><span class="ui-chip">All topics</span></label>
+				{%- for cat in categories %}
+				<label class="lrn-chipradio"><input type="radio" name="topic" value="{{ cat.id }}" {% if args.topic == cat.id %}checked{% endif %}><span class="ui-chip">{{ cat.name }}</span></label>
+				{%- endfor %}
+			</div>
+			<div class="ui-filterbar__end">
+				<label class="sr-only" for="lrn-f-type">Type</label>
+				<select class="ui-select ui-select--sm" id="lrn-f-type" name="type">
+					<option value="">Any type</option>
+					{%- for key, label in type_labels.items() %}<option value="{{ key }}" {% if args.type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+				</select>
+				<label class="sr-only" for="lrn-f-sort">Sort</label>
+				<select class="ui-select ui-select--sm" id="lrn-f-sort" name="sort">
+					{%- for key, label in sorts.items() %}<option value="{{ key }}" {% if args.sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+				</select>
+				<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Filter</button></noscript>
+			</div>
+		{% endcall %}
+		{% include "learn/manage/_list.html" %}
+	</section>
+</div>
+{% endblock %}

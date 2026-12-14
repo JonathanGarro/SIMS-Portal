@@ -1,0 +1,24 @@
+{% extends "learn/manage/_base.html" %}
+{#- Full-page preview of a revision (GET /learn/<id>/preview?rev=&as=visitor), with the reading styles. -#}
+{% import "learn/macros.html" as l with context %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Manage', url_for('learn.manage')), (article.title, url_for('learn.edit', article_id=article.id)), ('Preview', none)]) }}{% endblock %}
+{% block manage_content %}
+<div class="lrn-previewbar" role="note">
+	{{ c.icon('eye') }}<span><b>Preview: revision #{{ revision.number }}</b>{% if revision.id != article.published_revision_id %}, not published{% endif %}. Shown as {{ 'a visitor' if as_visitor else 'a signed-in member' }}.</span>
+	<span class="u-cluster u-push">
+		{{ c.button('As a member' if as_visitor else 'As a visitor', href=url_for('learn.preview', article_id=article.id, rev=revision.number, **({} if as_visitor else {'as': 'visitor'})), size='sm', variant='ghost') }}
+		{{ c.button('Back to the editor', href=url_for('learn.edit', article_id=article.id), size='sm') }}
+	</span>
+</div>
+<article class="learn-article lrn-fullpreview">
+	<header class="learn-head">
+		<p class="u-overline">{{ article.type_label }}{% if article.category %} · {{ article.category.name }}{% endif %}</p>
+		<h1 dir="auto">{{ revision.title }}</h1>
+		{%- if revision.summary %}<p class="learn-lead" dir="auto">{{ revision.summary }}</p>{% endif %}
+		<p class="learn-byline">By {{ l.authors(article) }}</p>
+		<ul class="learn-meta"><li>{{ result.reading_minutes }} min read</li><li>{{ result.word_count }} words</li></ul>
+	</header>
+	{{ l.toc(result.toc) }}
+	{{ l.prose(result.html, article.language) }}
+</article>
+{% endblock %}
