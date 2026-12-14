@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMS Portal 2.0: Learn editor and article management mockup</title>
+<!-- Static mockup for docs/v2/learn/02-editor.md. All people and data are fictional.
+     Token, base, component and shell CSS are copied from mockups/design-language.html;
+     the lrn-* rules at the end are new for Learn. Optional web font; falls back to system-ui offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ==== SIMS 2.0 tokens (same as docs/v2/02-design-language.md section 3.9) ==== */
+:root{
+  --red-50:#FEF2F3;--red-100:#FDE3E5;--red-200:#FAC4C9;--red-300:#F48F99;--red-400:#FF6B76;
+  --red-500:#E02B3A;--red-600:#C8102E;--red-700:#A30D25;--red-800:#7E0B1E;--red-900:#3C1218;
+  --n-0:#FFFFFF;--n-25:#FAFBFC;--n-50:#F5F6F8;--n-100:#EEF0F3;--n-200:#DDE1E6;--n-300:#C3C9D1;
+  --n-400:#98A2AE;--n-500:#6F7885;--n-600:#5B6470;--n-700:#3A424D;--n-800:#242A33;--n-850:#1A1F27;
+  --n-900:#171B22;--n-950:#12161C;
+  --viz-1:#3D6FE0;--viz-2:#E59400;--viz-3:#2E9E62;--viz-4:#8A5CD1;--viz-5:#0F9BA8;--viz-6:#6F7885;
+  --seq-1:#EEF0F3;--seq-2:#C9D6F5;--seq-3:#8FAEF0;--seq-4:#3D6FE0;--seq-5:#1D3F94;
+
+  --font-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  --font-arabic:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --lh-scale:1;
+  --fs-2xs:.6875rem;--fs-xs:.75rem;--fs-sm:.875rem;--fs-md:1rem;--fs-lg:1.125rem;
+  --fs-xl:1.375rem;--fs-2xl:1.75rem;--fs-3xl:2.25rem;--fs-4xl:3rem;
+  --lh-xs:calc(1rem*var(--lh-scale));--lh-sm:calc(1.25rem*var(--lh-scale));--lh-md:calc(1.5rem*var(--lh-scale));
+  --lh-lg:calc(1.75rem*var(--lh-scale));--lh-2xl:calc(2.25rem*var(--lh-scale));--lh-3xl:calc(2.75rem*var(--lh-scale));
+
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;
+  --space-8:2rem;--space-10:2.5rem;--space-12:3rem;--space-16:4rem;
+  --radius-xs:3px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:999px;
+  --dur-fast:120ms;--dur-base:200ms;--dur-slow:320ms;
+  --ease-standard:cubic-bezier(.2,0,0,1);--ease-enter:cubic-bezier(0,0,.2,1);--ease-exit:cubic-bezier(.4,0,1,1);
+  --z-sticky:100;--z-dropdown:300;--z-overlay:400;--z-modal:500;--z-toast:600;
+  --sidebar-w:248px;--rail-w:300px;--row-h:44px;--card-pad:var(--space-5);
+
+  color-scheme:light;
+  --color-bg:var(--n-25);--color-surface:var(--n-0);--color-surface-sunken:var(--n-50);
+  --color-surface-raised:var(--n-0);--color-surface-hover:var(--n-100);
+  --color-border:var(--n-200);--color-border-strong:var(--n-300);
+  --color-text:var(--n-900);--color-text-muted:var(--n-600);--color-text-subtle:var(--n-500);
+  --color-link:var(--n-900);--color-link-accent:var(--red-700);
+  --color-brand:var(--red-600);--color-brand-hover:var(--red-700);--color-brand-pressed:var(--red-800);
+  --color-brand-tint:var(--red-50);--color-focus:#1D4FC4;
+  --color-shell:var(--n-950);--color-shell-text:#C9CED6;
+  --elev-1:0 1px 2px rgb(16 24 40/.06),0 1px 3px rgb(16 24 40/.08);
+  --elev-2:0 4px 8px -2px rgb(16 24 40/.10),0 2px 4px -2px rgb(16 24 40/.06);
+  --elev-3:0 20px 24px -4px rgb(16 24 40/.10),0 8px 8px -4px rgb(16 24 40/.04);
+  --map-land:#F1F2F4;--map-water:#DCE6F2;--map-border:#C3C9D1;
+
+  --st-active-fg:#A30D25;--st-active-bg:#FDECEE;--st-active-solid:#C8102E;
+  --st-alert-fg:#8A4B00;--st-alert-bg:#FFF1D6;--st-alert-solid:#E59400;
+  --st-closed-fg:#4A525D;--st-closed-bg:#EEF0F3;--st-closed-solid:#6F7885;
+  --st-success-fg:#136C42;--st-success-bg:#E3F4EA;--st-success-solid:#2E9E62;
+  --st-warning-fg:#8A4B00;--st-warning-bg:#FFF1D6;--st-warning-solid:#E59400;
+  --st-info-fg:#1D4FC4;--st-info-bg:#E7EEFD;--st-info-solid:#3D6FE0;
+  --st-danger-fg:#B4152B;--st-danger-bg:#FDECEE;--st-danger-solid:#C8102E;
+  --st-neutral-fg:#4A525D;--st-neutral-bg:#EEF0F3;--st-neutral-solid:#C3C9D1;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --color-bg:var(--n-950);--color-surface:var(--n-850);--color-surface-sunken:#0E1116;
+  --color-surface-raised:var(--n-800);--color-surface-hover:#222833;
+  --color-border:#2C333D;--color-border-strong:var(--n-700);
+  --color-text:#E6E9ED;--color-text-muted:var(--n-400);--color-text-subtle:#8A93A0;
+  --color-link:#E6E9ED;--color-link-accent:var(--red-400);
+  --color-brand-hover:#DB1F3B;--color-brand-tint:var(--red-900);--color-focus:#8FB2FF;
+  --color-shell:#0B0E12;
+  --elev-1:0 0 0 1px #2C333D;
+  --elev-2:0 4px 12px rgb(0 0 0/.40),inset 0 1px 0 rgb(255 255 255/.04);
+  --elev-3:0 24px 48px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.05);
+  --map-land:#1E242C;--map-water:#12161C;--map-border:#3A424D;
+  --st-active-fg:#FF8F98;--st-active-bg:#3C1218;
+  --st-alert-fg:#FFC266;--st-alert-bg:#3A2A0E;
+  --st-closed-fg:#B7BFC9;--st-closed-bg:#242A33;
+  --st-success-fg:#6EDB9F;--st-success-bg:#123323;
+  --st-warning-fg:#FFC266;--st-warning-bg:#3A2A0E;
+  --st-info-fg:#8FB2FF;--st-info-bg:#14254A;
+  --st-danger-fg:#FF8F98;--st-danger-bg:#3C1218;
+  --st-neutral-fg:#B7BFC9;--st-neutral-bg:#242A33;--st-neutral-solid:#4D5560;
+}
+:root[dir="rtl"]{--font-sans:var(--font-arabic);--lh-scale:1.15}
+[data-density="compact"]{--row-h:32px;--card-pad:var(--space-4)}
+@media (prefers-reduced-motion:reduce){:root{--dur-fast:0ms;--dur-base:0ms;--dur-slow:0ms}.pulse::after{animation:none!important}}
+
+/* ==== base ==== */
+*,*::before,*::after{box-sizing:border-box}
+html{font-family:var(--font-sans);font-size:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-size:var(--fs-md);line-height:var(--lh-md);transition:background-color var(--dur-base) var(--ease-standard)}
+h1,h2,h3,h4{margin:0;font-weight:600}
+p{margin:0}
+a{color:var(--color-link);text-decoration:none;font-weight:500}
+a:hover{text-decoration:underline;text-underline-offset:2px}
+.prose a{color:var(--color-link-accent);text-decoration:underline}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;border-radius:var(--radius-xs)}
+.mono{font-family:var(--font-mono);font-size:.92em}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--color-text-muted)}
+.subtle{color:var(--color-text-subtle)}
+.overline{font-size:var(--fs-2xs);line-height:var(--lh-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-muted)}
+:root[dir="rtl"] .overline{letter-spacing:0;text-transform:none;font-size:var(--fs-xs)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;inset-inline-start:var(--space-4);inset-block-start:-100px;background:var(--color-surface);padding:var(--space-2) var(--space-3);z-index:999;border-radius:var(--radius-sm)}
+.skip:focus{inset-block-start:var(--space-2)}
+svg.i{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}
+[dir="rtl"] .i-dir{transform:scaleX(-1)}
+/* graphics, IDs and Latin data cells keep their own direction inside an RTL page */
+.pthumb svg,.map svg,.t svg{direction:ltr}
+[dir="rtl"] .t td,[dir="rtl"] .kpi .d,[dir="rtl"] .team li,[dir="rtl"] .tl li{unicode-bidi:plaintext}
+
+/* ==== doc chrome (not part of the product) ==== */
+.doc-bar{position:sticky;top:0;z-index:var(--z-sticky);display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-6);background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.doc-bar h1{font-size:var(--fs-md)}
+.doc-bar nav{display:flex;gap:var(--space-4);font-size:var(--fs-sm)}
+.doc-bar .toggles{margin-inline-start:auto;display:flex;gap:var(--space-2);flex-wrap:wrap}
+.doc-section{max-width:1440px;margin-inline:auto;padding:var(--space-12) var(--space-6)}
+.doc-section>h2{font-size:var(--fs-2xl);line-height:var(--lh-2xl);margin-block-end:var(--space-2)}
+.doc-section>p.lead{color:var(--color-text-muted);max-inline-size:72ch;margin-block-end:var(--space-8)}
+.doc-h3{font-size:var(--fs-lg);margin-block:var(--space-10) var(--space-4);padding-block-start:var(--space-6);border-block-start:1px solid var(--color-border)}
+.grid{display:grid;gap:var(--space-4)}
+.specimen{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-6)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+
+/* ==== components ==== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:40px;padding-inline:var(--space-4);border-radius:var(--radius-sm);border:1px solid transparent;font:500 var(--fs-sm)/1 var(--font-sans);cursor:pointer;white-space:nowrap;transition:background-color var(--dur-fast) var(--ease-standard),border-color var(--dur-fast);text-decoration:none!important}
+.btn-primary{background:var(--color-brand);color:#fff}
+.btn-primary:hover{background:var(--color-brand-hover)}
+.btn-primary:active{background:var(--color-brand-pressed)}
+.btn-secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-strong)}
+.btn-secondary:hover{background:var(--color-surface-hover)}
+.btn-ghost{background:transparent;color:var(--color-text-muted)}
+.btn-ghost:hover{background:var(--color-surface-hover);color:var(--color-text)}
+.btn-danger{background:var(--st-danger-solid);color:#fff}
+.btn[disabled]{background:var(--color-surface-sunken);color:var(--color-text-subtle);border-color:var(--color-border);cursor:not-allowed}
+.btn-sm{height:32px;padding-inline:var(--space-3)}
+.btn-lg{height:48px;padding-inline:var(--space-5);font-size:var(--fs-md)}
+.btn-icon{width:40px;padding:0}
+.btn-sm.btn-icon{width:32px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding-inline:var(--space-2);border-radius:var(--radius-xs);font-size:var(--fs-xs);font-weight:500;line-height:1;white-space:nowrap;color:var(--st-neutral-fg);background:var(--st-neutral-bg)}
+.badge .dot{width:8px;height:8px;border-radius:var(--radius-full);background:currentColor}
+.badge svg.i{width:13px;height:13px;stroke-width:2.2}
+.b-active{color:var(--st-active-fg);background:var(--st-active-bg)}
+.b-active .dot{background:var(--st-active-solid)}
+.b-alert{color:var(--st-alert-fg);background:var(--st-alert-bg)}
+.b-alert .dot{background:transparent;border:2px solid var(--st-alert-solid)}
+.b-closed{color:var(--st-closed-fg);background:var(--st-closed-bg)}
+.b-removed{color:var(--st-neutral-fg);background:transparent;border:1px dashed var(--color-border-strong)}
+.b-success{color:var(--st-success-fg);background:var(--st-success-bg)}
+.b-warning{color:var(--st-warning-fg);background:var(--st-warning-bg)}
+.b-info{color:var(--st-info-fg);background:var(--st-info-bg)}
+.b-danger{color:var(--st-danger-fg);background:var(--st-danger-bg)}
+.pulse{position:relative}
+.pulse::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--st-active-solid);animation:pulse 2.4s var(--ease-standard) infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.6}70%{transform:scale(2.6);opacity:0}100%{opacity:0}}
+.tag{display:inline-flex;align-items:center;gap:var(--space-1);height:24px;padding-inline:var(--space-2);border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:var(--color-text);white-space:nowrap}
+button.tag{cursor:pointer;font-family:inherit}
+button.tag[aria-pressed="true"]{background:var(--color-text);color:var(--color-surface);border-color:var(--color-text)}
+.count{display:inline-block;min-width:20px;padding:0 6px;border-radius:var(--radius-full);background:var(--n-100);color:var(--n-700);font-size:var(--fs-2xs);font-weight:600;text-align:center;line-height:18px;font-variant-numeric:tabular-nums}
+[data-theme="dark"] .count{background:var(--n-800);color:var(--n-200)}
+button.tag[aria-pressed="true"] .count{background:transparent;color:inherit}
+kbd{font-family:var(--font-mono);font-size:var(--fs-2xs);padding:1px 5px;border:1px solid var(--color-border-strong);border-block-end-width:2px;border-radius:var(--radius-xs);color:var(--color-text-muted);background:var(--color-surface)}
+
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--card-pad)}
+.card.link{position:relative;transition:border-color var(--dur-fast),box-shadow var(--dur-fast)}
+.card.link:hover{border-color:var(--color-border-strong);box-shadow:var(--elev-1)}
+.card.link a.stretch::after{content:"";position:absolute;inset:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-block-end:var(--space-3)}
+
+.avatar{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--radius-full);background:var(--n-100);color:var(--n-700);font-size:var(--fs-xs);font-weight:600;flex:none}
+[data-theme="dark"] .avatar{background:var(--n-800);color:var(--n-200)}
+.avatar.s20{width:20px;height:20px;font-size:9px}.avatar.s56{width:56px;height:56px;font-size:var(--fs-md)}
+
+/* table */
+.table-wrap{border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:auto;background:var(--color-surface)}
+table.t{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.t th{position:sticky;top:0;background:var(--color-surface-sunken);text-align:start;font-size:var(--fs-xs);font-weight:600;color:var(--color-text-muted);padding:0 var(--space-3);height:36px;border-block-end:1px solid var(--color-border);white-space:nowrap}
+.t td{padding:0 var(--space-3);height:var(--row-h);border-block-end:1px solid var(--color-border);white-space:nowrap}
+.t tr:last-child td{border-block-end:0}
+.t tbody tr:hover{background:var(--color-surface-hover)}
+.t .end{text-align:end}
+.t th[aria-sort] button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;color:var(--color-text)}
+.cell-user{display:flex;align-items:center;gap:var(--space-2)}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin-block-end:var(--space-3)}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:6px;min-width:220px;flex:1}
+.field label{font-size:var(--fs-sm);font-weight:500}
+.field .help{font-size:var(--fs-xs);color:var(--color-text-muted)}
+.field .err{font-size:var(--fs-xs);color:var(--st-danger-fg);display:flex;gap:4px;align-items:center}
+.input{height:40px;padding-inline:var(--space-3);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font:var(--fs-md) var(--font-sans);width:100%}
+.input:focus{outline:none;border-color:var(--color-focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-focus) 35%,transparent)}
+.input[aria-invalid="true"]{border-color:var(--st-danger-solid)}
+.search{position:relative;display:flex;align-items:center}
+.search svg.i{position:absolute;inset-inline-start:10px;color:var(--color-text-subtle)}
+.search .input{padding-inline-start:36px}
+.seg{display:inline-flex;border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:0 var(--space-3);height:34px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--color-text-muted)}
+.seg button+button{border-inline-start:1px solid var(--color-border-strong)}
+.seg button[aria-pressed="true"]{background:var(--color-surface-hover);color:var(--color-text);font-weight:500}
+.seg button:focus-visible{outline:3px solid var(--color-focus);outline-offset:-3px}
+.drop{border:1.5px dashed var(--color-border-strong);border-radius:var(--radius-md);padding:var(--space-6);text-align:center;color:var(--color-text-muted);font-size:var(--fs-sm);transition:background-color var(--dur-fast),border-color var(--dur-fast)}
+.drop.over{border-color:var(--color-focus);background:var(--st-info-bg)}
+.drop strong{color:var(--color-text);text-decoration:underline}
+.file{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);margin-block-start:var(--space-3);font-size:var(--fs-sm)}
+.bar{height:4px;border-radius:2px;background:var(--color-surface-sunken);overflow:hidden;flex:1}
+.bar>span{display:block;height:100%;background:var(--st-info-solid);border-radius:2px}
+
+/* alerts, toasts, empty */
+.alert{display:flex;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);font-size:var(--fs-sm)}
+.toasts{position:fixed;inset-block-end:var(--space-6);inset-inline-end:var(--space-6);display:flex;flex-direction:column;gap:var(--space-2);z-index:var(--z-toast)}
+.toast{display:flex;align-items:center;gap:var(--space-3);width:min(360px,90vw);padding:var(--space-3) var(--space-4);background:var(--color-surface-raised);border:1px solid var(--color-border);border-inline-start:4px solid var(--st-success-solid);border-radius:var(--radius-md);box-shadow:var(--elev-2);font-size:var(--fs-sm);animation:tin var(--dur-base) var(--ease-enter)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+.empty{text-align:center;padding:var(--space-8) var(--space-4);color:var(--color-text-muted);font-size:var(--fs-sm)}
+.empty svg.i{width:28px;height:28px;color:var(--n-400);margin-block-end:var(--space-2)}
+
+/* ==== app shell (screen concept) ==== */
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:900px;border:1px solid var(--color-border);border-radius:var(--radius-lg);overflow:hidden;background:var(--color-bg);box-shadow:var(--elev-2)}
+.side{background:var(--color-shell);color:var(--color-shell-text);display:flex;flex-direction:column;padding:var(--space-3);gap:var(--space-1);font-size:var(--fs-sm)}
+.brand{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-2) var(--space-4);color:#fff;font-weight:600;font-size:var(--fs-md)}
+.brand .mark{width:28px;height:28px;border-radius:var(--radius-sm);background:var(--red-600);display:grid;place-items:center}
+.side a{display:flex;align-items:center;gap:var(--space-3);height:36px;padding-inline:var(--space-3);border-radius:var(--radius-sm);color:var(--color-shell-text);font-weight:500;position:relative;text-decoration:none!important}
+.side a:hover{background:#1A1F27;color:#fff}
+.side a[aria-current="page"]{background:var(--n-800);color:#fff}
+.side a[aria-current="page"]::before{content:"";position:absolute;inset-inline-start:0;inset-block:8px;width:3px;border-radius:2px;background:var(--red-500)}
+.side .sect{font-size:var(--fs-2xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7D8794;padding:var(--space-4) var(--space-3) var(--space-1)}
+.side .em-dot{width:8px;height:8px;border-radius:var(--radius-full);background:var(--red-500);flex:none}
+.side .em-dot.is-alert{background:transparent;border:2px solid var(--st-alert-solid)}
+.side .grow{flex:1}
+.side .me{border-block-start:1px solid #232933;padding-block-start:var(--space-3);display:flex;align-items:center;gap:var(--space-2);padding-inline:var(--space-2)}
+.side .me .avatar{background:#2A313B;color:#E6E9ED}
+.side :focus-visible{outline-color:#8FB2FF}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:5;height:56px;display:flex;align-items:center;gap:var(--space-3);padding-inline:var(--space-6);background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.crumbs{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);color:var(--color-text-muted);min-width:0}
+.crumbs a{color:var(--color-text-muted);font-weight:400}
+.crumbs [aria-current]{color:var(--color-text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmdk{margin-inline-start:auto;display:flex;align-items:center;gap:var(--space-2);width:280px;height:36px;padding-inline:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface-sunken);color:var(--color-text-subtle);font:var(--fs-sm) var(--font-sans);cursor:pointer}
+.cmdk kbd{margin-inline-start:auto}
+
+.phead{padding:var(--space-6) var(--space-6) 0;background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.phead-row{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-end;justify-content:space-between}
+.phead h1{font-size:var(--fs-3xl);line-height:var(--lh-3xl);letter-spacing:-.01em;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
+[dir="rtl"] .phead h1{letter-spacing:0}
+.phead .meta{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);font-size:var(--fs-sm);color:var(--color-text-muted);margin-block-start:var(--space-2)}
+.phead .meta span{display:inline-flex;align-items:center;gap:6px}
+.tabs{display:flex;gap:var(--space-5);margin-block-start:var(--space-5);overflow-x:auto;scrollbar-width:none}
+.tabs a{display:inline-flex;align-items:center;gap:6px;height:40px;font-size:var(--fs-sm);color:var(--color-text-muted);border-block-end:2px solid transparent;white-space:nowrap;text-decoration:none!important}
+.tabs a:hover{color:var(--color-text)}
+.tabs a[aria-current="page"]{color:var(--color-text);border-block-end-color:var(--color-text)}
+
+
+/* ==== Learn (lrn-*) : new for this mockup ==== */
+[hidden]{display:none!important}
+.app{min-height:860px}
+.screen{display:contents}
+.u-stack{display:flex;flex-direction:column;gap:var(--space-3)}
+.u-cluster{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.u-push{margin-inline-start:auto}
+.phead{padding-block-end:0}
+.phead h1.lrn-h1{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
+.lrn-page{padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-6);min-width:0}
+
+/* KPI strip */
+.lrn-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4)}
+.lrn-kpi{padding:var(--space-4)}
+.lrn-kpi .v{font-size:var(--fs-2xl);line-height:var(--lh-2xl);font-weight:600;font-variant-numeric:tabular-nums}
+.lrn-kpi .d{font-size:var(--fs-xs);color:var(--color-text-muted)}
+.lrn-kpi a{font-size:var(--fs-sm)}
+
+/* review queue */
+.lrn-queue{list-style:none;margin:0;padding:0}
+.lrn-queue li{display:flex;align-items:center;gap:var(--space-3);padding-block:var(--space-3);border-block-end:1px solid var(--color-border);font-size:var(--fs-sm)}
+.lrn-queue li:last-child{border-block-end:0}
+.lrn-queue .t{font-weight:500}
+.lrn-queue small{display:block;color:var(--color-text-muted);font-size:var(--fs-xs)}
+
+/* list table extras */
+.lrn-title{display:flex;flex-direction:column;gap:2px;white-space:normal;min-width:260px;padding-block:var(--space-2)}
+.lrn-title a{font-weight:500}
+.lrn-title .slug{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-text-subtle)}
+.t td.wrap{white-space:normal}
+.lrn-authors{display:flex}
+.lrn-authors .avatar{width:24px;height:24px;font-size:10px;box-shadow:0 0 0 2px var(--color-surface)}
+.lrn-authors .avatar+.avatar{margin-inline-start:-6px}
+.lrn-checks{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs)}
+.lrn-checks.ok{color:var(--st-success-fg)}
+.lrn-checks.warn{color:var(--st-warning-fg)}
+.lrn-checks.bad{color:var(--st-danger-fg)}
+.lrn-type{font-size:var(--fs-2xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-muted)}
+[dir="rtl"] .lrn-type{letter-spacing:0;text-transform:none;font-size:var(--fs-xs)}
+.b-public{color:var(--st-success-fg);background:var(--st-success-bg)}
+.b-members{color:var(--st-info-fg);background:var(--st-info-bg)}
+.lrn-select{height:36px;padding-inline:var(--space-3);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font:var(--fs-sm) var(--font-sans)}
+.lrn-pager{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-sm);color:var(--color-text-muted);margin-block-start:var(--space-3)}
+
+/* ==== editor ==== */
+.lrn-edhead{position:sticky;top:56px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-6);background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.lrn-edhead .status{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);color:var(--color-text-muted)}
+.lrn-edhead .saved{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--color-text-muted)}
+.lrn-edhead .saved svg{color:var(--st-success-solid)}
+.lrn-edgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:var(--space-6);padding:var(--space-6);align-items:start}
+.lrn-edmain{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.lrn-titlein{width:100%;min-width:0;text-overflow:ellipsis;border:0;background:transparent;color:var(--color-text);font:600 var(--fs-3xl)/var(--lh-3xl) var(--font-sans);padding:0;border-radius:var(--radius-xs)}
+.lrn-titlein:focus{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--color-focus) 35%,transparent)}
+.lrn-summary{width:100%;min-height:56px;resize:vertical;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font:var(--fs-md)/var(--lh-md) var(--font-sans);padding:var(--space-2) var(--space-3)}
+.lrn-summary:focus,.lrn-src:focus{outline:none;border-color:var(--color-focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-focus) 35%,transparent)}
+.lrn-fieldhelp{font-size:var(--fs-xs);color:var(--color-text-muted);display:flex;justify-content:space-between;gap:var(--space-2)}
+
+.lrn-editor{border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);overflow:hidden}
+.lrn-tb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:var(--space-1) var(--space-2);border-block-end:1px solid var(--color-border);background:var(--color-surface-sunken)}
+.lrn-tb button.tb{all:unset;box-sizing:border-box;width:32px;height:32px;display:inline-grid;place-items:center;border-radius:var(--radius-sm);color:var(--color-text-muted);cursor:pointer;font:600 var(--fs-xs) var(--font-sans)}
+.lrn-tb button.tb:hover{background:var(--color-surface-hover);color:var(--color-text)}
+.lrn-tb button.tb:focus-visible{outline:3px solid var(--color-focus);outline-offset:-1px}
+.lrn-tb button.tb.wide{width:auto;padding-inline:var(--space-2);gap:4px;display:inline-flex;align-items:center}
+.lrn-tb .sep{width:1px;height:20px;background:var(--color-border-strong);margin-inline:var(--space-1)}
+.lrn-tb .seg{margin-inline-start:auto}
+.lrn-tb .seg button{height:28px;font-size:var(--fs-xs)}
+.lrn-panes{display:grid;grid-template-columns:1fr 1fr;min-height:880px}
+.lrn-editor[data-mode="write"] .lrn-panes{grid-template-columns:1fr}
+.lrn-editor[data-mode="write"] .lrn-pv{display:none}
+.lrn-editor[data-mode="preview"] .lrn-panes{grid-template-columns:1fr}
+.lrn-editor[data-mode="preview"] .lrn-write{display:none}
+.lrn-write{position:relative;border-inline-end:1px solid var(--color-border);display:flex;flex-direction:column}
+.lrn-src{flex:1;width:100%;min-height:840px;border:0;border-radius:0;resize:none;padding:var(--space-4);background:var(--color-surface);color:var(--color-text);font:var(--fs-sm)/1.7 var(--font-mono);tab-size:2;border:1px solid transparent}
+.lrn-statusbar{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);white-space:nowrap;align-items:center;padding:var(--space-1) var(--space-3);border-block-start:1px solid var(--color-border);font-size:var(--fs-xs);color:var(--color-text-subtle);background:var(--color-surface-sunken)}
+.lrn-statusbar .u-push{display:flex;flex-wrap:wrap;gap:var(--space-3)}
+
+/* [[ autocomplete popover */
+.lrn-ac{position:absolute;inset-inline-start:var(--space-8);inset-block-end:56px;width:min(360px,85%);background:var(--color-surface-raised);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--elev-2);z-index:3;font-size:var(--fs-sm)}
+.lrn-ac header{display:flex;align-items:center;justify-content:space-between;padding:var(--space-2) var(--space-3);border-block-end:1px solid var(--color-border);font-size:var(--fs-xs);color:var(--color-text-muted)}
+.lrn-ac ul{list-style:none;margin:0;padding:var(--space-1)}
+.lrn-ac li{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border-radius:var(--radius-sm);cursor:pointer}
+.lrn-ac li[aria-selected="true"]{background:var(--color-surface-hover)}
+.lrn-ac li .k{margin-inline-start:auto;font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--color-text-subtle)}
+.lrn-ac footer{padding:var(--space-1) var(--space-3) var(--space-2);font-size:var(--fs-2xs);color:var(--color-text-subtle);display:flex;gap:var(--space-3)}
+
+/* preview pane: the same .lrn-article styles the public page uses */
+.lrn-pv{overflow:auto;max-height:900px;background:var(--color-bg)}
+.lrn-pvbar{position:sticky;top:0;display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-3);font-size:var(--fs-xs);color:var(--color-text-muted);background:var(--color-surface-sunken);border-block-end:1px solid var(--color-border);z-index:1}
+.lrn-article{padding:var(--space-6);max-inline-size:72ch;font-size:var(--fs-md);line-height:1.65}
+.lrn-article>*+*{margin-block-start:var(--space-4)}
+.lrn-article h2{font-size:var(--fs-xl);line-height:var(--lh-xl);margin-block-start:var(--space-8);scroll-margin-top:120px}
+.lrn-article h3{font-size:var(--fs-lg);line-height:var(--lh-lg);margin-block-start:var(--space-6)}
+.lrn-article ul,.lrn-article ol{padding-inline-start:1.4em;margin-block-end:0}
+.lrn-article li+li{margin-block-start:var(--space-1)}
+.lrn-article a{color:var(--color-link-accent);text-decoration:underline;text-underline-offset:2px}
+.lrn-article code{font-family:var(--font-mono);font-size:.9em;background:var(--color-surface-sunken);border:1px solid var(--color-border);border-radius:var(--radius-xs);padding:0 4px}
+.lrn-article .lead{font-size:var(--fs-lg);color:var(--color-text-muted)}
+.lrn-callout{display:grid;grid-template-columns:auto 1fr;gap:var(--space-1) var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);border:1px solid;border-inline-start-width:4px;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.lrn-callout svg{margin-block-start:2px}
+.lrn-callout strong{display:block;margin-block-end:2px}
+.lrn-callout--tip{background:var(--st-success-bg);color:var(--st-success-fg);border-color:color-mix(in srgb,var(--st-success-solid) 45%,transparent)}
+.lrn-callout--warning{background:var(--st-warning-bg);color:var(--st-warning-fg);border-color:color-mix(in srgb,var(--st-warning-solid) 45%,transparent)}
+.lrn-callout--note{background:var(--st-info-bg);color:var(--st-info-fg);border-color:color-mix(in srgb,var(--st-info-solid) 45%,transparent)}
+.lrn-callout p{color:var(--color-text)}
+.lrn-steps{list-style:none;counter-reset:s;padding:0!important}
+.lrn-steps>li{counter-increment:s;position:relative;padding-inline-start:44px;min-height:32px}
+.lrn-steps>li+li{margin-block-start:var(--space-4)!important}
+.lrn-steps>li::before{content:counter(s);position:absolute;inset-inline-start:0;inset-block-start:0;width:28px;height:28px;border-radius:var(--radius-full);background:var(--color-text);color:var(--color-surface);display:grid;place-items:center;font-size:var(--fs-sm);font-weight:600;font-variant-numeric:tabular-nums}
+.lrn-fig{margin:var(--space-3) 0 0}
+.lrn-fig .shot{border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;background:var(--color-surface);aspect-ratio:16/9}
+.lrn-fig .shot svg{width:100%;height:100%;display:block;direction:ltr}
+.lrn-fig figcaption{font-size:var(--fs-sm);color:var(--color-text-muted);margin-block-start:var(--space-2)}
+.lrn-fig.missing-alt .shot{outline:2px dashed var(--st-warning-solid);outline-offset:2px}
+.lrn-code{position:relative;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface-sunken);overflow:hidden}
+.lrn-code header{display:flex;align-items:center;justify-content:space-between;padding:var(--space-1) var(--space-3);border-block-end:1px solid var(--color-border);font-size:var(--fs-xs);color:var(--color-text-muted)}
+.lrn-code pre{margin:0;padding:var(--space-3) var(--space-4);overflow:auto;font:var(--fs-sm)/1.6 var(--font-mono);direction:ltr;text-align:left}
+.lrn-code .kw{color:#8A3FD1}.lrn-code .fn{color:#1D4FC4}.lrn-code .st{color:#136C42}.lrn-code .cm{color:var(--color-text-subtle);font-style:italic}
+[data-theme="dark"] .lrn-code .kw{color:#C9A2FF}[data-theme="dark"] .lrn-code .fn{color:#8FB2FF}[data-theme="dark"] .lrn-code .st{color:#6EDB9F}
+.lrn-ref{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.lrn-ref-card{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);font-size:var(--fs-sm)}
+.lrn-ref-card .ic{width:40px;height:40px;border-radius:var(--radius-sm);background:var(--color-surface-sunken);display:grid;place-items:center;color:var(--color-text-muted);flex:none}
+.lrn-ref-card .meta{font-size:var(--fs-xs);color:var(--color-text-muted)}
+.lrn-ref-card .btn{margin-inline-start:auto}
+.lrn-embed{position:relative;aspect-ratio:16/9;border-radius:var(--radius-md);overflow:hidden;background:linear-gradient(135deg,var(--n-800),var(--n-950));display:grid;place-items:center;color:#fff}
+.lrn-embed .play{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);font-size:var(--fs-sm)}
+.lrn-embed .play span.btn{background:#fff;color:var(--n-900)}
+.lrn-embed small{position:absolute;inset-block-end:var(--space-2);inset-inline-start:var(--space-3);color:#C9CED6;font-size:var(--fs-xs)}
+
+/* rail panels */
+.lrn-rail{display:flex;flex-direction:column;gap:var(--space-4);position:sticky;top:128px}
+.lrn-panel{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md)}
+.lrn-panel>summary,.lrn-panel>header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-3) var(--space-4);font-size:var(--fs-sm);font-weight:600;cursor:pointer;list-style:none}
+.lrn-panel>summary::-webkit-details-marker{display:none}
+.lrn-panel>summary .chev{transition:transform var(--dur-fast)}
+.lrn-panel[open]>summary .chev{transform:rotate(90deg)}
+.lrn-panel .body{padding:0 var(--space-4) var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.lrn-panel .field{min-width:0}
+.lrn-panel .input{height:36px;font-size:var(--fs-sm)}
+.lrn-panel .seg{display:flex}
+.lrn-panel .seg button{flex:1;justify-content:center;height:32px;font-size:var(--fs-xs)}
+.lrn-chiprow{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.lrn-chiprow .tag button{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:var(--radius-xs);color:var(--color-text-muted)}
+.lrn-chiprow .tag button:hover{background:var(--color-surface-hover)}
+.lrn-url{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-text-muted);word-break:break-all}
+.lrn-checklist{list-style:none;margin:0;padding:0;font-size:var(--fs-sm)}
+.lrn-checklist li{display:grid;grid-template-columns:20px 1fr;gap:var(--space-2);padding-block:6px}
+.lrn-checklist li+li{border-block-start:1px solid var(--color-border)}
+.lrn-checklist .ok{color:var(--st-success-fg)}.lrn-checklist .warn{color:var(--st-warning-fg)}.lrn-checklist .bad{color:var(--st-danger-fg)}.lrn-checklist .todo{color:var(--color-text-subtle)}
+.lrn-checklist small{display:block;color:var(--color-text-muted);font-size:var(--fs-xs)}
+.lrn-checklist a{font-size:var(--fs-xs);color:var(--color-link-accent);text-decoration:underline}
+.lrn-outline{list-style:none;margin:0;padding:0;font-size:var(--fs-sm)}
+.lrn-outline li a{display:block;padding:4px var(--space-2);border-radius:var(--radius-xs);font-weight:400}
+.lrn-outline li a:hover{background:var(--color-surface-hover);text-decoration:none}
+.lrn-outline li.h3 a{padding-inline-start:var(--space-6);color:var(--color-text-muted)}
+.lrn-revs{list-style:none;margin:0;padding:0;font-size:var(--fs-sm)}
+.lrn-revs li{display:flex;gap:var(--space-2);align-items:flex-start;padding-block:var(--space-2)}
+.lrn-revs li+li{border-block-start:1px solid var(--color-border)}
+.lrn-revs .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-text-subtle);min-width:28px}
+.lrn-revs small{display:block;font-size:var(--fs-xs);color:var(--color-text-muted)}
+.lrn-serp{border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);font-size:var(--fs-sm);background:var(--color-surface-sunken)}
+.lrn-serp .u{font-family:var(--font-mono);font-size:var(--fs-2xs);color:var(--st-success-fg)}
+.lrn-serp .h{color:var(--st-info-fg);font-weight:500}
+.lrn-serp p{font-size:var(--fs-xs);color:var(--color-text-muted)}
+
+/* history drawer */
+.lrn-drawer{position:fixed;inset-block:0;inset-inline-end:0;width:min(720px,100%);background:var(--color-surface-raised);border-inline-start:1px solid var(--color-border);box-shadow:var(--elev-3);z-index:var(--z-modal);display:flex;flex-direction:column}
+.lrn-scrim{position:fixed;inset:0;background:rgb(10 12 16/.55);z-index:var(--z-overlay)}
+.lrn-drawer>header{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4) var(--space-5);border-block-end:1px solid var(--color-border)}
+.lrn-drawer>header h2{font-size:var(--fs-lg)}
+.lrn-drawer .dbody{overflow:auto;padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-4)}
+.lrn-diff{border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;font:var(--fs-sm)/1.6 var(--font-mono);direction:ltr;text-align:left}
+.lrn-diff div{display:grid;grid-template-columns:44px 20px 1fr;padding-inline-end:var(--space-3);white-space:pre-wrap}
+.lrn-diff .ln{color:var(--color-text-subtle);text-align:end;padding-inline-end:var(--space-2);background:var(--color-surface-sunken);user-select:none}
+.lrn-diff .add{background:var(--st-success-bg)}
+.lrn-diff .add .m{color:var(--st-success-fg)}
+.lrn-diff .del{background:var(--st-danger-bg)}
+.lrn-diff .del .m{color:var(--st-danger-fg)}
+.lrn-diff .hunk{background:var(--st-info-bg);color:var(--st-info-fg)}
+.lrn-diff ins{background:color-mix(in srgb,var(--st-success-solid) 30%,transparent);text-decoration:none;border-radius:2px}
+.lrn-diff del{background:color-mix(in srgb,var(--st-danger-solid) 25%,transparent);border-radius:2px}
+.lrn-note{font-size:var(--fs-xs);color:var(--color-text-muted)}
+
+/* responsive */
+@media (max-width:1279px){.lrn-edgrid{grid-template-columns:minmax(0,1fr)}.lrn-rail{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}.lrn-editor[data-mode="split"] .lrn-panes{grid-template-columns:1fr}.lrn-editor[data-mode="split"] .lrn-pv{border-block-start:1px solid var(--color-border)}}
+@media (max-width:1023px){.app{grid-template-columns:64px minmax(0,1fr)}.side .lbl,.side .sect,.brand span,.side .me span{display:none}.side a{justify-content:center;padding:0}.cmdk{width:auto}.cmdk .lbl{display:none}.lrn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){
+  .app{grid-template-columns:minmax(0,1fr)}.side{display:none}
+  .doc-section{padding-inline:var(--space-4)}
+  .topbar,.phead,.lrn-page,.lrn-edgrid,.lrn-edhead{padding-inline:var(--space-4)}
+  .phead .actions .btn-secondary,.lrn-edhead .hide-sm,.t .hide-sm{display:none}
+  .lrn-titlein{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
+  .lrn-tb .seg{margin-inline-start:0;width:100%}
+  .lrn-ac{inset-inline-start:var(--space-3)}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#mock">Skip to content</a>
+
+<!-- icon sprite (stroke icons, 24px grid; first group copied from design-language.html) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-siren" viewBox="0 0 24 24"><path d="M6 18v-6a6 6 0 0 1 12 0v6M4 18h16v3H4zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21V5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4M12 17.5v.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 4h8M6 20h8M15 4L9 20"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="i-codeblock" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 10l-2 2 2 2M15 10l2 2-2 2"/></symbol>
+  <symbol id="i-ul" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+  <symbol id="i-ol" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M4 4v4M3 18h3l-3 3h3M3 11a1.5 1.5 0 1 1 2.5 1L3 14h3"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1"/><path d="M4.5 7l1 1 2-2M12 7h9M3 15h6v6H3zM12 18h9"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M4 18V8h6v6H6M14 18V8h6v6h-4"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-callout" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/><path d="M12 7v4M12 13.5v.5"/></symbol>
+  <symbol id="i-details" viewBox="0 0 24 24"><path d="M5 6l4 3-4 3zM12 7h9M12 12h9M5 17h16"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-ref" viewBox="0 0 24 24"><path d="M8 4H5v16h3M16 4h3v16h-3"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.3L3 9M3 4v5h5M4 13a8 8 0 0 0 14.7 4.3L21 15M21 20v-5h-5"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></symbol>
+</svg>
+
+<header class="doc-bar">
+  <h1>SIMS 2.0 · Learn editor (mockup)</h1>
+  <div class="seg" role="group" aria-label="Screen">
+    <button type="button" data-screen-set="manage" aria-pressed="true">Manage articles</button>
+    <button type="button" data-screen-set="editor" aria-pressed="false">Editor</button>
+  </div>
+  <div class="toggles">
+    <div class="seg" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="true">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg" role="group" aria-label="Direction"><button type="button" data-dir-set="ltr" aria-pressed="true">LTR</button><button type="button" data-dir-set="rtl" aria-pressed="false">RTL</button></div>
+    <div class="seg" role="group" aria-label="Density"><button type="button" data-density-set="comfortable" aria-pressed="true">Comfortable</button><button type="button" data-density-set="compact" aria-pressed="false">Compact</button></div>
+  </div>
+</header>
+
+<section class="doc-section" id="mock" aria-labelledby="mock-h">
+  <h2 id="mock-h">Learn: article management and editor</h2>
+  <p class="lead">Companion to <code>docs/v2/learn/02-editor.md</code>. All people, emergencies and numbers are fictional. The editor is a plain textarea with a toolbar; the preview pane is rendered by the server (htmx) with the same renderer as the public page. Try the toolbar buttons, the Write / Split / Preview switch and <em>History</em>.</p>
+
+  <div class="app">
+    <nav class="side" aria-label="Main">
+      <div class="brand"><span class="mark" aria-hidden="true"><svg class="i" style="color:#fff"><use href="#i-plus"/></svg></span><span>SIMS Portal</span></div>
+      <a href="#"><svg class="i"><use href="#i-home"/></svg><span class="lbl">Home</span></a>
+      <a href="#"><svg class="i"><use href="#i-siren"/></svg><span class="lbl">Emergencies</span></a>
+      <a href="#"><svg class="i"><use href="#i-grid"/></svg><span class="lbl">Portfolio</span></a>
+      <a href="#"><svg class="i"><use href="#i-users"/></svg><span class="lbl">Members</span></a>
+      <a href="#"><svg class="i"><use href="#i-cal"/></svg><span class="lbl">Availability</span></a>
+      <a href="#" aria-current="page"><svg class="i"><use href="#i-book"/></svg><span class="lbl">Learn</span></a>
+      <div class="sect">Active responses</div>
+      <a href="#" title="Cyclone Ilse 2026"><span class="em-dot" aria-hidden="true"></span><span class="lbl">Cyclone Ilse 2026</span><span class="sr-only">(active)</span></a>
+      <div class="grow"></div>
+      <a href="#"><svg class="i"><use href="#i-shield"/></svg><span class="lbl">Admin</span></a>
+      <div class="me"><span class="avatar">KE</span><span>K. Example<br><small style="color:#7D8794">Learn editor · Geospatial</small></span></div>
+    </nav>
+
+    <div class="main">
+      <div class="topbar">
+        <nav class="crumbs" aria-label="Breadcrumb" data-crumbs="manage"><a href="#">Learn</a><svg class="i i-dir" aria-hidden="true"><use href="#i-chev"/></svg><span aria-current="page">Manage articles</span></nav>
+        <nav class="crumbs" aria-label="Breadcrumb" data-crumbs="editor" hidden><a href="#">Learn</a><svg class="i i-dir" aria-hidden="true"><use href="#i-chev"/></svg><a href="#" data-screen-link="manage">Manage</a><svg class="i i-dir" aria-hidden="true"><use href="#i-chev"/></svg><span aria-current="page">Creating a basemap in QGIS</span></nav>
+        <button class="cmdk" type="button" aria-label="Search or run a command"><svg class="i"><use href="#i-search"/></svg><span class="lbl">Search or jump to…</span><kbd>⌘K</kbd></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" data-toggle-theme aria-label="Toggle dark mode"><svg class="i"><use href="#i-moon"/></svg></button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Notifications, 3 unread"><svg class="i"><use href="#i-bell"/></svg></button>
+      </div>
+
+      <!-- ======================= MANAGE ======================= -->
+      <div class="screen" data-screen="manage">
+        <header class="phead">
+          <div class="overline">Learn</div>
+          <div class="phead-row">
+            <div>
+              <h1 class="lrn-h1">Manage articles</h1>
+              <div class="meta">
+                <span><svg class="i"><use href="#i-globe"/></svg>68 published</span>
+                <span><svg class="i"><use href="#i-edit"/></svg>5 drafts</span>
+                <span><svg class="i"><use href="#i-clock"/></svg>3 in review</span>
+                <span><svg class="i"><use href="#i-refresh"/></svg>9 due for re-check</span>
+              </div>
+            </div>
+            <div class="row actions">
+              <button class="btn btn-secondary" type="button"><svg class="i"><use href="#i-upload"/></svg>Import</button>
+              <button class="btn btn-primary" type="button" data-screen-link="editor"><svg class="i"><use href="#i-plus"/></svg>New article</button>
+              <button class="btn btn-secondary btn-icon" type="button" aria-label="More actions: categories, tags, paths, redirects, editors"><svg class="i"><use href="#i-more"/></svg></button>
+            </div>
+          </div>
+          <nav class="tabs" aria-label="Article views">
+            <a href="#" aria-current="page">All <span class="count">79</span></a>
+            <a href="#">Mine <span class="count">4</span></a>
+            <a href="#">Needs review <span class="count">3</span></a>
+            <a href="#">Drafts <span class="count">5</span></a>
+            <a href="#">Scheduled <span class="count">1</span></a>
+            <a href="#">Re-check due <span class="count">9</span></a>
+            <a href="#">Archived <span class="count">2</span></a>
+            <a href="#">Paths <span class="count">4</span></a>
+          </nav>
+        </header>
+
+        <div class="lrn-page">
+          <div class="lrn-kpis">
+            <div class="card lrn-kpi"><div class="overline">Waiting for review</div><div class="v">3</div><div class="d">Oldest 4 days · Geospatial</div></div>
+            <div class="card lrn-kpi"><div class="overline">Re-check due</div><div class="v">9</div><div class="d">Not verified in 12 months</div></div>
+            <div class="card lrn-kpi"><div class="overline">Broken links</div><div class="v">6</div><div class="d">In 4 articles · checked Sun</div></div>
+            <div class="card lrn-kpi"><div class="overline">Reader reports</div><div class="v">2</div><div class="d">"Outdated" · this month</div></div>
+          </div>
+
+          <section class="card attn" aria-labelledby="q-h">
+            <div class="card-h"><h2 id="q-h" style="font-size:var(--fs-md)">Needs your review</h2><a href="#" style="font-size:var(--fs-sm)">All 3 →</a></div>
+            <ul class="lrn-queue">
+              <li><span class="avatar">LD</span><div><span class="t">Creating a basemap in QGIS</span><small>Changes to a published article · L. Demo · submitted 4 days ago · +38 −12 lines</small></div><span class="badge b-warning u-push"><svg class="i"><use href="#i-clock"/></svg>In review</span><button class="btn btn-secondary btn-sm" type="button" data-screen-link="editor">Review</button></li>
+              <li><span class="avatar">TS</span><div><span class="t">Tracking population movement with HDX data</span><small>New tutorial · T. Sample · submitted yesterday · 1,240 words</small></div><span class="badge b-warning u-push"><svg class="i"><use href="#i-clock"/></svg>In review</span><button class="btn btn-secondary btn-sm" type="button">Review</button></li>
+              <li><span class="avatar">MP</span><div><span class="t">Proportional circle maps in QGIS</span><small>Suggested edit by M. Placeholder · 2 hours ago · fixes a broken link</small></div><span class="badge b-info u-push">Suggested edit</span><button class="btn btn-secondary btn-sm" type="button">Review</button></li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="list-h">
+            <h2 id="list-h" class="sr-only">All articles</h2>
+            <form class="toolbar" role="search" onsubmit="return false">
+              <label class="search" style="flex:1;min-width:220px"><svg class="i"><use href="#i-search"/></svg><span class="sr-only">Search articles</span><input class="input" type="search" placeholder="Search titles, authors, tags…" style="height:36px"></label>
+              <button class="tag" type="button" aria-pressed="true">All categories</button>
+              <button class="tag" type="button" aria-pressed="false">Geospatial <span class="count">12</span></button>
+              <button class="tag" type="button" aria-pressed="false">Portal docs <span class="count">19</span></button>
+              <button class="tag" type="button" aria-pressed="false">Information design <span class="count">13</span></button>
+              <button class="tag" type="button" aria-pressed="false">+5</button>
+              <label class="sr-only" for="f-type">Type</label>
+              <select id="f-type" class="lrn-select"><option>Any type</option><option>Guide</option><option>Tutorial</option><option>Reference</option><option>Checklist</option></select>
+              <label class="sr-only" for="f-sort">Sort</label>
+              <select id="f-sort" class="lrn-select"><option>Recently updated</option><option>Title</option><option>Most read (30 days)</option><option>Oldest check</option></select>
+            </form>
+            <div class="table-wrap">
+              <table class="t">
+                <caption class="sr-only">Articles, recently updated first</caption>
+                <thead><tr>
+                  <th scope="col" aria-sort="none"><button type="button">Article</button></th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="hide-sm">Visibility</th>
+                  <th scope="col" class="hide-sm">Authors</th>
+                  <th scope="col" class="hide-sm">Checks</th>
+                  <th scope="col" class="end hide-sm">Reads (30 d)</th>
+                  <th scope="col" class="end" aria-sort="descending"><button type="button">Updated <svg class="i" aria-hidden="true"><use href="#i-chev-down"/></svg></button></th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#" data-screen-link="editor">Creating a basemap in QGIS</a><span><span class="lrn-type">Tutorial</span> · <span class="slug" dir="ltr">/learn/creating-a-basemap-in-qgis</span></span></div></td>
+                    <td>Geospatial</td>
+                    <td><span class="badge b-success"><svg class="i"><use href="#i-check"/></svg>Published</span> <span class="badge b-warning"><svg class="i"><use href="#i-clock"/></svg>Changes in review</span></td>
+                    <td class="hide-sm"><span class="badge b-public"><svg class="i"><use href="#i-globe"/></svg>Public</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="L. Demo">LD</span><span class="avatar" title="K. Example">KE</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks warn"><svg class="i"><use href="#i-alert"/></svg>2 warnings</span></td>
+                    <td class="end num hide-sm">412</td>
+                    <td class="end num">12 Dec 2026</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions for Creating a basemap in QGIS"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Tracking population movement with HDX data</a><span><span class="lrn-type">Tutorial</span> · <span class="slug" dir="ltr">/learn/tracking-population-movement-with-hdx-data</span></span></div></td>
+                    <td>Data analysis</td>
+                    <td><span class="badge b-warning"><svg class="i"><use href="#i-clock"/></svg>In review</span></td>
+                    <td class="hide-sm"><span class="badge b-public"><svg class="i"><use href="#i-globe"/></svg>Public</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="T. Sample">TS</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks ok"><svg class="i"><use href="#i-checkc"/></svg>Ready</span></td>
+                    <td class="end num hide-sm">–</td>
+                    <td class="end num">12 Dec 2026</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Writing an operational daily brief</a><span><span class="lrn-type">Guide</span> · <span class="slug" dir="ltr">/learn/writing-an-operational-daily-brief</span></span></div></td>
+                    <td>Information design</td>
+                    <td><span class="badge b-info"><svg class="i"><use href="#i-cal"/></svg>Scheduled · 16 Dec 08:00</span></td>
+                    <td class="hide-sm"><span class="badge b-public"><svg class="i"><use href="#i-globe"/></svg>Public</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="K. Example">KE</span><span class="avatar" title="M. Placeholder">MP</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks ok"><svg class="i"><use href="#i-checkc"/></svg>Ready</span></td>
+                    <td class="end num hide-sm">–</td>
+                    <td class="end num">11 Dec 2026</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Secure KoboToolbox data management</a><span><span class="lrn-type">Guide</span> · <span class="slug" dir="ltr">/learn/secure-kobotoolbox-data-management</span></span></div></td>
+                    <td>Data collection</td>
+                    <td><span class="badge b-success"><svg class="i"><use href="#i-check"/></svg>Published</span></td>
+                    <td class="hide-sm"><span class="badge b-public"><svg class="i"><use href="#i-globe"/></svg>Public</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="M. Placeholder">MP</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks ok"><svg class="i"><use href="#i-checkc"/></svg>OK</span></td>
+                    <td class="end num hide-sm">198</td>
+                    <td class="end num">26 Nov 2026</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Upgrading the Portal database on RDS</a><span><span class="lrn-type">Reference</span> · <span class="slug" dir="ltr">/learn/upgrading-the-portal-database-on-rds</span></span></div></td>
+                    <td>Portal docs</td>
+                    <td><span class="badge b-success"><svg class="i"><use href="#i-check"/></svg>Published</span></td>
+                    <td class="hide-sm"><span class="badge b-members"><svg class="i"><use href="#i-lock"/></svg>Admins only</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="T. Sample">TS</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks ok"><svg class="i"><use href="#i-checkc"/></svg>OK</span></td>
+                    <td class="end num hide-sm">7</td>
+                    <td class="end num">8 Apr 2026</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Creating maps in Excel and PowerPoint</a><span><span class="lrn-type">Tutorial</span> · <span class="slug" dir="ltr">/learn/creating-maps-in-excel-and-powerpoint</span></span></div></td>
+                    <td>Geospatial</td>
+                    <td><span class="badge b-success"><svg class="i"><use href="#i-check"/></svg>Published</span> <span class="badge b-alert"><span class="dot" aria-hidden="true"></span>Re-check due</span></td>
+                    <td class="hide-sm"><span class="badge b-public"><svg class="i"><use href="#i-globe"/></svg>Public</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="L. Demo">LD</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks bad"><svg class="i"><use href="#i-alert"/></svg>3 broken links</span></td>
+                    <td class="end num hide-sm">64</td>
+                    <td class="end num">15 Nov 2023</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Running a handover as SIMS Remote Coordinator</a><span><span class="lrn-type">Checklist</span> · <span class="slug" dir="ltr">/learn/untitled-draft-41</span></span></div></td>
+                    <td>Remote coordination</td>
+                    <td><span class="badge"><svg class="i"><use href="#i-edit"/></svg>Draft</span></td>
+                    <td class="hide-sm"><span class="badge b-members"><svg class="i"><use href="#i-lock"/></svg>Members</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="K. Example">KE</span></span></td>
+                    <td class="hide-sm"><span class="lrn-checks bad"><svg class="i"><use href="#i-x"/></svg>No summary</span></td>
+                    <td class="end num hide-sm">–</td>
+                    <td class="end num">3 Dec 2026</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="wrap"><div class="lrn-title"><a href="#">Standard fonts (2019)</a><span><span class="lrn-type">Guide</span> · <span class="slug" dir="ltr">/learn/standard-fonts</span></span></div></td>
+                    <td>Information design</td>
+                    <td><span class="badge b-removed">Archived · replaced</span></td>
+                    <td class="hide-sm"><span class="badge b-public"><svg class="i"><use href="#i-globe"/></svg>Public</span></td>
+                    <td class="hide-sm"><span class="lrn-authors"><span class="avatar" title="Former member">FM</span></span></td>
+                    <td class="hide-sm"><span class="u-muted" style="font-size:var(--fs-xs)">–</span></td>
+                    <td class="end num hide-sm">11</td>
+                    <td class="end num">15 Nov 2023</td>
+                    <td><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Actions"><svg class="i"><use href="#i-more"/></svg></button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="lrn-pager"><span>Showing 8 of 79</span><button class="btn btn-secondary btn-sm" type="button">Load 25 more</button></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ======================= EDITOR ======================= -->
+      <div class="screen" data-screen="editor" hidden>
+        <div class="lrn-edhead">
+          <div class="status">
+            <span class="badge b-success"><svg class="i"><use href="#i-check"/></svg>Published</span>
+            <span class="badge b-warning"><svg class="i"><use href="#i-clock"/></svg>Unpublished changes</span>
+            <span class="saved" role="status" aria-live="polite"><svg class="i"><use href="#i-checkc"/></svg><span data-saved>Draft saved 14:32</span></span>
+          </div>
+          <div class="u-cluster u-push">
+            <button class="btn btn-ghost btn-sm hide-sm" type="button" data-open-history><svg class="i"><use href="#i-history"/></svg>History <span class="count">23</span></button>
+            <button class="btn btn-secondary btn-sm hide-sm" type="button"><svg class="i"><use href="#i-eye"/></svg>Full preview</button>
+            <button class="btn btn-secondary btn-sm" type="button">Save</button>
+            <button class="btn btn-primary btn-sm" type="button"><svg class="i"><use href="#i-upload"/></svg>Submit for review</button>
+            <button class="btn btn-secondary btn-icon btn-sm" type="button" aria-label="More: share preview link, unpublish, archive, delete draft"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+
+        <div class="lrn-edgrid">
+          <div class="lrn-edmain">
+            <div class="u-stack">
+              <label class="sr-only" for="ed-title">Title (required)</label>
+              <input id="ed-title" class="lrn-titlein" value="Creating a basemap in QGIS" dir="auto">
+              <div class="u-stack" style="gap:4px">
+                <label for="ed-summary" style="font-size:var(--fs-sm);font-weight:500">Summary <span class="muted">(required: shown in search, lists and link previews)</span></label>
+                <textarea id="ed-summary" class="lrn-summary" aria-describedby="ed-summary-help" dir="auto">Make a printable reference basemap of the affected area in QGIS, using OpenStreetMap data and the SIMS styles, so the field team has one shared map from the first days of a response.</textarea>
+                <div class="lrn-fieldhelp" id="ed-summary-help"><span>One or two sentences. Plain text.</span><span class="num">196 / 300</span></div>
+              </div>
+            </div>
+
+            <div class="lrn-editor" data-mode="split" id="editor">
+              <div class="lrn-tb" role="toolbar" aria-label="Formatting" aria-controls="ed-body">
+                <button class="tb" type="button" data-ins="h2" aria-label="Section heading (H2)" title="Section heading (H2)">H2</button>
+                <button class="tb" type="button" data-ins="h3" aria-label="Subsection heading (H3)" title="Subsection heading (H3)">H3</button>
+                <span class="sep" aria-hidden="true"></span>
+                <button class="tb" type="button" data-ins="bold" aria-label="Bold (Ctrl+B)" title="Bold (Ctrl+B)"><svg class="i"><use href="#i-bold"/></svg></button>
+                <button class="tb" type="button" data-ins="italic" aria-label="Italic (Ctrl+I)" title="Italic (Ctrl+I)"><svg class="i"><use href="#i-italic"/></svg></button>
+                <button class="tb" type="button" data-ins="code" aria-label="Inline code (Ctrl+E)" title="Inline code (Ctrl+E)"><svg class="i"><use href="#i-code"/></svg></button>
+                <button class="tb" type="button" data-ins="link" aria-label="Link (Ctrl+Shift+K)" title="Link (Ctrl+Shift+K)"><svg class="i"><use href="#i-link"/></svg></button>
+                <span class="sep" aria-hidden="true"></span>
+                <button class="tb" type="button" data-ins="ul" aria-label="Bulleted list" title="Bulleted list"><svg class="i"><use href="#i-ul"/></svg></button>
+                <button class="tb" type="button" data-ins="ol" aria-label="Numbered list (steps)" title="Numbered list (steps)"><svg class="i"><use href="#i-ol"/></svg></button>
+                <button class="tb" type="button" data-ins="task" aria-label="Checklist" title="Checklist"><svg class="i"><use href="#i-task"/></svg></button>
+                <button class="tb" type="button" data-ins="quote" aria-label="Quote" title="Quote"><svg class="i"><use href="#i-quote"/></svg></button>
+                <button class="tb" type="button" data-ins="codeblock" aria-label="Code block" title="Code block"><svg class="i"><use href="#i-codeblock"/></svg></button>
+                <button class="tb" type="button" data-ins="table" aria-label="Table" title="Table"><svg class="i"><use href="#i-table"/></svg></button>
+                <span class="sep" aria-hidden="true"></span>
+                <button class="tb" type="button" data-ins="image" aria-label="Image (upload or pick)" title="Image (upload, paste or drop)"><svg class="i"><use href="#i-image"/></svg></button>
+                <button class="tb" type="button" data-ins="file" aria-label="Download (file or library template)" title="Download (file or library template)"><svg class="i"><use href="#i-download"/></svg></button>
+                <button class="tb wide" type="button" data-ins="callout" aria-label="Callout: note, tip, warning or caution" title="Callout" aria-haspopup="menu"><svg class="i"><use href="#i-callout"/></svg><svg class="i" style="width:12px"><use href="#i-chev-down"/></svg></button>
+                <button class="tb" type="button" data-ins="details" aria-label="Collapsible section" title="Collapsible section"><svg class="i"><use href="#i-details"/></svg></button>
+                <button class="tb" type="button" data-ins="embed" aria-label="Embed video or dashboard (allow-listed)" title="Embed (YouTube, Vimeo, Power BI, ArcGIS…)"><svg class="i"><use href="#i-play"/></svg></button>
+                <button class="tb" type="button" data-ins="ref" aria-label="Link to a Portal record: emergency, member, product, badge, article" title="Portal link: type [["><svg class="i"><use href="#i-ref"/></svg></button>
+                <button class="tb" type="button" aria-label="Formatting help" title="Formatting help"><svg class="i"><use href="#i-help"/></svg></button>
+                <div class="seg" role="group" aria-label="Editor layout">
+                  <button type="button" data-mode-set="write" aria-pressed="false">Write</button>
+                  <button type="button" data-mode-set="split" aria-pressed="true">Split</button>
+                  <button type="button" data-mode-set="preview" aria-pressed="false">Preview</button>
+                </div>
+              </div>
+
+              <div class="lrn-panes">
+                <div class="lrn-write">
+                  <label class="sr-only" for="ed-body">Article body (Markdown)</label>
+                  <textarea id="ed-body" class="lrn-src" spellcheck="true" dir="auto" aria-describedby="ed-body-help">## What you will need
+
+- QGIS **Long Term Release** (3.40 LTR or later)
+- The [[article:importing-sims-color-palette-to-qgis|SIMS colour palette]] styles
+- The QuickOSM plugin, for small areas
+
+::download[product:1234]
+
+:::tip Start before the request comes in
+Basemaps are among the first products a field team asks for. If you are supporting [[emergency:412]], make one anyway: the data will be reused.
+:::
+
+## Prepare the workspace
+
+:::steps
+1. Open the product folder for the basemap in the response Dropbox.
+2. Create a new QGIS project and set the project CRS to **EPSG:4326**.
+
+   ![](learn-media:881 "Set the project CRS before adding layers")
+
+3. Save the project as `basemap_v01.qgz`.
+:::
+
+## Extract OSM data with QuickOSM
+
+```python
+from qgis.core import QgsProject
+
+layer = iface.activeLayer()
+print(layer.featureCount(), "features")
+```
+
+:::warning Large areas
+QuickOSM times out above a province. Download a [[product:5521|Geofabrik extract]] instead.
+:::
+
+https://www.youtube.com/watch?v=FICTIONAL01
+
+[[pro</textarea>
+                  <div class="lrn-ac" role="dialog" aria-label="Insert a Portal link" data-ac>
+                    <header><span>Portal link · <kbd>[[</kbd> typed: <span class="mono">pro</span></span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close" data-ac-close><svg class="i"><use href="#i-x"/></svg></button></header>
+                    <ul role="listbox" aria-label="Matches">
+                      <li role="option" aria-selected="true"><svg class="i"><use href="#i-file"/></svg><span>Basemap template A3 (QGIS)</span><span class="k">product:1234</span></li>
+                      <li role="option" aria-selected="false"><svg class="i"><use href="#i-file"/></svg><span>Admin boundaries, Fictionland</span><span class="k">product:5519</span></li>
+                      <li role="option" aria-selected="false"><svg class="i"><use href="#i-users"/></svg><span>Profiles and specialisations</span><span class="k">article</span></li>
+                    </ul>
+                    <footer><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> insert</span><span><kbd>Esc</kbd> close</span></footer>
+                  </div>
+                  <div class="lrn-statusbar" id="ed-body-help">
+                    <span>Markdown · <a href="#">formatting help</a></span>
+                    <span class="u-push"><span class="num" data-wc>212 words</span><span>~2 min read</span></span>
+                  </div>
+                </div>
+
+                <div class="lrn-pv" aria-label="Preview" role="region">
+                  <div class="lrn-pvbar"><svg class="i"><use href="#i-eye"/></svg>Preview as <button class="tag" type="button" aria-pressed="true">Visitor</button><button class="tag" type="button" aria-pressed="false">Member</button><span class="u-push">rendered 14:32</span></div>
+                  <article class="lrn-article">
+                    <h2 id="what-you-will-need">What you will need</h2>
+                    <ul>
+                      <li>QGIS <strong>Long Term Release</strong> (3.40 LTR or later)</li>
+                      <li>The <a href="#">SIMS colour palette</a> styles</li>
+                      <li>The QuickOSM plugin, for small areas</li>
+                    </ul>
+                    <div class="lrn-ref-card">
+                      <span class="ic"><svg class="i"><use href="#i-file"/></svg></span>
+                      <div><strong>Basemap template A3 (QGIS)</strong><div class="meta">Template library · QGZ · 4.2 MB · v3 · CC BY 4.0</div></div>
+                      <span class="btn btn-secondary btn-sm"><svg class="i"><use href="#i-download"/></svg>Download</span>
+                    </div>
+                    <aside class="lrn-callout lrn-callout--tip" role="note">
+                      <svg class="i"><use href="#i-checkc"/></svg>
+                      <div><strong>Tip: Start before the request comes in</strong><p>Basemaps are among the first products a field team asks for. If you are supporting <span class="lrn-ref"><span class="badge b-active"><span class="dot" aria-hidden="true"></span>Active</span> <a href="#">Cyclone Ilse 2026</a></span>, make one anyway: the data will be reused.</p></div>
+                    </aside>
+                    <h2 id="prepare-the-workspace">Prepare the workspace</h2>
+                    <ol class="lrn-steps">
+                      <li>Open the product folder for the basemap in the response Dropbox.</li>
+                      <li>Create a new QGIS project and set the project CRS to <strong>EPSG:4326</strong>.
+                        <figure class="lrn-fig missing-alt">
+                          <div class="shot">
+                            <svg viewBox="0 0 320 180" role="img" aria-label="Screenshot placeholder: QGIS project properties dialog">
+                              <rect width="320" height="180" fill="var(--color-surface-sunken)"/>
+                              <rect x="16" y="14" width="288" height="152" rx="4" fill="var(--color-surface)" stroke="var(--color-border-strong)"/>
+                              <rect x="16" y="14" width="288" height="18" rx="4" fill="var(--color-border)"/>
+                              <rect x="24" y="40" width="60" height="118" fill="var(--color-surface-sunken)"/>
+                              <rect x="28" y="48" width="48" height="8" rx="2" fill="var(--color-border-strong)"/><rect x="28" y="62" width="48" height="8" rx="2" fill="var(--st-info-solid)"/><rect x="28" y="76" width="48" height="8" rx="2" fill="var(--color-border-strong)"/>
+                              <rect x="94" y="44" width="200" height="12" rx="2" fill="var(--color-border)"/>
+                              <rect x="94" y="64" width="200" height="70" rx="2" fill="var(--color-surface-sunken)" stroke="var(--color-border)"/>
+                              <rect x="100" y="72" width="120" height="6" rx="2" fill="var(--color-border-strong)"/><rect x="100" y="84" width="150" height="6" rx="2" fill="var(--st-info-solid)" opacity=".5"/><rect x="100" y="96" width="100" height="6" rx="2" fill="var(--color-border-strong)"/>
+                              <rect x="244" y="142" width="50" height="14" rx="3" fill="var(--st-info-solid)"/>
+                            </svg>
+                          </div>
+                          <figcaption>Set the project CRS before adding layers</figcaption>
+                        </figure>
+                      </li>
+                      <li>Save the project as <code>basemap_v01.qgz</code>.</li>
+                    </ol>
+                    <h2 id="extract-osm-data">Extract OSM data with QuickOSM</h2>
+                    <div class="lrn-code">
+                      <header><span>Python</span><button class="btn btn-ghost btn-sm" type="button" aria-label="Copy code">Copy</button></header>
+<pre><code><span class="kw">from</span> qgis.core <span class="kw">import</span> QgsProject
+
+layer = iface.<span class="fn">activeLayer</span>()
+<span class="fn">print</span>(layer.<span class="fn">featureCount</span>(), <span class="st">"features"</span>)</code></pre>
+                    </div>
+                    <aside class="lrn-callout lrn-callout--warning" role="note">
+                      <svg class="i"><use href="#i-alert"/></svg>
+                      <div><strong>Warning: Large areas</strong><p>QuickOSM times out above a province. Download a Geofabrik extract <span class="badge b-members"><svg class="i"><use href="#i-lock"/></svg>Members only</span> instead.</p></div>
+                    </aside>
+                    <div class="lrn-embed" role="group" aria-label="Video: QuickOSM in five minutes (YouTube)">
+                      <div class="play"><span class="btn btn-sm"><svg class="i"><use href="#i-play"/></svg>Load video</span><span>QuickOSM in five minutes</span></div>
+                      <small>YouTube · loads only when you click (privacy-enhanced mode)</small>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- rail -->
+          <aside class="lrn-rail" aria-label="Article settings">
+            <details class="lrn-panel" open>
+              <summary>Publishing checks <span class="u-cluster"><span class="badge b-warning">2 to fix</span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></span></summary>
+              <div class="body">
+                <ul class="lrn-checklist">
+                  <li><svg class="i ok"><use href="#i-checkc"/></svg><span>Summary present<small>196 characters</small></span></li>
+                  <li><svg class="i ok"><use href="#i-checkc"/></svg><span>Headings in order<small>3 sections, no skipped levels</small></span></li>
+                  <li><svg class="i bad"><use href="#i-alert"/></svg><span>1 image has no alt text<small>Line 21: "Set the project CRS…" <a href="#">Add alt text</a></small></span></li>
+                  <li><svg class="i warn"><use href="#i-alert"/></svg><span>Members-only link in a public article<small>Visitors see "Geofabrik extract" without a link.</small></span></li>
+                  <li><svg class="i ok"><use href="#i-checkc"/></svg><span>Embeds allowed<small>youtube.com</small></span></li>
+                  <li><svg class="i ok"><use href="#i-checkc"/></svg><span>Category and tags set</span></li>
+                  <li><svg class="i todo"><use href="#i-clock"/></svg><span>Review by another editor<small>Needed before publishing. Goes to Geospatial editors.</small></span></li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="lrn-panel" open>
+              <summary>Details <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <div class="body">
+                <div class="field"><label for="d-cat">Category</label><select id="d-cat" class="input"><option>Geospatial</option><option>Information design</option><option>Data analysis</option><option>Portal docs</option></select></div>
+                <div class="field"><label for="d-type">Type</label><select id="d-type" class="input"><option>Tutorial</option><option>Guide</option><option>Reference</option><option>Checklist</option></select></div>
+                <div class="field">
+                  <label for="d-tags">Tags</label>
+                  <div class="lrn-chiprow">
+                    <span class="tag">QGIS <button type="button" aria-label="Remove tag QGIS"><svg class="i" style="width:12px;height:12px"><use href="#i-x"/></svg></button></span>
+                    <span class="tag">OpenStreetMap <button type="button" aria-label="Remove tag OpenStreetMap"><svg class="i" style="width:12px;height:12px"><use href="#i-x"/></svg></button></span>
+                    <span class="tag">Basemaps <button type="button" aria-label="Remove tag Basemaps"><svg class="i" style="width:12px;height:12px"><use href="#i-x"/></svg></button></span>
+                  </div>
+                  <input id="d-tags" class="input" placeholder="Add a tag…" role="combobox" aria-expanded="false" aria-autocomplete="list">
+                </div>
+                <div class="field"><span id="d-vis-l" style="font-size:var(--fs-sm);font-weight:500">Visibility</span>
+                  <div class="seg" role="group" aria-labelledby="d-vis-l"><button type="button" aria-pressed="true"><svg class="i"><use href="#i-globe"/></svg>Public</button><button type="button" aria-pressed="false"><svg class="i"><use href="#i-lock"/></svg>Members</button><button type="button" aria-pressed="false">Admins</button></div>
+                </div>
+                <div class="field"><label for="d-slug">URL</label><input id="d-slug" class="input mono" value="creating-a-basemap-in-qgis" dir="ltr"><span class="help">Published: changing it adds a redirect from the old URL.</span></div>
+                <div class="field"><label for="d-authors">Authors</label>
+                  <div class="lrn-chiprow"><span class="tag"><span class="avatar s20">LD</span>L. Demo</span><span class="tag"><span class="avatar s20">KE</span>K. Example</span></div>
+                </div>
+                <div class="field"><label for="d-tools">Tools</label><div class="lrn-chiprow"><span class="tag">QGIS</span><span class="tag">Python</span></div><span class="help">Same list as the template library.</span></div>
+              </div>
+            </details>
+
+            <details class="lrn-panel" open>
+              <summary>Outline <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <div class="body">
+                <ol class="lrn-outline">
+                  <li><a href="#what-you-will-need">What you will need</a></li>
+                  <li><a href="#prepare-the-workspace">Prepare the workspace</a></li>
+                  <li><a href="#extract-osm-data">Extract OSM data with QuickOSM</a></li>
+                </ol>
+                <span class="lrn-note">H2 headings become the article's table of contents.</span>
+              </div>
+            </details>
+
+            <details class="lrn-panel">
+              <summary>Search and sharing <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <div class="body">
+                <div class="field"><label for="s-title">SEO title</label><input id="s-title" class="input" placeholder="Creating a basemap in QGIS"></div>
+                <div class="field"><label for="s-desc">Meta description</label><input id="s-desc" class="input" placeholder="Uses the summary"></div>
+                <div class="lrn-serp" aria-label="Search result preview"><div class="u" dir="ltr">rcrcsims.org › learn › creating-a-basemap-in-qgis</div><div class="h">Creating a basemap in QGIS · SIMS Learn</div><p>Make a printable reference basemap of the affected area in QGIS, using OpenStreetMap data and the SIMS styles…</p></div>
+                <label class="u-cluster" style="font-size:var(--fs-sm)"><input type="checkbox"> Hide from search engines (noindex)</label>
+              </div>
+            </details>
+
+            <details class="lrn-panel">
+              <summary>Recent revisions <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+              <div class="body">
+                <ul class="lrn-revs">
+                  <li><span class="n">#23</span><span>Added the QuickOSM warning<small>L. Demo · today 14:30 · head</small></span></li>
+                  <li><span class="n">#22</span><span>Rewrote "Prepare the workspace" as steps<small>L. Demo · 9 Dec</small></span></li>
+                  <li><span class="n">#19</span><span>Published<small>K. Example · 12 Dec 2025 · live</small></span></li>
+                </ul>
+                <button class="btn btn-secondary btn-sm" type="button" data-open-history>Compare and restore</button>
+              </div>
+            </details>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- history / diff drawer -->
+<div class="lrn-scrim" data-history-scrim hidden></div>
+<div class="lrn-drawer" role="dialog" aria-modal="true" aria-labelledby="hist-h" data-history hidden>
+  <header>
+    <h2 id="hist-h">Changes since the published version</h2>
+    <span class="badge">#19 → #23</span>
+    <div class="seg u-push" role="group" aria-label="Diff view"><button type="button" aria-pressed="true">Source</button><button type="button" aria-pressed="false">Rendered</button></div>
+    <button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Close" data-close-history><svg class="i"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="dbody">
+    <div class="u-cluster" style="font-size:var(--fs-sm)">
+      <label for="h-from">Compare</label>
+      <select id="h-from" class="lrn-select"><option>#19 · Published · 12 Dec 2025</option><option>#22 · 9 Dec</option></select>
+      <label for="h-to">with</label>
+      <select id="h-to" class="lrn-select"><option>#23 · head · today 14:30</option></select>
+      <span class="u-push lrn-note">+38 −12 lines · tags +Basemaps</span>
+    </div>
+    <div class="lrn-diff" aria-label="Source diff">
+      <div class="hunk"><span class="ln"></span><span class="m"></span><span>@@ Prepare the workspace @@</span></div>
+      <div><span class="ln">14</span><span class="m"></span><span>## Prepare the workspace</span></div>
+      <div class="del"><span class="ln">15</span><span class="m">−</span><span>Open the product folder<del>, then</del> create a new QGIS project.</span></div>
+      <div class="add"><span class="ln">15</span><span class="m">+</span><span><ins>:::steps</ins></span></div>
+      <div class="add"><span class="ln">16</span><span class="m">+</span><span><ins>1. </ins>Open the product folder <ins>for the basemap in the response Dropbox.</ins></span></div>
+      <div class="add"><span class="ln">17</span><span class="m">+</span><span><ins>2. </ins>Create a new QGIS project <ins>and set the project CRS to **EPSG:4326**.</ins></span></div>
+      <div class="add"><span class="ln">19</span><span class="m">+</span><span><ins>   ![](learn-media:881 "Set the project CRS before adding layers")</ins></span></div>
+      <div class="hunk"><span class="ln"></span><span class="m"></span><span>@@ Extract OSM data with QuickOSM @@</span></div>
+      <div class="add"><span class="ln">34</span><span class="m">+</span><span><ins>:::warning Large areas</ins></span></div>
+      <div class="add"><span class="ln">35</span><span class="m">+</span><span><ins>QuickOSM times out above a province. Download a [[product:5521|Geofabrik extract]] instead.</ins></span></div>
+      <div class="add"><span class="ln">36</span><span class="m">+</span><span><ins>:::</ins></span></div>
+    </div>
+    <ul class="lrn-revs">
+      <li><span class="n">#23</span><span>Added the QuickOSM warning<small>L. Demo · today 14:30</small></span><button class="btn btn-ghost btn-sm u-push" type="button">View</button></li>
+      <li><span class="n">#22</span><span>Rewrote "Prepare the workspace" as steps<small>L. Demo · 9 Dec 2026</small></span><button class="btn btn-ghost btn-sm u-push" type="button">Restore</button></li>
+      <li><span class="n">#21</span><span>Autosave recovered<small>L. Demo · 9 Dec 2026</small></span><button class="btn btn-ghost btn-sm u-push" type="button">Restore</button></li>
+      <li><span class="n">#20</span><span>Fixed link to the colour palette (minor)<small>K. Example · 3 Mar 2026 · published as minor edit</small></span><button class="btn btn-ghost btn-sm u-push" type="button">Restore</button></li>
+      <li><span class="n">#19</span><span>Published after review by M. Placeholder<small>K. Example · 12 Dec 2025</small></span><button class="btn btn-ghost btn-sm u-push" type="button">Restore</button></li>
+    </ul>
+    <p class="lrn-note">Restoring never deletes history: it saves the old text as a new revision (#24), which then goes through review like any other change.</p>
+  </div>
+</div>
+
+<script>
+/* Mockup behaviour only. In the Portal this is an Alpine component (learnEditor) plus htmx:
+   POST /learn/render for the preview, POST /learn/<id>/autosave, GET /learn/refs for [[ . */
+(function(){
+  const root=document.documentElement;
+  const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>[...el.querySelectorAll(s)];
+  function setPressed(attr,val){$$(`[${attr}]`).forEach(b=>b.setAttribute('aria-pressed',b.getAttribute(attr)===val))}
+
+  /* doc toggles */
+  function setTheme(t){root.dataset.theme=t;setPressed('data-theme-set',t)}
+  $$('[data-theme-set]').forEach(b=>b.onclick=()=>setTheme(b.dataset.themeSet));
+  $$('[data-toggle-theme]').forEach(b=>b.onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark'));
+  $$('[data-dir-set]').forEach(b=>b.onclick=()=>{root.dir=b.dataset.dirSet;root.lang=b.dataset.dirSet==='rtl'?'ar':'en';setPressed('data-dir-set',b.dataset.dirSet)});
+  $$('[data-density-set]').forEach(b=>b.onclick=()=>{root.dataset.density=b.dataset.densitySet;setPressed('data-density-set',b.dataset.densitySet)});
+  if(matchMedia('(prefers-color-scheme: dark)').matches) setTheme('dark');
+
+  /* generic segmented controls and filter chips */
+  $$('.seg button').forEach(b=>{if(!b.closest('.doc-bar'))b.addEventListener('click',()=>b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)))});
+  $$('button.tag').forEach(b=>b.addEventListener('click',()=>{
+    if(b.closest('.lrn-pvbar')){b.parentElement.querySelectorAll('button.tag').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+    b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')}));
+
+  /* screens */
+  function show(name){
+    $$('[data-screen]').forEach(s=>s.hidden=s.dataset.screen!==name);
+    $$('[data-crumbs]').forEach(s=>s.hidden=s.dataset.crumbs!==name);
+    setPressed('data-screen-set',name);
+  }
+  $$('[data-screen-set]').forEach(b=>b.onclick=()=>show(b.dataset.screenSet));
+  $$('[data-screen-link]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(a.dataset.screenLink);$('#mock').scrollIntoView()}));
+
+  /* write / split / preview */
+  const ed=$('#editor');
+  $$('[data-mode-set]').forEach(b=>b.addEventListener('click',()=>{ed.dataset.mode=b.dataset.modeSet}));
+
+  /* toolbar: wrap the selection or insert a snippet at the caret */
+  const ta=$('#ed-body');
+  const SNIP={
+    h2:['\n## ','Section heading','\n'], h3:['\n### ','Subsection','\n'],
+    bold:['**','bold text','**'], italic:['_','italic text','_'], code:['`','code','`'],
+    link:['[','link text','](https://)'], ul:['\n- ','item','\n'], ol:['\n1. ','First step','\n'],
+    task:['\n- [ ] ','to do','\n'], quote:['\n> ','quote','\n'],
+    codeblock:['\n```python\n','print("hello")','\n```\n'],
+    table:['\n| Column | Column |\n|---|---|\n| ','cell',' | cell |\n'],
+    image:['\n![','Describe the image for someone who cannot see it','](learn-media:new "Caption")\n'],
+    file:['\n::download[','product:1234',']\n'],
+    callout:['\n:::note ','Title','\nText of the note.\n:::\n'],
+    details:['\n:::details ','Show more','\nHidden content.\n:::\n'],
+    embed:['\n::embed[','Video title','](https://www.youtube.com/watch?v=...)\n'],
+    ref:['[[','product:',']]']
+  };
+  $$('[data-ins]').forEach(b=>b.addEventListener('click',()=>{
+    const [pre,def,post]=SNIP[b.dataset.ins]; const s=ta.selectionStart,e=ta.selectionEnd;
+    const sel=ta.value.slice(s,e)||def;
+    ta.setRangeText(pre+sel+post,s,e,'end');
+    ta.focus(); ta.setSelectionRange(s+pre.length,s+pre.length+sel.length);
+    ta.dispatchEvent(new Event('input'));
+  }));
+
+  /* word count and a fake autosave status */
+  const wc=$('[data-wc]'), saved=$('[data-saved]'); let t;
+  ta.addEventListener('input',()=>{
+    wc.textContent=(ta.value.trim().split(/\s+/).length)+' words';
+    saved.textContent='Saving…'; clearTimeout(t);
+    t=setTimeout(()=>{const d=new Date();saved.textContent='Draft saved '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},900);
+  });
+  wc.textContent=(ta.value.trim().split(/\s+/).length)+' words';
+
+  /* [[ autocomplete demo */
+  const ac=$('[data-ac]');
+  $('[data-ac-close]').onclick=()=>{ac.hidden=true;ta.focus()};
+  $$('[role="option"]',ac).forEach(o=>o.onclick=()=>{
+    ta.value=ta.value.replace(/\[\[pro$/,'[['+o.querySelector('.k').textContent+']]');
+    ac.hidden=true; ta.focus(); ta.dispatchEvent(new Event('input'));
+  });
+
+  /* history drawer */
+  const dr=$('[data-history]'), scrim=$('[data-history-scrim]'); let opener=null;
+  function openH(e){opener=e.currentTarget;dr.hidden=false;scrim.hidden=false;$('[data-close-history]').focus()}
+  function closeH(){dr.hidden=true;scrim.hidden=true;opener&&opener.focus()}
+  $$('[data-open-history]').forEach(b=>b.onclick=openH);
+  $('[data-close-history]').onclick=closeH; scrim.onclick=closeH;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!dr.hidden)closeH();else if(!ac.hidden)ac.hidden=true}});
+})();
+</script>
+</body>
+</html>

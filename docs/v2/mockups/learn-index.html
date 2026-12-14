@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light" data-view="visitor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>SIMS Learn · Guides for information management in emergencies</title>
+<!-- SEO head as the Portal would render it (docs/v2/learn/03-reader.md section 9). This mockup itself is not published. -->
+<meta name="description" content="Step-by-step guides, checklists and standards for humanitarian information management, written by SIMS members.">
+<link rel="canonical" href="https://rcrcsims.org/learn">
+<meta property="og:site_name" content="SIMS Learn">
+<meta property="og:title" content="SIMS Learn">
+<meta property="og:description" content="Step-by-step guides, checklists and standards for humanitarian information management, written by SIMS members.">
+<meta property="og:url" content="https://rcrcsims.org/learn">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://rcrcsims.org/static/learn/card.png">
+<link rel="alternate" type="application/atom+xml" title="SIMS Learn: new and updated guides" href="https://rcrcsims.org/learn/feed.xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"SIMS Learn","url":"https://rcrcsims.org/learn","potentialAction":{"@type":"SearchAction","target":"https://rcrcsims.org/learn/search?q={q}","query-input":"required name=q"}}</script>
+<!-- Mockup only: optional web font; everything falls back to system-ui offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ==== SIMS 2.0 tokens (docs/v2/02-design-language.md section 3.9 / static/css/v2/tokens.css) ==== */
+:root{
+  --red-50:#FEF2F3;--red-100:#FDE3E5;--red-200:#FAC4C9;--red-300:#F48F99;--red-400:#FF6B76;
+  --red-500:#E02B3A;--red-600:#C8102E;--red-700:#A30D25;--red-800:#7E0B1E;--red-900:#3C1218;
+  --n-0:#FFFFFF;--n-25:#FAFBFC;--n-50:#F5F6F8;--n-100:#EEF0F3;--n-200:#DDE1E6;--n-300:#C3C9D1;
+  --n-400:#98A2AE;--n-500:#6F7885;--n-550:#646E78;--n-600:#5B6470;--n-700:#3A424D;--n-800:#242A33;--n-850:#1A1F27;
+  --n-900:#171B22;--n-950:#12161C;
+  --viz-1:#3D6FE0;--viz-2:#E59400;--viz-3:#2E9E62;--viz-4:#8A5CD1;--viz-5:#0F9BA8;--viz-6:#6F7885;
+  --seq-1:#EEF0F3;--seq-2:#C9D6F5;--seq-3:#8FAEF0;--seq-4:#3D6FE0;--seq-5:#1D3F94;
+
+  --font-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  --font-arabic:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --lh-scale:1;
+  --fs-2xs:.6875rem;--fs-xs:.75rem;--fs-sm:.875rem;--fs-md:1rem;--fs-lg:1.125rem;
+  --fs-xl:1.375rem;--fs-2xl:1.75rem;--fs-3xl:2.25rem;--fs-4xl:3rem;
+  --lh-xs:calc(1rem*var(--lh-scale));--lh-sm:calc(1.25rem*var(--lh-scale));--lh-md:calc(1.5rem*var(--lh-scale));
+  --lh-lg:calc(1.75rem*var(--lh-scale));--lh-2xl:calc(2.25rem*var(--lh-scale));--lh-3xl:calc(2.75rem*var(--lh-scale));
+
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;
+  --space-8:2rem;--space-10:2.5rem;--space-12:3rem;--space-16:4rem;
+  --radius-xs:3px;--radius-sm:6px;--radius-md:8px;--radius-lg:12px;--radius-full:999px;
+  --dur-fast:120ms;--dur-base:200ms;--dur-slow:320ms;
+  --ease-standard:cubic-bezier(.2,0,0,1);--ease-enter:cubic-bezier(0,0,.2,1);--ease-exit:cubic-bezier(.4,0,1,1);
+  --z-sticky:100;--z-dropdown:300;--z-overlay:400;--z-modal:500;--z-toast:600;
+  --sidebar-w:248px;--rail-w:300px;--row-h:44px;--card-pad:var(--space-5);
+
+  color-scheme:light;
+  --color-bg:var(--n-25);--color-surface:var(--n-0);--color-surface-sunken:var(--n-50);
+  --color-surface-raised:var(--n-0);--color-surface-hover:var(--n-100);
+  --color-border:var(--n-200);--color-border-strong:var(--n-300);
+  --color-text:var(--n-900);--color-text-muted:var(--n-600);--color-text-subtle:var(--n-550);
+  --color-link:var(--n-900);--color-link-accent:var(--red-700);
+  --color-brand:var(--red-600);--color-brand-hover:var(--red-700);--color-brand-pressed:var(--red-800);
+  --color-brand-tint:var(--red-50);--color-focus:#1D4FC4;
+  --color-shell:var(--n-950);--color-shell-text:#C9CED6;
+  --elev-1:0 1px 2px rgb(16 24 40/.06),0 1px 3px rgb(16 24 40/.08);
+  --elev-2:0 4px 8px -2px rgb(16 24 40/.10),0 2px 4px -2px rgb(16 24 40/.06);
+  --elev-3:0 20px 24px -4px rgb(16 24 40/.10),0 8px 8px -4px rgb(16 24 40/.04);
+  --map-land:#F1F2F4;--map-water:#DCE6F2;--map-border:#C3C9D1;
+
+  --st-active-fg:#A30D25;--st-active-bg:#FDECEE;--st-active-solid:#C8102E;
+  --st-alert-fg:#8A4B00;--st-alert-bg:#FFF1D6;--st-alert-solid:#E59400;
+  --st-closed-fg:#4A525D;--st-closed-bg:#EEF0F3;--st-closed-solid:#6F7885;
+  --st-success-fg:#136C42;--st-success-bg:#E3F4EA;--st-success-solid:#2E9E62;
+  --st-warning-fg:#8A4B00;--st-warning-bg:#FFF1D6;--st-warning-solid:#E59400;
+  --st-info-fg:#1D4FC4;--st-info-bg:#E7EEFD;--st-info-solid:#3D6FE0;
+  --st-danger-fg:#B4152B;--st-danger-bg:#FDECEE;--st-danger-solid:#C8102E;
+  --st-neutral-fg:#4A525D;--st-neutral-bg:#EEF0F3;--st-neutral-solid:#C3C9D1;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --color-bg:var(--n-950);--color-surface:var(--n-850);--color-surface-sunken:#0E1116;
+  --color-surface-raised:var(--n-800);--color-surface-hover:#222833;
+  --color-border:#2C333D;--color-border-strong:var(--n-700);
+  --color-text:#E6E9ED;--color-text-muted:var(--n-400);--color-text-subtle:#8A93A0;
+  --color-link:#E6E9ED;--color-link-accent:var(--red-400);
+  --color-brand-hover:#DB1F3B;--color-brand-tint:var(--red-900);--color-focus:#8FB2FF;
+  --color-shell:#0B0E12;
+  --elev-1:0 0 0 1px #2C333D;
+  --elev-2:0 4px 12px rgb(0 0 0/.40),inset 0 1px 0 rgb(255 255 255/.04);
+  --elev-3:0 24px 48px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.05);
+  --map-land:#1E242C;--map-water:#12161C;--map-border:#3A424D;
+  --st-active-fg:#FF8F98;--st-active-bg:#3C1218;
+  --st-alert-fg:#FFC266;--st-alert-bg:#3A2A0E;
+  --st-closed-fg:#B7BFC9;--st-closed-bg:#242A33;
+  --st-success-fg:#6EDB9F;--st-success-bg:#123323;
+  --st-warning-fg:#FFC266;--st-warning-bg:#3A2A0E;
+  --st-info-fg:#8FB2FF;--st-info-bg:#14254A;
+  --st-danger-fg:#FF8F98;--st-danger-bg:#3C1218;
+  --st-neutral-fg:#B7BFC9;--st-neutral-bg:#242A33;--st-neutral-solid:#4D5560;
+}
+:root[dir="rtl"]{--font-sans:var(--font-arabic);--lh-scale:1.15}
+[data-density="compact"]{--row-h:32px;--card-pad:var(--space-4)}
+@media (prefers-reduced-motion:reduce){:root{--dur-fast:0ms;--dur-base:0ms;--dur-slow:0ms}.pulse::after{animation:none!important}}
+
+/* ==== base (as static/css/v2/base.css) ==== */
+*,*::before,*::after{box-sizing:border-box}
+html{font-family:var(--font-sans);font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--color-bg);color:var(--color-text);font-size:var(--fs-md);line-height:var(--lh-md);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;font-weight:600}
+p{margin:0}
+a{color:var(--color-link);text-decoration:none;font-weight:500}
+a:hover{text-decoration:underline;text-underline-offset:2px}
+:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px;border-radius:var(--radius-xs)}
+code,kbd,pre{font-family:var(--font-mono)}
+img,svg,video{max-width:100%}
+.ui-icon{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}
+.ui-icon--sm{width:1em;height:1em;vertical-align:-.125em}
+[dir="rtl"] .ui-icon--dir{transform:scaleX(-1)}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+.ui-skip{position:absolute;inset-inline-start:var(--space-4);inset-block-start:-100px;z-index:999;padding:var(--space-2) var(--space-4);background:var(--color-surface-raised);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm)}
+.ui-skip:focus{inset-block-start:var(--space-2)}
+.u-muted{color:var(--color-text-muted)}.u-subtle{color:var(--color-text-subtle)}
+.u-mono{font-family:var(--font-mono);font-size:.92em}.u-num{font-variant-numeric:tabular-nums}
+.u-overline{font-size:var(--fs-2xs);line-height:var(--lh-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-muted)}
+[dir="rtl"] .u-overline{letter-spacing:0;text-transform:none;font-size:var(--fs-xs)}
+.u-cluster{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+
+/* ==== doc chrome (not part of the product) ==== */
+.doc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-4);padding:var(--space-3) var(--space-6);background:var(--n-950);color:#C9CED6;font-size:var(--fs-sm);border-block-end:1px solid #232933}
+.doc-bar h1{font-size:var(--fs-sm);color:#fff}
+.doc-bar a{color:#E6E9ED}
+.doc-bar .toggles{margin-inline-start:auto;display:flex;gap:var(--space-2);flex-wrap:wrap}
+.doc-bar .seg{border-color:#3A424D}
+.doc-bar .seg button{color:#98A2AE;height:30px}
+.doc-bar .seg button+button{border-color:#3A424D}
+.doc-bar .seg button[aria-pressed="true"]{background:#242A33;color:#fff}
+.doc-bar :focus-visible{outline-color:#8FB2FF}
+.seg{display:inline-flex;border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:0 var(--space-3);height:34px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--color-text-muted)}
+.seg button+button{border-inline-start:1px solid var(--color-border-strong)}
+.seg button[aria-pressed="true"]{background:var(--color-surface-hover);color:var(--color-text);font-weight:500}
+.seg button:focus-visible{outline:3px solid var(--color-focus);outline-offset:-3px}
+.doc-note{max-width:1200px;margin:0 auto;padding:var(--space-2) var(--space-6);font-size:var(--fs-xs);color:var(--color-text-subtle)}
+
+/* ==== components (as static/css/v2/components.css) ==== */
+.ui-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:40px;padding:0 var(--space-4);border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--color-text);font:500 var(--fs-sm)/1.2 var(--font-sans);white-space:nowrap;cursor:pointer;text-decoration:none!important;transition:background-color var(--dur-fast) var(--ease-standard),border-color var(--dur-fast)}
+.ui-btn--primary{background:var(--color-brand);color:#fff}
+.ui-btn--primary:hover{background:var(--color-brand-hover)}
+.ui-btn--secondary{background:var(--color-surface);color:var(--color-text);border-color:var(--color-border-strong)}
+.ui-btn--secondary:hover{background:var(--color-surface-hover)}
+.ui-btn--ghost{color:var(--color-text-muted)}
+.ui-btn--ghost:hover{background:var(--color-surface-hover);color:var(--color-text)}
+.ui-btn--sm{min-height:32px;padding-inline:var(--space-3)}
+.ui-btn--lg{min-height:48px;padding-inline:var(--space-5);font-size:var(--fs-md)}
+.ui-btn--icon{width:40px;padding:0}.ui-btn--sm.ui-btn--icon{width:32px}
+.ui-btn[aria-pressed="true"]{background:var(--color-surface-hover);color:var(--color-text);border-color:var(--color-border-strong)}
+@media (pointer:coarse){.ui-btn{min-height:44px}.ui-btn--icon,.ui-btn--sm.ui-btn--icon{width:44px}}
+
+.ui-badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding-inline:var(--space-2);border-radius:var(--radius-xs);font-size:var(--fs-xs);font-weight:500;line-height:1;white-space:nowrap;color:var(--st-neutral-fg);background:var(--st-neutral-bg)}
+.ui-badge .ui-icon{width:13px;height:13px;stroke-width:2.2}
+.ui-badge--success{color:var(--st-success-fg);background:var(--st-success-bg)}
+.ui-badge--warning{color:var(--st-warning-fg);background:var(--st-warning-bg)}
+.ui-badge--info{color:var(--st-info-fg);background:var(--st-info-bg)}
+.ui-badge--active{color:var(--st-active-fg);background:var(--st-active-bg)}
+.ui-tag{display:inline-flex;align-items:center;gap:var(--space-1);height:24px;padding-inline:var(--space-2);border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--radius-sm);font-size:var(--fs-xs);color:var(--color-text);white-space:nowrap;font-weight:400}
+a.ui-tag:hover{border-color:var(--color-border-strong);text-decoration:none}
+.ui-chip{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:32px;padding-inline:var(--space-3);border:1px solid var(--color-border-strong);border-radius:var(--radius-full);background:var(--color-surface);font-size:var(--fs-sm);color:var(--color-text);cursor:pointer;white-space:nowrap}
+.ui-chip:hover{background:var(--color-surface-hover)}
+.ui-chip[aria-pressed="true"]{background:var(--color-text);border-color:var(--color-text);color:var(--color-surface)}
+.ui-chip:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.ui-count{display:inline-block;min-width:20px;padding:0 6px;border-radius:var(--radius-full);background:var(--color-tag-bg,var(--n-100));color:var(--color-tag-fg,var(--n-700));font-size:var(--fs-2xs);font-weight:600;text-align:center;line-height:18px;font-variant-numeric:tabular-nums}
+:root{--color-tag-bg:var(--n-100);--color-tag-fg:var(--n-700)}
+:root[data-theme="dark"]{--color-tag-bg:var(--n-800);--color-tag-fg:var(--n-200)}
+.ui-chip[aria-pressed="true"] .ui-count{background:transparent;color:inherit}
+kbd.ui-kbd,.lrn-prose kbd{font-family:var(--font-mono);font-size:.8em;padding:1px 5px;border:1px solid var(--color-border-strong);border-block-end-width:2px;border-radius:var(--radius-xs);color:var(--color-text);background:var(--color-surface);white-space:nowrap}
+.ui-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--card-pad)}
+.ui-card--link{position:relative;transition:border-color var(--dur-fast),box-shadow var(--dur-fast)}
+.ui-card--link:hover{border-color:var(--color-border-strong);box-shadow:var(--elev-1)}
+.ui-card--link:focus-within{border-color:var(--color-border-strong)}
+.ui-stretched::after{content:"";position:absolute;inset:0;border-radius:var(--radius-md)}
+.ui-avatar{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--radius-full);background:var(--n-100);color:var(--n-700);font-size:var(--fs-xs);font-weight:600;flex:none;font-style:normal}
+:root[data-theme="dark"] .ui-avatar{background:var(--n-800);color:var(--n-200)}
+.ui-avatar--20{width:20px;height:20px;font-size:9px}.ui-avatar--24{width:24px;height:24px;font-size:10px}.ui-avatar--40{width:40px;height:40px}
+.ui-avatars{display:inline-flex}.ui-avatars .ui-avatar{box-shadow:0 0 0 2px var(--color-bg)}.ui-avatars .ui-avatar+.ui-avatar{margin-inline-start:-8px}
+.ui-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);margin-block-end:var(--space-4)}
+.ui-section-head__title{font-size:var(--fs-lg);line-height:var(--lh-lg)}
+.ui-section-head__link{font-size:var(--fs-sm);display:inline-flex;align-items:center;gap:var(--space-1);white-space:nowrap}
+.ui-input{height:40px;width:100%;padding-inline:var(--space-3);border:1px solid var(--color-border-strong);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font:var(--fs-md) var(--font-sans)}
+.ui-input:focus{outline:none;border-color:var(--color-focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-focus) 35%,transparent)}
+.ui-alert{display:flex;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);font-size:var(--fs-sm);background:var(--st-neutral-bg);color:var(--color-text)}
+.ui-toasts{position:fixed;inset-block-end:var(--space-6);inset-inline-end:var(--space-6);display:flex;flex-direction:column;gap:var(--space-2);z-index:var(--z-toast)}
+.ui-toast{display:flex;align-items:center;gap:var(--space-3);width:min(360px,90vw);padding:var(--space-3) var(--space-4);background:var(--color-surface-raised);border:1px solid var(--color-border);border-inline-start:4px solid var(--st-success-solid);border-radius:var(--radius-md);box-shadow:var(--elev-2);font-size:var(--fs-sm);animation:tin var(--dur-base) var(--ease-enter)}
+.ui-toast>.ui-icon{color:var(--st-success-fg)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+@media (max-width:767px){.ui-toasts{inset-inline:var(--space-4);inset-block-end:var(--space-4);align-items:center}}
+
+/* ==== shell (as static/css/v2/shell.css, trimmed) ==== */
+.app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100vh}
+:root[data-view="visitor"] .app{grid-template-columns:minmax(0,1fr)}
+:root[data-view="visitor"] .member-only{display:none!important}
+:root[data-view="member"] .visitor-only{display:none!important}
+.app-main{display:flex;flex-direction:column;min-width:0}
+.app-sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;padding:var(--space-3);background:var(--color-shell);color:var(--color-shell-text);font-size:var(--fs-sm);overflow-y:auto}
+.app-sidebar :focus-visible{outline-color:#8FB2FF}
+.app-brand{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-2) var(--space-4);color:#fff;font-weight:600;font-size:var(--fs-md)}
+.app-mark{width:28px;height:28px;border-radius:var(--radius-sm);background:var(--red-600);display:grid;place-items:center;color:#fff;flex:none}
+.app-mark .ui-icon{width:18px;height:18px;stroke-width:2.5}
+.app-nav__link{position:relative;display:flex;align-items:center;gap:var(--space-3);min-height:36px;padding-inline:var(--space-3);border-radius:var(--radius-sm);color:var(--color-shell-text);font-weight:500;text-decoration:none!important}
+.app-nav__link:hover{background:#1C222B;color:#fff}
+.app-nav__link[aria-current]{background:var(--n-800);color:#fff}
+.app-nav__link[aria-current]::before{content:"";position:absolute;inset-inline-start:0;inset-block:8px;width:3px;border-radius:2px;background:var(--red-500)}
+.app-nav__sect{font-size:var(--fs-2xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A93A0;padding:var(--space-5) var(--space-3) var(--space-1)}
+.app-em-dot{width:8px;height:8px;margin-inline:6px;border-radius:var(--radius-full);background:var(--red-500);flex:none}
+.app-topbar{position:sticky;top:0;z-index:var(--z-sticky);display:flex;align-items:center;gap:var(--space-2);height:var(--topbar-h);padding-inline:var(--page-gutter);background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+.crumbs{flex:1;display:flex;align-items:center;gap:var(--space-2);min-width:0;font-size:var(--fs-sm);color:var(--color-text-muted)}
+.crumbs a{color:var(--color-text-muted);font-weight:400}
+.crumbs [aria-current]{color:var(--color-text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-cmdk{display:flex;align-items:center;gap:var(--space-2);width:280px;height:36px;padding-inline:var(--space-3) var(--space-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface-sunken);color:var(--color-text-subtle);font:var(--fs-sm) var(--font-sans);cursor:pointer}
+.app-cmdk kbd{margin-inline-start:auto}
+.app-footer{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;min-height:48px;padding:var(--space-2) var(--page-gutter);border-block-start:1px solid var(--color-border);color:var(--color-text-subtle);font-size:var(--fs-xs)}
+.site-header{position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in srgb,var(--color-surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(8px);border-block-end:1px solid var(--color-border)}
+.site-header__inner{display:flex;align-items:center;gap:var(--space-4);max-width:var(--content-max);height:64px;margin-inline:auto;padding-inline:var(--page-gutter)}
+.site-brand{display:inline-flex;align-items:center;gap:var(--space-3);color:var(--color-text)}
+.site-brand:hover{text-decoration:none}
+.site-brand__text{display:flex;flex-direction:column;line-height:1.2}
+.site-brand__sub{color:var(--color-text-muted);font-size:var(--fs-xs);font-weight:400}
+.site-nav{margin-inline-start:auto}
+.site-nav ul{display:flex;align-items:center;gap:var(--space-1);margin:0;padding:0;list-style:none}
+.site-nav a{display:inline-flex;align-items:center;height:36px;padding-inline:var(--space-3);border-radius:var(--radius-sm);color:var(--color-text-muted);font-size:var(--fs-sm)}
+.site-nav a:hover{color:var(--color-text);background:var(--color-surface-hover);text-decoration:none}
+.site-nav a[aria-current="page"]{color:var(--color-text);box-shadow:inset 0 -2px 0 var(--color-text);border-radius:0}
+.site-nav a.ui-btn--primary{color:#fff;margin-inline-start:var(--space-2)}
+.site-footer{margin-block-start:auto;background:var(--n-950);color:#C9CED6;font-size:var(--fs-sm)}
+.site-footer__inner{display:grid;gap:var(--space-8);grid-template-columns:2fr 1fr 1fr;max-width:var(--content-max);margin-inline:auto;padding:var(--space-10) var(--page-gutter) var(--space-8)}
+.site-footer h2{margin:0 0 var(--space-3);color:#8A93A0;font-size:var(--fs-2xs);letter-spacing:.04em;text-transform:uppercase}
+.site-footer ul{margin:0;padding:0;list-style:none;display:grid;gap:var(--space-2)}
+.site-footer a{color:#E6E9ED;font-weight:400}
+.site-footer :focus-visible{outline-color:#8FB2FF}
+.site-footer__legal{border-block-start:1px solid #232933;padding:var(--space-4) var(--page-gutter);text-align:center;color:#8A93A0;font-size:var(--fs-xs)}
+@media (min-width:768px) and (max-width:1023px){
+  :root[data-view="member"] .app{grid-template-columns:64px minmax(0,1fr)}
+  .app-sidebar .lbl,.app-nav__sect,.app-brand .lbl{display:none}
+  .app-nav__link{justify-content:center;padding:0}
+  .app-cmdk{width:200px}
+}
+@media (max-width:767px){
+  :root[data-view="member"] .app{grid-template-columns:minmax(0,1fr)}
+  .app-sidebar{display:none}
+  .app-cmdk{width:40px;padding:0;justify-content:center;background:transparent;border-color:transparent}.app-cmdk .lbl,.app-cmdk kbd{display:none}
+  .site-nav{display:none}
+  .site-brand__sub{display:none}
+  .site-footer__inner{grid-template-columns:1fr}
+  .menu-btn{display:inline-flex!important}
+}
+.menu-btn{display:none!important}
+
+/* ==== Learn (proposed static/css/v2/pages/learn.css). Prefix: learn- (matches 02-editor.md: learn-callout, learn-steps) ==== */
+:root{
+  --topbar-h:56px;--page-gutter:var(--space-8);
+  /* reader component tokens (docs/v2/learn/03-reader.md section 4) */
+  --prose-fs:var(--fs-lg);           /* 18px desktop */
+  --prose-lh:1.75rem;                /* 28px: 1.56 */
+  --prose-measure:68ch;
+  --prose-fg:var(--color-text);
+  --prose-gap:1.25em;
+  --code-bg:var(--n-50);--code-bar:var(--n-100);--code-fg:var(--n-900);
+  --syn-comment:#646E78;--syn-keyword:#6B3FB0;--syn-string:#136C42;--syn-number:#8A4B00;--syn-func:#1D4FC4;--syn-attr:#0B6E78;--syn-hl:color-mix(in srgb,var(--viz-2) 14%,transparent);
+  --shot-dim:none;
+  /* topic hues reuse the data-viz palette, always with an icon and a word */
+  --topic-hue:var(--viz-6);
+}
+:root[data-theme="dark"]{
+  --prose-fg:#D5DAE0;                /* 12.9:1 on the page: a step below UI text to cut halation */
+  --code-bg:#0E1116;--code-bar:#161B22;--code-fg:#E6E9ED;
+  --syn-comment:#8A93A0;--syn-keyword:#C9A2F2;--syn-string:#7FD1A8;--syn-number:#E6B450;--syn-func:#9CC2FF;--syn-attr:#5DC8D2;--syn-hl:color-mix(in srgb,var(--viz-2) 18%,transparent);
+  --shot-dim:brightness(.88) contrast(1.04);
+}
+@media (max-width:767px){:root{--page-gutter:var(--space-4);--prose-fs:1.0625rem;--prose-lh:1.75rem}}
+:root[dir="rtl"]{--prose-lh:calc(1.75rem*1.15)}
+[data-topic="geo"]{--topic-hue:var(--viz-1)}[data-topic="data"]{--topic-hue:var(--viz-5)}[data-topic="collect"]{--topic-hue:var(--viz-3)}
+[data-topic="design"]{--topic-hue:var(--viz-4)}[data-topic="coord"]{--topic-hue:var(--viz-2)}[data-topic="web"]{--topic-hue:var(--viz-1)}
+[data-topic="portal"]{--topic-hue:var(--viz-6)}[data-topic="standards"]{--topic-hue:var(--viz-5)}[data-topic="style"]{--topic-hue:var(--viz-4)}
+.learn-topic-ic{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--topic-hue) 14%,var(--color-surface));color:color-mix(in srgb,var(--topic-hue) 70%,var(--color-text));flex:none}
+.learn-topic-ic .ui-icon{width:20px;height:20px}
+.learn-topic-ic--sm{width:24px;height:24px;border-radius:var(--radius-xs)}.learn-topic-ic--sm .ui-icon{width:14px;height:14px}
+
+main{display:block}
+main:focus{outline:none}
+.learn-wrap{width:100%;max-width:1200px;margin-inline:auto;padding:var(--space-6) var(--page-gutter) var(--space-16)}
+
+/* ---------- reading progress (decorative; the TOC carries position for AT) ---------- */
+.learn-progress{position:fixed;inset-inline:0;inset-block-start:0;height:3px;z-index:calc(var(--z-sticky) + 1);pointer-events:none}
+.learn-progress span{display:block;height:100%;width:0;background:var(--viz-1);transform-origin:0 50%}
+[dir="rtl"] .learn-progress span{margin-inline-start:auto}
+
+/* ---------- article layout: column + rail, decided by the space the page actually has ---------- */
+.learn-layout{container-type:inline-size;container-name:lrn}
+.learn-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-10)}
+.learn-rail{display:none}
+@container lrn (min-width:1000px){
+  .learn-grid{grid-template-columns:minmax(0,720px) 256px;justify-content:space-between;gap:var(--space-12)}
+  .learn-rail{display:flex;flex-direction:column;gap:var(--space-5);position:sticky;inset-block-start:calc(var(--topbar-h) + var(--space-6));align-self:start;max-height:calc(100vh - var(--topbar-h) - var(--space-10));overflow:auto;padding-block-end:var(--space-4);scrollbar-width:thin}
+  .learn-toc-inline{display:none}
+}
+:root[data-view="visitor"] .learn-rail{inset-block-start:calc(64px + var(--space-6))}
+.learn-article{min-width:0}
+
+/* breadcrumb for visitors (members see it in the top bar) */
+.learn-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2);margin:0 0 var(--space-5);padding:0;list-style:none;font-size:var(--fs-sm);color:var(--color-text-muted)}
+.learn-crumbs a{color:var(--color-text-muted);font-weight:400}
+.learn-crumbs li{display:inline-flex;align-items:center;gap:var(--space-2)}
+.learn-crumbs li+li::before{content:"/";color:var(--color-text-subtle)}
+
+/* ---------- article header ---------- */
+.learn-head{padding-block-end:var(--space-6);border-block-end:1px solid var(--color-border);margin-block-end:var(--space-8)}
+.learn-head .eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-block-end:var(--space-3)}
+.learn-head .eyebrow a.topic{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);color:var(--color-text)}
+.learn-head h1{font-size:var(--fs-3xl);line-height:var(--lh-3xl);letter-spacing:-.015em;text-wrap:balance;max-inline-size:24ch}
+[dir="rtl"] .learn-head h1{letter-spacing:0}
+.learn-lead{margin-block-start:var(--space-3);font-size:var(--fs-lg);line-height:var(--lh-lg);color:var(--color-text-muted);max-inline-size:62ch}
+.learn-byline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-5);margin-block-start:var(--space-5);font-size:var(--fs-sm)}
+.learn-person{display:inline-flex;align-items:center;gap:var(--space-2);min-width:0}
+.learn-person a{font-weight:500}
+.learn-person small{display:block;color:var(--color-text-muted);font-size:var(--fs-xs);line-height:1.2;font-weight:400}
+.learn-meta{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);margin:var(--space-4) 0 0;padding:0;list-style:none;font-size:var(--fs-sm);color:var(--color-text-muted)}
+.learn-meta li{display:inline-flex;align-items:center;gap:6px}
+.learn-meta strong{color:var(--color-text);font-weight:500}
+.learn-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-block-start:var(--space-5)}
+.learn-pathbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);margin-block-start:var(--space-5);padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);font-size:var(--fs-sm)}
+.learn-pathbar .steps{display:flex;gap:4px;margin-inline-start:auto}
+.learn-pathbar .steps a{width:22px;height:6px;border-radius:3px;background:var(--color-border-strong)}
+.learn-pathbar .steps a.done{background:var(--st-success-solid)}
+.learn-pathbar .steps a[aria-current]{background:var(--color-text)}
+
+/* stale-content notice */
+.learn-stale{margin-block-start:var(--space-5)}
+
+/* inline TOC (below the rail breakpoint) */
+.learn-toc-inline{margin-block-end:var(--space-8);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface)}
+.learn-toc-inline summary{display:flex;align-items:center;gap:var(--space-2);min-height:48px;padding-inline:var(--space-4);cursor:pointer;font-weight:500;font-size:var(--fs-sm);list-style:none}
+.learn-toc-inline summary::-webkit-details-marker{display:none}
+.learn-toc-inline summary .ui-icon:last-child{margin-inline-start:auto;transition:transform var(--dur-fast)}
+.learn-toc-inline[open] summary .ui-icon:last-child{transform:rotate(180deg)}
+.learn-toc-inline .learn-toc{padding:0 var(--space-4) var(--space-4)}
+
+/* ---------- TOC ---------- */
+.learn-toc ol{list-style:none;margin:0;padding:0;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.learn-toc ol ol{padding-inline-start:var(--space-4)}
+.learn-toc a{display:block;padding:6px var(--space-3);border-inline-start:2px solid var(--color-border);color:var(--color-text-muted);font-weight:400}
+.learn-toc a:hover{color:var(--color-text);text-decoration:none;border-color:var(--color-border-strong)}
+.learn-toc a[aria-current="location"]{color:var(--color-text);font-weight:500;border-color:var(--color-text)}
+.learn-rail .u-overline{margin-block-end:var(--space-2)}
+.learn-railcard{padding:var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);font-size:var(--fs-sm)}
+.learn-railcard ol{list-style:none;margin:var(--space-2) 0 0;padding:0;display:grid;gap:2px}
+.learn-railcard li a{display:flex;gap:var(--space-2);align-items:flex-start;padding:6px 0;font-weight:400;color:var(--color-text-muted);line-height:1.35}
+.learn-railcard li a[aria-current]{color:var(--color-text);font-weight:500}
+.learn-railcard li .n{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:var(--radius-full);border:1.5px solid var(--color-border-strong);font-size:var(--fs-2xs);font-weight:600;font-variant-numeric:tabular-nums}
+.learn-railcard li .n.done{background:var(--st-success-solid);border-color:var(--st-success-solid);color:#fff}
+.learn-railcard li a[aria-current] .n{border-color:var(--color-text);background:var(--color-text);color:var(--color-surface)}
+.learn-railcard .links{list-style:none;margin:var(--space-2) 0 0;padding:0;display:grid;gap:var(--space-2)}
+.learn-railcard .links a{display:flex;gap:var(--space-2);align-items:center;font-weight:500}
+
+/* ---------- PROSE: the long-form reading surface ---------- */
+.learn-prose{font-size:var(--prose-fs);line-height:var(--prose-lh);color:var(--prose-fg);max-inline-size:var(--prose-measure);overflow-wrap:break-word;hanging-punctuation:first}
+.learn-prose>*+*{margin-block-start:var(--prose-gap)}
+.learn-prose p{margin:0}
+.learn-prose a{color:var(--color-link-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font-weight:400}
+.learn-prose a:hover{text-decoration-thickness:2px}
+.learn-prose a.portal{color:var(--color-link);text-decoration-style:solid}
+.learn-prose strong{font-weight:600;color:var(--color-text)}
+.learn-prose .uiref{font-weight:600;color:var(--color-text)}           /* a button or menu name in a step */
+.learn-prose abbr[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+/* headings: rhythm + anchors */
+.learn-prose h2,.learn-prose h3,.learn-prose h4{position:relative;color:var(--color-text);scroll-margin-block-start:calc(var(--topbar-h) + var(--space-6));text-wrap:balance}
+:root[data-view="visitor"] .learn-prose :is(h2,h3,h4){scroll-margin-block-start:calc(64px + var(--space-6))}
+.learn-prose h2{font-size:var(--fs-xl);line-height:var(--lh-lg);margin-block-start:2.4em;padding-block-start:var(--space-2)}
+.learn-prose h3{font-size:var(--fs-lg);line-height:var(--lh-lg);margin-block-start:1.8em}
+.learn-prose h4{font-size:var(--fs-md);line-height:var(--lh-md);margin-block-start:1.6em}
+.learn-prose :is(h2,h3,h4)+*{margin-block-start:.6em}
+.learn-anchor{display:inline-grid;place-items:center;width:28px;height:28px;margin-inline-start:var(--space-1);vertical-align:middle;border-radius:var(--radius-sm);color:var(--color-text-subtle)!important;text-decoration:none!important;opacity:0;transition:opacity var(--dur-fast)}
+.learn-anchor .ui-icon{width:16px;height:16px}
+:is(h2,h3,h4):hover .learn-anchor,.learn-anchor:focus-visible{opacity:1}
+.learn-anchor:hover{background:var(--color-surface-hover);color:var(--color-text)!important}
+@media (hover:none){.learn-anchor{opacity:.6}}
+/* lists */
+.learn-prose :is(ul,ol){padding-inline-start:1.4em;margin-block-end:0}
+.learn-prose li+li{margin-block-start:.4em}
+.learn-prose li::marker{color:var(--color-text-subtle)}
+.learn-prose ol>li::marker{font-variant-numeric:tabular-nums;font-weight:500}
+/* numbered procedure */
+.learn-prose ol.learn-steps{list-style:none;padding:0;counter-reset:step}
+.learn-steps>li{position:relative;counter-increment:step;padding-inline-start:2.6em;min-height:1.75em}
+.learn-steps>li+li{margin-block-start:.9em}
+.learn-steps>li::before{content:counter(step);position:absolute;inset-inline-start:0;inset-block-start:.1em;display:grid;place-items:center;width:1.65em;height:1.65em;border-radius:var(--radius-full);background:var(--color-surface);border:1.5px solid var(--color-border-strong);font-size:.8em;font-weight:600;font-variant-numeric:tabular-nums;color:var(--color-text)}
+.learn-steps>li>.learn-fig{margin-block-start:var(--space-3)}
+/* inline code */
+.learn-prose :not(pre)>code{font-size:.86em;padding:.12em .38em;border-radius:var(--radius-xs);background:var(--color-tag-bg);color:var(--color-text);border:1px solid var(--color-border);white-space:break-spaces}
+/* quotes and rules */
+.learn-prose blockquote{margin-inline:0;padding-inline-start:var(--space-5);border-inline-start:3px solid var(--color-border-strong);color:var(--color-text-muted);font-style:normal}
+.learn-prose blockquote cite{display:block;margin-block-start:var(--space-2);font-size:var(--fs-sm);font-style:normal}
+.learn-prose hr{border:0;border-block-start:1px solid var(--color-border);margin-block:2.5em}
+
+/* ---------- code blocks ---------- */
+.learn-code{border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--code-bg);overflow:hidden;font-size:var(--fs-sm)}
+.learn-code__bar{display:flex;align-items:center;gap:var(--space-3);min-height:38px;padding-inline:var(--space-3) var(--space-1);background:var(--code-bar);border-block-end:1px solid var(--color-border);font-size:var(--fs-xs);color:var(--color-text-muted)}
+.learn-code__lang{font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:var(--fs-2xs)}
+.learn-code__file{font-family:var(--font-mono);color:var(--color-text)}
+.learn-code__bar .ui-btn{margin-inline-start:auto;min-height:30px;font-size:var(--fs-xs)}
+.learn-code pre{margin:0;padding:var(--space-4) 0;overflow-x:auto;tab-size:4;font-size:.875rem;line-height:1.6;color:var(--code-fg);direction:ltr;text-align:left}
+.learn-code pre:focus-visible{outline-offset:-3px}
+.learn-code code{display:block;min-width:max-content;font-family:var(--font-mono)}
+.learn-code .ln{display:block;padding-inline:var(--space-4)}
+.learn-code .ln.hl{background:var(--syn-hl);box-shadow:inset 3px 0 0 var(--viz-2)}
+.learn-code .c{color:var(--syn-comment);font-style:italic}.learn-code .k{color:var(--syn-keyword)}.learn-code .s{color:var(--syn-string)}
+.learn-code .n{color:var(--syn-number)}.learn-code .f{color:var(--syn-func)}.learn-code .a{color:var(--syn-attr)}
+.learn-code .p{user-select:none;color:var(--color-text-subtle)}            /* shell prompt: not copied */
+.learn-code--output pre{color:var(--color-text-muted)}
+.learn-code--output .learn-code__bar{background:transparent}
+.learn-code+.learn-code--output{margin-block-start:-1px;border-start-start-radius:0;border-start-end-radius:0}
+.learn-code:has(+.learn-code--output){border-end-start-radius:0;border-end-end-radius:0}
+
+/* ---------- callouts: colour + icon + a word, never colour alone ---------- */
+.learn-callout{display:flex;gap:var(--space-3);padding:var(--space-4) var(--space-5);border-radius:var(--radius-md);border:1px solid var(--co-border,var(--color-border));background:var(--co-bg,var(--color-surface));font-size:var(--fs-md);line-height:var(--lh-md);color:var(--color-text)}
+.learn-callout>.ui-icon{color:var(--co-fg,var(--color-text-muted));margin-block-start:2px;width:20px;height:20px}
+.learn-callout__title{font-weight:600;color:var(--co-fg,var(--color-text));margin-block-end:2px}
+.learn-callout>div>*+*{margin-block-start:var(--space-2)}
+.learn-callout ul{padding-inline-start:1.2em;margin:0}
+.learn-callout--note{--co-fg:var(--st-info-fg);--co-bg:var(--st-info-bg);--co-border:color-mix(in srgb,var(--st-info-solid) 30%,transparent)}
+.learn-callout--tip{--co-fg:var(--st-success-fg);--co-bg:var(--st-success-bg);--co-border:color-mix(in srgb,var(--st-success-solid) 30%,transparent)}
+.learn-callout--warning{--co-fg:var(--st-warning-fg);--co-bg:var(--st-warning-bg);--co-border:color-mix(in srgb,var(--st-warning-solid) 40%,transparent)}
+.learn-callout--caution{--co-fg:var(--st-danger-fg);--co-bg:var(--st-danger-bg);--co-border:color-mix(in srgb,var(--st-danger-solid) 35%,transparent)}
+.learn-callout a{color:inherit}
+
+/* checklist (prerequisites, final checks): ticks stay on this device only */
+.learn-checklist{list-style:none;padding:0!important;display:grid;gap:var(--space-2)}
+.learn-checklist li+li{margin:0}
+.learn-checklist label{display:flex;gap:var(--space-3);align-items:flex-start;cursor:pointer}
+.learn-checklist input{width:18px;height:18px;margin-block-start:.3em;accent-color:var(--st-success-solid);flex:none}
+.learn-checklist input:checked+span{color:var(--color-text-muted);text-decoration:line-through;text-decoration-color:var(--color-text-subtle)}
+
+/* ---------- tables ---------- */
+.learn-table{border:1px solid var(--color-border);border-radius:var(--radius-md);overflow-x:auto;background:var(--color-surface);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.learn-table table{width:100%;border-collapse:collapse}
+.learn-table caption{caption-side:top;text-align:start;padding:var(--space-3) var(--space-4);font-weight:500;color:var(--color-text);border-block-end:1px solid var(--color-border)}
+.learn-table caption span{font-weight:400;color:var(--color-text-muted)}
+.learn-table th{background:var(--color-surface-sunken);text-align:start;font-size:var(--fs-xs);font-weight:600;color:var(--color-text-muted);padding:var(--space-2) var(--space-4);border-block-end:1px solid var(--color-border);white-space:nowrap}
+.learn-table td{padding:var(--space-3) var(--space-4);border-block-end:1px solid var(--color-border);vertical-align:top;min-width:12ch}
+.learn-table tr:last-child td{border-block-end:0}
+.learn-table td code{font-size:.92em;white-space:nowrap}
+.learn-table .num{text-align:end;font-variant-numeric:tabular-nums}
+.learn-table-hint{display:none;margin-block-start:var(--space-2)!important;font-size:var(--fs-xs);color:var(--color-text-subtle)}
+@media (max-width:767px){.learn-table-hint{display:block}}
+
+/* ---------- figures and screenshots ---------- */
+.learn-fig{margin-inline:0}
+.learn-fig__frame{all:unset;box-sizing:border-box;display:block;width:100%;cursor:zoom-in;border:1px solid var(--color-border);border-radius:var(--radius-md);overflow:hidden;background:var(--color-surface-sunken);position:relative}
+.learn-fig__frame:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.learn-fig__frame svg,.learn-fig__frame img{display:block;width:100%;height:auto}
+.learn-fig__frame .zoom-ic{position:absolute;inset-block-end:var(--space-2);inset-inline-end:var(--space-2);display:inline-grid;place-items:center;width:32px;height:32px;border-radius:var(--radius-sm);background:var(--color-surface-raised);color:var(--color-text);box-shadow:var(--elev-2);opacity:0;transition:opacity var(--dur-fast)}
+.learn-fig__frame:hover .zoom-ic,.learn-fig__frame:focus-visible .zoom-ic{opacity:1}
+.learn-fig figcaption{margin-block-start:var(--space-2);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-muted)}
+.learn-fig figcaption b{color:var(--color-text);font-weight:600}
+/* screenshots of third-party software (light only): a mat around them, dimmed a touch in dark mode */
+.learn-fig--shot .learn-fig__frame{padding:var(--space-3);background:var(--color-surface-sunken)}
+.learn-fig--shot .learn-fig__frame>svg,.learn-fig--shot .learn-fig__frame>img{border-radius:var(--radius-xs);box-shadow:0 0 0 1px var(--color-border);filter:var(--shot-dim);transition:filter var(--dur-base)}
+.learn-fig--shot .learn-fig__frame:hover>svg,.learn-fig--shot .learn-fig__frame:focus-visible>svg{filter:none}
+/* Portal screenshots: the author uploads both themes; the reader sees the one matching theirs */
+.learn-shot-dark{display:none!important}
+:root[data-theme="dark"] .learn-shot-dark{display:block!important}
+:root[data-theme="dark"] .learn-shot-light{display:none!important}
+/* transparent diagrams and logos: always on a light mat so black strokes never vanish */
+.learn-fig--mat .learn-fig__frame{background:#fff}
+/* lightbox */
+.learn-lightbox{border:0;padding:0;background:transparent;max-width:min(1400px,96vw);max-height:94vh;color:var(--color-text)}
+.learn-lightbox::backdrop{background:rgb(5 7 10/.86)}
+.learn-lightbox__body{display:flex;flex-direction:column;gap:var(--space-3);align-items:center}
+.learn-lightbox__img{max-height:80vh;overflow:auto;border-radius:var(--radius-md);background:#fff}
+.learn-lightbox__img svg{display:block;width:min(1200px,92vw);height:auto}
+.learn-lightbox p{color:#E6E9ED;font-size:var(--fs-sm);max-width:80ch;text-align:center}
+.learn-lightbox .ui-btn{position:fixed;inset-block-start:var(--space-4);inset-inline-end:var(--space-4);background:#242A33;color:#fff}
+
+/* ---------- video: a click-to-load facade (no third-party request until asked) ---------- */
+.learn-video{margin-inline:0}
+.learn-video__facade{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius-md);overflow:hidden;cursor:pointer;background:var(--n-900);border:1px solid var(--color-border)}
+.learn-video__facade:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.learn-video__facade svg.poster{position:absolute;inset:0;width:100%;height:100%}
+.learn-video__play{position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:var(--radius-full);display:grid;place-items:center;background:rgb(0 0 0/.62);color:#fff;transition:transform var(--dur-fast)}
+.learn-video__facade:hover .learn-video__play{transform:scale(1.06);background:var(--red-600)}
+.learn-video__play .ui-icon{width:30px;height:30px;fill:currentColor;stroke:none;margin-inline-start:4px}
+.learn-video__dur{position:absolute;inset-block-end:var(--space-3);inset-inline-end:var(--space-3);padding:2px 6px;border-radius:var(--radius-xs);background:rgb(0 0 0/.72);color:#fff;font:500 var(--fs-xs) var(--font-mono)}
+.learn-video__loaded{display:grid;place-items:center;aspect-ratio:16/9;border-radius:var(--radius-md);background:#000;color:#C9CED6;font-size:var(--fs-sm);text-align:center;padding:var(--space-6)}
+.learn-video figcaption{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin-block-start:var(--space-2);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-muted)}
+.learn-video figcaption b{color:var(--color-text)}
+.learn-video details{flex-basis:100%;margin-block-start:var(--space-1)}
+.learn-video summary{cursor:pointer;font-weight:500;color:var(--color-text)}
+.learn-video details>div{margin-block-start:var(--space-2);padding:var(--space-3) var(--space-4);border-inline-start:2px solid var(--color-border);max-height:220px;overflow:auto}
+.learn-video details time{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-text-subtle);margin-inline-end:var(--space-2)}
+
+/* ---------- downloads and Portal objects inside prose ---------- */
+.learn-file{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.learn-file__ic{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius-sm);background:var(--color-surface-sunken);color:var(--color-text-muted);flex:none}
+.learn-file__name{font-family:var(--font-mono);font-weight:500;color:var(--color-text);word-break:break-all}
+.learn-file__meta{color:var(--color-text-muted);font-size:var(--fs-xs)}
+.learn-file .ui-btn{margin-inline-start:auto}
+.learn-embed{display:flex;gap:var(--space-4);align-items:center;padding:var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface);font-size:var(--fs-sm);line-height:var(--lh-sm);position:relative}
+.learn-embed:hover{border-color:var(--color-border-strong)}
+.learn-embed__thumb{width:96px;aspect-ratio:4/3;border-radius:var(--radius-sm);overflow:hidden;flex:none;border:1px solid var(--color-border);background:var(--color-surface-sunken)}
+.learn-embed__thumb svg{display:block;width:100%;height:100%}
+.learn-embed a{font-weight:600;color:var(--color-text)!important;text-decoration:none!important}
+.learn-embed small{display:block;color:var(--color-text-muted);font-size:var(--fs-xs);margin-block-start:2px}
+
+/* ---------- article footer ---------- */
+.learn-foot{margin-block-start:var(--space-12);padding-block-start:var(--space-6);border-block-start:1px solid var(--color-border);display:grid;gap:var(--space-6);max-inline-size:var(--prose-measure)}
+.learn-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);padding:var(--space-4) var(--space-5);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface)}
+.learn-feedback p{font-weight:500;margin-inline-end:auto}
+.learn-history{font-size:var(--fs-sm)}
+.learn-history summary{cursor:pointer;font-weight:500}
+.learn-history ol{list-style:none;margin:var(--space-3) 0 0;padding:0;display:grid;gap:var(--space-2);color:var(--color-text-muted)}
+.learn-history time{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-text-subtle);margin-inline-end:var(--space-2)}
+.learn-licence{font-size:var(--fs-xs);color:var(--color-text-subtle)}
+.learn-licence a{color:var(--color-text-muted);text-decoration:underline}
+
+/* ---------- after the article ---------- */
+.learn-after{margin-block-start:var(--space-12);display:grid;gap:var(--space-10)}
+.learn-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:var(--space-4)}
+.learn-next a.ui-card{display:flex;flex-direction:column;gap:var(--space-1);text-decoration:none}
+.learn-next a.ui-card:hover{border-color:var(--color-border-strong);box-shadow:var(--elev-1)}
+.learn-next .dir{font-size:var(--fs-xs);color:var(--color-text-muted);display:inline-flex;align-items:center;gap:var(--space-1);font-weight:400}
+.learn-next .t{font-size:var(--fs-md);font-weight:600;color:var(--color-text)}
+.learn-next .is-next{text-align:end;align-items:flex-end}
+
+/* article card (index, related, topic pages) */
+.learn-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:var(--space-4)}
+.learn-card{display:flex;flex-direction:column;gap:var(--space-2)}
+.learn-card h3{font-size:var(--fs-md);line-height:var(--lh-md)}
+.learn-card h3 a{color:var(--color-text)}
+.learn-card p{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.learn-card .meta{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);margin-block-start:auto;padding-block-start:var(--space-2);font-size:var(--fs-xs);color:var(--color-text-muted)}
+.learn-card .why{font-size:var(--fs-xs);color:var(--color-text-subtle)}
+
+/* product cards (as portfolio, trimmed) */
+.learn-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:var(--space-4)}
+.pcard{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.pthumb{aspect-ratio:4/3;border-block-end:1px solid var(--color-border);background:var(--color-surface-sunken)}
+.pthumb svg{display:block;width:100%;height:100%}
+.pbody{padding:var(--space-3) var(--space-4) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}
+.pbody h3{font-size:var(--fs-md);line-height:var(--lh-md);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pbody h3 a{color:var(--color-text)}
+.pmeta{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-xs);color:var(--color-text-muted)}
+
+/* ---------- INDEX ---------- */
+.learn-hero{padding:var(--space-12) 0 var(--space-10);border-block-end:1px solid var(--color-border);margin-block-end:var(--space-10)}
+.learn-hero h1{font-size:var(--fs-4xl);line-height:var(--lh-4xl,3.5rem);letter-spacing:-.02em;max-inline-size:20ch;text-wrap:balance}
+[dir="rtl"] .learn-hero h1{letter-spacing:0}
+.learn-hero .lead{margin-block-start:var(--space-4);font-size:var(--fs-lg);line-height:var(--lh-lg);color:var(--color-text-muted);max-inline-size:60ch}
+.learn-search{position:relative;margin-block-start:var(--space-8);max-width:720px}
+.learn-search .ui-icon.s{position:absolute;inset-inline-start:16px;inset-block-start:15px;color:var(--color-text-subtle);width:20px;height:20px;pointer-events:none}
+.learn-search input{height:52px;padding-inline:48px 92px;font-size:var(--fs-lg);border-radius:var(--radius-md)}
+.learn-search kbd{position:absolute;inset-inline-end:14px;inset-block-start:15px}
+.learn-quick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-block-start:var(--space-4);font-size:var(--fs-sm);color:var(--color-text-muted)}
+.learn-stats{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);margin-block-start:var(--space-6);font-size:var(--fs-sm);color:var(--color-text-muted)}
+.learn-stats b{color:var(--color-text);font-variant-numeric:tabular-nums}
+.learn-sec+.learn-sec{margin-block-start:var(--space-12)}
+.learn-paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:var(--space-4)}
+.learn-path{display:flex;flex-direction:column;gap:var(--space-3)}
+.learn-path h3{font-size:var(--fs-lg);line-height:var(--lh-lg)}
+.learn-path h3 a{color:var(--color-text)}
+.learn-path p{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-muted)}
+.learn-path .who{font-size:var(--fs-xs);color:var(--color-text-muted)}
+.learn-path .bar{display:flex;gap:3px}
+.learn-path .bar span{flex:1;height:6px;border-radius:2px;background:var(--color-border-strong)}
+.learn-path .bar span.done{background:var(--st-success-solid)}
+.learn-path .foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-block-start:auto;font-size:var(--fs-xs);color:var(--color-text-muted)}
+.learn-topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:var(--space-4)}
+.learn-topic{display:grid;grid-template-columns:auto 1fr;gap:var(--space-1) var(--space-4);align-items:start}
+.learn-topic h3{font-size:var(--fs-md);line-height:var(--lh-md);display:flex;align-items:center;gap:var(--space-2)}
+.learn-topic h3 a{color:var(--color-text)}
+.learn-topic p{grid-column:2;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-muted)}
+.learn-topic ul{grid-column:2;list-style:none;margin:var(--space-2) 0 0;padding:0;display:grid;gap:4px;font-size:var(--fs-sm)}
+.learn-topic ul a{position:relative;z-index:1;font-weight:400;color:var(--color-text-muted)}
+.learn-topic ul a:hover{color:var(--color-text)}
+.learn-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-10)}
+@media (min-width:1100px){.learn-cols{grid-template-columns:minmax(0,1fr) 320px}}
+.learn-list{list-style:none;margin:0;padding:0;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface)}
+.learn-list li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-1) var(--space-3);align-items:start;padding:var(--space-3) var(--space-4)}
+.learn-list li+li{border-block-start:1px solid var(--color-border)}
+.learn-list li:hover{background:var(--color-surface-hover)}
+.learn-list .t{font-weight:500;color:var(--color-text)}
+.learn-list .sub{grid-column:2;font-size:var(--fs-xs);color:var(--color-text-muted);display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3)}
+.learn-list time{grid-row:1/span 2;grid-column:3;font-size:var(--fs-xs);color:var(--color-text-muted);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:end}
+.learn-list time .ui-badge{display:flex;margin-block-start:4px;margin-inline-start:auto;width:max-content}
+.learn-list .learn-topic-ic{grid-row:1/span 2;margin-block-start:2px}
+.learn-side{display:flex;flex-direction:column;gap:var(--space-4)}
+.learn-side .ui-card h2{font-size:var(--fs-md);margin-block-end:var(--space-1)}
+.learn-side .ui-card p{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--color-text-muted)}
+.learn-side ul{list-style:none;margin:var(--space-3) 0 0;padding:0;display:grid;gap:var(--space-2);font-size:var(--fs-sm)}
+.learn-side ul a{display:flex;gap:var(--space-2);align-items:center}
+.learn-results{display:none}
+.is-searching .learn-results{display:block}
+.is-searching .learn-browse{display:none}
+.learn-results__head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);margin-block-end:var(--space-4)}
+.learn-results__head p{font-size:var(--fs-sm);color:var(--color-text-muted);margin-inline-end:auto}
+.learn-results mark{background:color-mix(in srgb,var(--viz-2) 30%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+.learn-facets{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-block-end:var(--space-4)}
+
+@media (max-width:767px){
+  .learn-hero{padding:var(--space-6) 0 var(--space-8)}
+  .learn-hero h1{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
+  .learn-head h1{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
+  .learn-search input{font-size:var(--fs-md);padding-inline-end:var(--space-3)}
+  .learn-search kbd{display:none}
+  .learn-code,.learn-table{margin-inline:calc(-1 * var(--page-gutter));border-radius:0;border-inline:0}
+  .learn-fig--shot .learn-fig__frame{padding:var(--space-2)}
+  .learn-list li{grid-template-columns:minmax(0,1fr) auto}
+  .learn-list .learn-topic-ic{display:none}
+  .learn-list .sub{grid-column:1}
+  .learn-list time{grid-column:2}
+  .learn-actions .hide-sm{display:none}
+  .learn-file{flex-wrap:wrap}.learn-file .ui-btn{margin-inline-start:0;width:100%}
+  .learn-embed__thumb{width:72px}
+}
+
+/* ---------- print: the article, its figures and its URLs; no chrome ---------- */
+@media print{
+  :root,:root[data-theme="dark"]{color-scheme:light;--color-bg:#fff;--color-surface:#fff;--color-surface-sunken:#fff;--color-text:#000;--color-text-muted:#333;--color-text-subtle:#555;--color-border:#bbb;--color-border-strong:#888;--prose-fg:#000;--color-link-accent:#000;--code-bg:#fff;--code-bar:#fff;--code-fg:#000;--syn-comment:#555;--syn-keyword:#000;--syn-string:#000;--syn-number:#000;--syn-func:#000;--syn-attr:#000;--shot-dim:none;--st-info-bg:#fff;--st-success-bg:#fff;--st-warning-bg:#fff;--st-danger-bg:#fff;--st-info-fg:#000;--st-success-fg:#000;--st-warning-fg:#000;--st-danger-fg:#000}
+  @page{margin:18mm 16mm}
+  body{font-size:11pt}
+  .doc-bar,.doc-note,.app-sidebar,.app-topbar,.site-header,.site-footer,.app-footer,.learn-rail,.learn-toc-inline,.learn-actions,.learn-feedback,.learn-after,.learn-progress,.learn-anchor,.learn-code__bar .ui-btn,.zoom-ic,.ui-toasts,.learn-crumbs,.learn-pathbar .steps,.no-print{display:none!important}
+  .app{display:block}
+  .learn-wrap{padding:0;max-width:none}
+  .learn-grid{display:block}
+  .learn-prose,.learn-foot{max-inline-size:none;font-size:11pt;line-height:1.5}
+  .learn-head h1{font-size:22pt;line-height:1.2;max-inline-size:none}
+  .learn-prose h2{font-size:15pt;margin-block-start:1.4em;break-after:avoid}
+  .learn-prose h3{font-size:12.5pt;break-after:avoid}
+  .learn-prose a[href^="http"]::after,.learn-prose a.portal::after{content:" (" attr(data-print-url) ")";font-size:.85em;color:#333;word-break:break-all}
+  .learn-prose a[data-print-url=""]::after{content:none}
+  .learn-code pre{white-space:pre-wrap;overflow:visible;font-size:9pt}
+  .learn-code,.learn-table,.learn-fig,.learn-callout,.learn-file{break-inside:avoid;margin-inline:0!important;border:1px solid #bbb!important}
+  .learn-shot-dark{display:none!important}.learn-shot-light{display:block!important}
+  .learn-video__facade{aspect-ratio:auto;height:auto;border:1px solid #bbb;background:#fff}
+  .learn-video__facade svg.poster,.learn-video__play,.learn-video__dur{display:none}
+  .learn-video__facade::after{content:"Video: " attr(data-title) " · " attr(data-print-url);display:block;padding:8pt;color:#000;font-size:10pt}
+  .learn-video details>div{max-height:none}
+  .learn-checklist input{appearance:none;width:11pt;height:11pt;border:1px solid #000;border-radius:2px}
+  .print-only{display:block!important}
+}
+.print-only{display:none}
+.learn-flip{transform:scaleX(-1)}[dir="rtl"] .learn-flip{transform:none}
+
+</style>
+</head>
+<body>
+<a class="ui-skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-siren" viewBox="0 0 24 24"><path d="M6 18v-6a6 6 0 0 1 12 0v6M4 18h16v3H4zM12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21V5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4M12 17.5v.5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 4.5l3.8 1-3.9 15-3.8-1"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"/></symbol>
+<symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.5"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M10 3L8 21M16 3l-2 18M4 8.5h16M3.5 15.5h16"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></symbol>
+<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></symbol>
+<symbol id="i-thumb-up" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9h5.2a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 17.3 20H7"/></symbol>
+<symbol id="i-thumb-down" viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4 8a2.5 2.5 0 0 1-2.5-2.5V15H5.3a2 2 0 0 1-2-2.4l1.4-7A2 2 0 0 1 6.7 4H17"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></symbol>
+<symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+<symbol id="i-toc" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+<symbol id="i-zip" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M10 5h1M10 8h1M10 11h1M9.5 14h2v3h-2z"/></symbol>
+
+</svg>
+
+<header class="doc-bar" aria-label="Mockup controls (not part of the product)">
+  <h1>SIMS 2.0 · Learn · Index</h1>
+  <a href="learn-article.html">Open the article mockup</a>
+  <div class="toggles">
+    <div class="seg" role="group" aria-label="View as"><button type="button" data-view-set="visitor" aria-pressed="true">Visitor</button><button type="button" data-view-set="member" aria-pressed="false">Signed-in member</button></div>
+    <div class="seg" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="true">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button></div>
+    <div class="seg" role="group" aria-label="Direction"><button type="button" data-dir-set="ltr" aria-pressed="true">LTR</button><button type="button" data-dir-set="rtl" aria-pressed="false">RTL</button></div>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="app-sidebar member-only" aria-label="Main">
+    <div class="app-brand"><span class="app-mark" aria-hidden="true"><svg class="ui-icon"><use href="#i-plus"/></svg></span><span class="lbl">SIMS Portal</span></div>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-home"/></svg><span class="lbl">Home</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-siren"/></svg><span class="lbl">Emergencies</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-activity"/></svg><span class="lbl">Watch</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-grid"/></svg><span class="lbl">Portfolio</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-library"/></svg><span class="lbl">Library</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-users"/></svg><span class="lbl">Members</span></a>
+    <div class="app-nav__sect">Resources</div>
+    <a class="app-nav__link" href="learn-index.html" aria-current="page"><svg class="ui-icon"><use href="#i-book"/></svg><span class="lbl">Learn</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-layers"/></svg><span class="lbl">Role profiles</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-list"/></svg><span class="lbl">Acronyms</span></a>
+    <a class="app-nav__link" href="#"><svg class="ui-icon"><use href="#i-award"/></svg><span class="lbl">Badges</span></a>
+    <div class="app-nav__sect">Active responses (2)</div>
+    <a class="app-nav__link" href="#" title="Cyclone Ilse 2026 (active)"><span class="app-em-dot" aria-hidden="true"></span><span class="lbl">Cyclone Ilse 2026</span><span class="sr-only"> (active)</span></a>
+    <a class="app-nav__link" href="#" title="River Basin Floods 2026 (active)"><span class="app-em-dot" aria-hidden="true"></span><span class="lbl">River Basin Floods 2026</span><span class="sr-only"> (active)</span></a>
+  </nav>
+
+  <div class="app-main">
+    <header class="app-topbar member-only">
+      <button class="ui-btn ui-btn--ghost ui-btn--icon menu-btn" type="button" aria-label="Open menu"><svg class="ui-icon"><use href="#i-menu"/></svg></button>
+      <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">Learn</span></nav>
+      <button class="app-cmdk" type="button" data-focus-search aria-label="Search or jump to (Control K)"><svg class="ui-icon"><use href="#i-search"/></svg><span class="lbl">Search or jump to…</span><kbd class="ui-kbd">⌘K</kbd></button>
+      <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" data-toggle-theme aria-label="Change theme"><svg class="ui-icon"><use href="#i-moon"/></svg></button>
+      <span class="ui-avatar" aria-label="Account: Noor A." role="img">NA</span>
+    </header>
+
+    <header class="site-header visitor-only">
+      <div class="site-header__inner">
+        <a class="site-brand" href="#"><span class="app-mark" aria-hidden="true" style="width:36px;height:36px;border-radius:8px"><svg class="ui-icon"><use href="#i-plus"/></svg></span><span class="site-brand__text"><b>SIMS</b><span class="site-brand__sub">Surge Information Management Support</span></span></a>
+        <nav class="site-nav" aria-label="Main"><ul>
+          <li><a href="#">About</a></li><li><a href="#">Portfolio</a></li><li><a href="#">Members</a></li>
+          <li><a href="learn-index.html" aria-current="page">Learn</a></li><li><a href="#">Acronyms</a></li>
+          <li><a class="ui-btn ui-btn--primary ui-btn--sm" href="#">Log in</a></li></ul></nav>
+        <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" data-toggle-theme aria-label="Change theme" style="margin-inline-start:auto"><svg class="ui-icon"><use href="#i-moon"/></svg></button>
+        <button class="ui-btn ui-btn--ghost ui-btn--icon menu-btn" type="button" aria-label="Menu"><svg class="ui-icon"><use href="#i-menu"/></svg></button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="learn-wrap" id="learn">
+        <header class="learn-hero">
+          <div class="u-overline">SIMS Learn</div>
+          <h1 style="margin-top:var(--space-2)">Guides for information management in emergencies</h1>
+          <p class="lead">Step-by-step guides, checklists and standards written by SIMS members from real responses. Free to read, print and share.</p>
+          <form class="learn-search" role="search" action="#" onsubmit="return false">
+            <label class="sr-only" for="q">Search guides</label>
+            <svg class="ui-icon s" aria-hidden="true"><use href="#i-search"/></svg>
+            <input class="ui-input" id="q" name="q" type="search" placeholder="Search guides, tools and topics" autocomplete="off" aria-describedby="q-hint" aria-controls="results">
+            <kbd class="ui-kbd" aria-hidden="true">/</kbd>
+            <span class="sr-only" id="q-hint">Results update as you type.</span>
+          </form>
+          <div class="learn-quick"><span>Popular:</span>
+            <button class="ui-chip" type="button" data-q="QGIS">QGIS</button>
+            <button class="ui-chip" type="button" data-q="Python">Python</button>
+            <button class="ui-chip" type="button" data-q="Power BI">Power BI</button>
+            <button class="ui-chip" type="button" data-q="Kobo">Kobo</button>
+            <button class="ui-chip" type="button" data-q="checklist">Checklists</button>
+          </div>
+          <div class="learn-stats"><span><b>68</b> guides</span><span><b>9</b> topics</span><span><b>4</b> learning paths</span><span><b>24</b> updated this year</span><span><b>31</b> member authors</span></div>
+        </header>
+
+        <!-- search results (htmx swaps this region in the Portal; filtered in the browser here) -->
+        <section class="learn-results" id="results" aria-labelledby="results-h" aria-live="polite">
+          <div class="learn-results__head"><h2 class="ui-section-head__title" id="results-h">Results</h2><p id="results-count"></p><button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" data-clear><svg class="ui-icon"><use href="#i-x"/></svg>Clear search</button></div>
+          <div class="learn-facets" role="group" aria-label="Filter results by topic">
+            <button class="ui-chip" type="button" aria-pressed="true" data-group="t" data-topic-filter="">All topics</button>
+            <button class="ui-chip" type="button" aria-pressed="false" data-group="t" data-topic-filter="geo">Geospatial</button>
+            <button class="ui-chip" type="button" aria-pressed="false" data-group="t" data-topic-filter="data">Data transformation</button>
+            <button class="ui-chip" type="button" aria-pressed="false" data-group="t" data-topic-filter="collect">Data collection</button>
+            <button class="ui-chip" type="button" aria-pressed="false" data-group="t" data-topic-filter="web">Web visualization</button>
+            <button class="ui-chip" type="button" aria-pressed="false" data-group="t" data-topic-filter="portal">Using the Portal</button>
+          </div>
+          <ul class="learn-list" id="results-list"></ul>
+        </section>
+
+        <div class="learn-browse">
+          <section class="learn-sec" aria-labelledby="paths-h">
+            <div class="ui-section-head"><h2 class="ui-section-head__title" id="paths-h">Learning paths</h2><a class="ui-section-head__link" href="#">All paths<svg class="ui-icon ui-icon--sm ui-icon--dir" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+            <div class="learn-paths">
+              <article class="ui-card ui-card--link learn-path" data-topic="coord">
+                <span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-route"/></svg></span>
+                <h3><a class="ui-stretched" href="#">Your first remote assignment</a></h3>
+                <p>Slack, availability, file naming and the final product checklist: what to know before your first shift.</p>
+                <div class="who">For new remote supporters</div>
+                <div class="bar member-only" role="img" aria-label="4 of 6 guides read"><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span></span><span></span></div>
+                <div class="foot"><span>6 guides · about 1 h 10 min</span><span class="member-only">4 of 6 read</span><span class="ui-badge ui-badge--success visitor-only"><svg class="ui-icon"><use href="#i-award"/></svg>Badge</span></div>
+              </article>
+              <article class="ui-card ui-card--link learn-path" data-topic="geo">
+                <span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-map"/></svg></span>
+                <h3><a class="ui-stretched" href="learn-article.html">Mapping a response from day one</a></h3>
+                <p>From a blank QGIS project to a district map partners can read: basemap, boundaries, P-codes, colour, legend.</p>
+                <div class="who">For GIS supporters</div>
+                <div class="bar member-only" role="img" aria-label="2 of 5 guides read"><span class="done"></span><span class="done"></span><span></span><span></span><span></span></div>
+                <div class="foot"><span>5 guides · about 2 h</span><span class="member-only">Continue: guide 3</span><span class="ui-badge ui-badge--success visitor-only"><svg class="ui-icon"><use href="#i-award"/></svg>Badge</span></div>
+              </article>
+              <article class="ui-card ui-card--link learn-path" data-topic="collect">
+                <span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-clipboard"/></svg></span>
+                <h3><a class="ui-stretched" href="#">From survey to dashboard</a></h3>
+                <p>Design a short Kobo form, clean the export with pandas, and publish a Power BI report partners can use safely.</p>
+                <div class="who">For data supporters</div>
+                <div class="bar member-only" role="img" aria-label="Not started"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="foot"><span>5 guides · about 3 h</span><span class="member-only">Not started</span></div>
+              </article>
+              <article class="ui-card ui-card--link learn-path" data-topic="portal">
+                <span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-siren"/></svg></span>
+                <h3><a class="ui-stretched" href="#">Coordinating a SIMS response</a></h3>
+                <p>Activation, the response Slack channel, reviewing products, handover and deactivation.</p>
+                <div class="who">For SIMS Remote Coordinators</div>
+                <div class="bar member-only" role="img" aria-label="Not started"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="foot"><span>7 guides · about 1 h 30 min</span><span class="member-only">Not started</span></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="learn-sec" aria-labelledby="topics-h">
+            <div class="ui-section-head"><h2 class="ui-section-head__title" id="topics-h">Browse by topic</h2></div>
+            <div class="learn-topics">
+              <article class="ui-card ui-card--link learn-topic" data-topic="geo"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-map"/></svg></span><h3><a class="ui-stretched" href="#">Geospatial</a> <span class="ui-count">12</span></h3><p>Basemaps, boundaries, geocoding and print-ready maps in QGIS.</p><ul><li><a href="learn-article.html">Matching assessment data with P-codes</a></li><li><a href="#">Offline maps on a field phone</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="data"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-database"/></svg></span><h3><a class="ui-stretched" href="#">Data transformation and analysis</a> <span class="ui-count">8</span></h3><p>Python and Excel for cleaning, reshaping and joining response data.</p><ul><li><a href="#">Cleaning Kobo exports with pandas</a></li><li><a href="#">Field reports to a timeline chart</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="collect"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-clipboard"/></svg></span><h3><a class="ui-stretched" href="#">Data collection and survey design</a> <span class="ui-count">5</span></h3><p>XLSForm, Kobo and ODK, and keeping the data you collect safe.</p><ul><li><a href="#">Designing a 10-question rapid survey</a></li><li><a href="#">XLSForm quick reference</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="design"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-pen"/></svg></span><h3><a class="ui-stretched" href="#">Information design</a> <span class="ui-count">7</span></h3><p>Infographics, timelines and briefings that leaders read in a minute.</p><ul><li><a href="#">A one-page daily briefing</a></li><li><a href="#">Showing qualitative findings</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="web"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-chart"/></svg></span><h3><a class="ui-stretched" href="#">Web visualization</a> <span class="ui-count">6</span></h3><p>Power BI and D3 dashboards, refresh dates and sharing safely.</p><ul><li><a href="#">Publishing Power BI without raw data</a></li><li><a href="#">Navigation panels in Power BI</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="coord"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-users"/></svg></span><h3><a class="ui-stretched" href="#">SIMS remote coordination</a> <span class="ui-count">5</span></h3><p>Running a remote team: checklists, handover, response stories.</p><ul><li><a href="#">Remote coordination checklist</a></li><li><a href="#">Handing over a response</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="standards"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-book"/></svg></span><h3><a class="ui-stretched" href="#">Resources and standards</a> <span class="ui-count">8</span></h3><p>How SIMS works: tools, tiers, changelogs, deactivation.</p><ul><li><a href="#">Naming files the next supporter can find</a></li><li><a href="#">Final product checklist</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="style"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-type"/></svg></span><h3><a class="ui-stretched" href="#">Style guidance</a> <span class="ui-count">6</span></h3><p>Colour palettes, fonts, logos, disclaimers and accessible charts.</p><ul><li><a href="#">Colour ramps for severity maps</a></li><li><a href="#">Chart accessibility checklist</a></li></ul></article>
+              <article class="ui-card ui-card--link learn-topic" data-topic="portal"><span class="learn-topic-ic" aria-hidden="true"><svg class="ui-icon"><use href="#i-monitor"/></svg></span><h3><a class="ui-stretched" href="#">Using the SIMS Portal</a> <span class="ui-count">11</span></h3><p>Help for every part of the Portal, linked from the pages it explains.</p><ul><li><a href="#">Approving products as a coordinator</a></li><li><a href="#">Reporting availability from a phone</a></li></ul></article>
+            </div>
+          </section>
+
+          <div class="learn-sec learn-cols">
+            <section aria-labelledby="recent-h">
+              <div class="ui-section-head"><h2 class="ui-section-head__title" id="recent-h">Recently updated</h2><a class="ui-section-head__link" href="#">All guides by date<svg class="ui-icon ui-icon--sm ui-icon--dir" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+              <ul class="learn-list">
+                <li data-topic="geo"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-map"/></svg></span><a class="t ui-stretched" href="learn-article.html">Matching assessment data to admin boundaries with P-codes</a><span class="sub"><span>Geospatial</span><span>A. Moreau, K. Osei</span><span>Steps re-checked in QGIS 3.34</span></span><time datetime="2026-11-28">28 Nov<span class="ui-badge">Updated</span></time></li>
+                <li data-topic="collect"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-clipboard"/></svg></span><a class="t ui-stretched" href="#">Keeping Kobo data safe: accounts, sharing and deletion</a><span class="sub"><span>Data collection</span><span>T. Varga</span><span>New section on deleting old forms</span></span><time datetime="2026-11-26">26 Nov<span class="ui-badge">Updated</span></time></li>
+                <li data-topic="portal"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-monitor"/></svg></span><a class="t ui-stretched" href="#">Approving products as a coordinator</a><span class="sub"><span>Using the Portal</span><span>N. Abbas</span><span>Covers the 2.0 review queue</span></span><time datetime="2026-11-21">21 Nov<span class="ui-badge ui-badge--info">New</span></time></li>
+                <li data-topic="web"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-chart"/></svg></span><a class="t ui-stretched" href="#">Publishing a Power BI report for partners without exposing raw data</a><span class="sub"><span>Web visualization</span><span>L. Ruiz</span></span><time datetime="2026-11-12">12 Nov<span class="ui-badge ui-badge--info">New</span></time></li>
+                <li data-topic="coord"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-users"/></svg></span><a class="t ui-stretched" href="#">Setting up a response Slack channel and its pinned messages</a><span class="sub"><span>Remote coordination</span><span>M. Haddou</span></span><time datetime="2026-10-30">30 Oct<span class="ui-badge">Updated</span></time></li>
+                <li data-topic="style"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-type"/></svg></span><a class="t ui-stretched" href="#">Choosing a colour ramp for severity maps</a><span class="sub"><span>Style guidance</span><span>A. Moreau</span></span><time datetime="2026-10-18">18 Oct<span class="ui-badge">Updated</span></time></li>
+              </ul>
+            </section>
+            <aside class="learn-side" aria-label="More ways in">
+              <section class="ui-card" aria-labelledby="side-roles">
+                <h2 id="side-roles">Find guides for your role</h2>
+                <p>Each SIMS role profile lists the skills it needs and the guides that teach them.</p>
+                <ul>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-map"/></svg>Geospatial</a></li>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-database"/></svg>Data transformation</a></li>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-pen"/></svg>Information design</a></li>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-chart"/></svg>Web visualization</a></li>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-clipboard"/></svg>Mobile data collection</a></li>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-users"/></svg>SIMS Remote Coordinator</a></li>
+                </ul>
+              </section>
+              <section class="ui-card member-only" aria-labelledby="side-resp">
+                <h2 id="side-resp">For your active response</h2>
+                <p>Guides pinned by the coordinators of <a href="#">Cyclone Ilse 2026</a>.</p>
+                <ul>
+                  <li><a href="learn-article.html"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-book"/></svg>Matching assessment data with P-codes</a></li>
+                  <li><a href="#"><svg class="ui-icon u-muted" aria-hidden="true"><use href="#i-book"/></svg>Naming files the next supporter can find</a></li>
+                </ul>
+              </section>
+              <section class="ui-card" aria-labelledby="side-write">
+                <h2 id="side-write">Share what you know</h2>
+                <p class="visitor-only">Guides are written by SIMS members. <a href="#" style="text-decoration:underline">Log in</a> to suggest a topic or write one.</p>
+                <p class="member-only">Solved something on a response that others will hit too? Turn it into a guide; a reviewer will help you shape it.</p>
+                <a class="ui-btn ui-btn--secondary ui-btn--sm member-only" href="#" style="margin-top:var(--space-3)"><svg class="ui-icon"><use href="#i-edit"/></svg>Start a guide</a>
+              </section>
+            </aside>
+          </div>
+
+          <section class="learn-sec" aria-labelledby="made-h">
+            <div class="ui-section-head"><h2 class="ui-section-head__title" id="made-h">Guides behind recent products</h2><a class="ui-section-head__link" href="#">Portfolio<svg class="ui-icon ui-icon--sm ui-icon--dir" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+            <div class="learn-products">
+              <article class="ui-card ui-card--link pcard"><div class="pthumb"><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" fill="#DCE6F2"/><path d="M10 18 C50 8 90 26 140 16 L150 110 H14z" fill="#F1F2F4" stroke="#C3C9D1"/><path d="M50 26 L92 22 L98 64 L54 76z" fill="#1D3F94"/><path d="M92 22 L140 16 L146 58 L98 64z" fill="#8FAEF0"/><path d="M54 76 L98 64 L146 58 L150 110 H48z" fill="#3D6FE0"/><path d="M14 30 L50 26 L54 76 L48 110 H14z" fill="#C9D6F5"/></svg></div><div class="pbody"><div class="u-overline">Map · Cyclone Ilse 2026</div><h3><a class="ui-stretched" href="#">People in need by district, 9 Dec</a></h3><div class="pmeta"><svg class="ui-icon ui-icon--sm" aria-hidden="true"><use href="#i-book"/></svg>Made with: Matching data with P-codes</div></div></article>
+              <article class="ui-card ui-card--link pcard"><div class="pthumb"><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" fill="#F5F6F8"/><g fill="#fff" stroke="#DDE1E6"><rect x="8" y="8" width="44" height="26" rx="3"/><rect x="58" y="8" width="44" height="26" rx="3"/><rect x="108" y="8" width="44" height="26" rx="3"/><rect x="8" y="40" width="94" height="72" rx="3"/><rect x="108" y="40" width="44" height="72" rx="3"/></g><polyline points="14,100 30,88 46,92 62,70 78,74 96,54" fill="none" stroke="#3D6FE0" stroke-width="2"/><polyline points="14,104 30,98 46,100 62,90 78,86 96,80" fill="none" stroke="#E59400" stroke-width="2"/></svg></div><div class="pbody"><div class="u-overline">Dashboard · River Basin Floods 2026</div><h3><a class="ui-stretched" href="#">Distribution tracker for partners</a></h3><div class="pmeta"><svg class="ui-icon ui-icon--sm" aria-hidden="true"><use href="#i-book"/></svg>Made with: Publishing Power BI safely</div></div></article>
+              <article class="ui-card ui-card--link pcard"><div class="pthumb"><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" fill="#fff"/><rect x="12" y="12" width="70" height="8" rx="2" fill="#171B22"/><rect x="12" y="24" width="50" height="4" rx="2" fill="#C3C9D1"/><text x="12" y="58" font-size="22" font-weight="600" fill="#C8102E" font-family="sans-serif">48,300</text><g fill="#3D6FE0"><rect x="96" y="70" width="10" height="36"/><rect x="110" y="56" width="10" height="50"/><rect x="124" y="80" width="10" height="26"/><rect x="138" y="44" width="10" height="62"/></g><rect x="12" y="80" width="70" height="4" rx="2" fill="#DDE1E6"/><rect x="12" y="88" width="60" height="4" rx="2" fill="#DDE1E6"/></svg></div><div class="pbody"><div class="u-overline">Infographic · Cyclone Ilse 2026</div><h3><a class="ui-stretched" href="#">Situation overview #4</a></h3><div class="pmeta"><svg class="ui-icon ui-icon--sm" aria-hidden="true"><use href="#i-book"/></svg>Made with: A one-page daily briefing</div></div></article>
+              <article class="ui-card ui-card--link pcard"><div class="pthumb"><svg viewBox="0 0 160 120" aria-hidden="true"><rect width="160" height="120" fill="#DCE6F2"/><path d="M6 30 C40 14 80 30 120 20 S158 36 158 36 V120 H6z" fill="#F1F2F4" stroke="#C3C9D1"/><g fill="#2E9E62"><circle cx="40" cy="60" r="4"/><circle cx="70" cy="48" r="6"/><circle cx="100" cy="70" r="9"/><circle cx="126" cy="52" r="5"/><circle cx="58" cy="90" r="7"/></g></svg></div><div class="pbody"><div class="u-overline">Map · River Basin Floods 2026</div><h3><a class="ui-stretched" href="#">Branch locations and reach</a></h3><div class="pmeta"><svg class="ui-icon ui-icon--sm" aria-hidden="true"><use href="#i-book"/></svg>Made with: Geocoding branch addresses</div></div></article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer member-only"><span>SIMS Portal · American Red Cross · CC BY-NC-SA 4.0</span><span style="margin-inline-start:auto">Status · Release notes · Privacy · Source</span></footer>
+    <footer class="site-footer visitor-only">
+      <div class="site-footer__inner">
+        <div><b style="color:#fff">SIMS Portal</b><p style="margin-top:var(--space-3);max-width:52ch">Surge Information Management Support (SIMS) is a global network of information management specialists who support IFRC emergency operations with maps, dashboards, data and analysis.</p></div>
+        <div><h2>Learn</h2><ul><li><a href="#">All topics</a></li><li><a href="#">Learning paths</a></li><li><a href="#">RSS feed</a></li><li><a href="#">Contribute a guide</a></li></ul></div>
+        <div><h2>About</h2><ul><li><a href="#">Privacy policy</a></li><li><a href="#">Acronyms</a></li><li><a href="#">API documentation</a></li><li><a href="#">Source code</a></li></ul></div>
+      </div>
+      <div class="site-footer__legal">Guides are written by SIMS members. Each guide shows its licence at the end.</div>
+    </footer>
+  </div>
+</div>
+<div class="ui-toasts" id="toasts" aria-live="polite"></div>
+<script>
+(function(){
+/* mockup toggles: view, theme, direction (persisted between the two Learn mockups) */
+const root=document.documentElement;
+const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const store={get:k=>{try{return localStorage.getItem('sims-learn-mock-'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('sims-learn-mock-'+k,v)}catch(e){}}};
+function pressed(attr,val){$$(`[${attr}]`).forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val)))}
+function setView(v){root.dataset.view=v;pressed('data-view-set',v);store.set('view',v);document.dispatchEvent(new Event('viewchange'))}
+function setTheme(t){root.dataset.theme=t;pressed('data-theme-set',t);store.set('theme',t);$$('[data-toggle-theme] use').forEach(u=>u.setAttribute('href',t==='dark'?'#i-sun':'#i-moon'))}
+function setDir(d){root.dir=d;pressed('data-dir-set',d);store.set('dir',d)}
+$$('[data-view-set]').forEach(b=>b.onclick=()=>setView(b.dataset.viewSet));
+$$('[data-theme-set]').forEach(b=>b.onclick=()=>setTheme(b.dataset.themeSet));
+$$('[data-toggle-theme]').forEach(b=>b.onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark'));
+$$('[data-dir-set]').forEach(b=>b.onclick=()=>setDir(b.dataset.dirSet));
+setView(store.get('view')||'visitor');
+setTheme(store.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+setDir(store.get('dir')||'ltr');
+
+/* toasts: polite status, auto-dismiss after 6 s */
+function toast(msg){const t=document.createElement('div');t.className='ui-toast';t.setAttribute('role','status');
+  t.innerHTML=`<svg class="ui-icon"><use href="#i-checkc"/></svg><span style="flex:1">${msg}</span>`;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),6000)}
+async function copyText(s){try{await navigator.clipboard.writeText(s);return true}catch(e){return false}}
+
+/* chips toggle */
+$$('button.ui-chip[aria-pressed]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.group){$$(`button.ui-chip[data-group="${b.dataset.group}"]`).forEach(x=>x!==b&&x.setAttribute('aria-pressed','false'))}b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))}));
+
+/* ---- search: server-side full-text in the Portal (htmx, 250 ms debounce, URL kept in sync);
+        here a fixed list is filtered in the browser so the states can be seen ---- */
+const guides=[
+  ['geo','map','Matching assessment data to admin boundaries with P-codes','Clean codes in Python, find what did not match, join in QGIS.','Python · pandas · QGIS','28 Nov 2026','learn-article.html'],
+  ['geo','map','Matching sites by place name when there is no code','Fuzzy-match free-text names against the COD.','Python · QGIS','Oct 2026','#'],
+  ['geo','map','Building a basemap for a new response','A muted, print-ready basemap from OpenStreetMap in QGIS.','QGIS','Sep 2026','#'],
+  ['geo','map','Offline maps on a field phone','Load response layers into an offline map app before you travel.','Mobile','Jun 2026','#'],
+  ['geo','map','Geocoding branch addresses','Turn a list of branch addresses into points you can map.','Python · OpenStreetMap','Dec 2025','#'],
+  ['data','database','Cleaning Kobo exports: repeat groups and select-multiple','One tidy table per question type from a raw export.','Python · pandas · Kobo','Sep 2026','#'],
+  ['data','database','Field reports to a timeline chart','Pull GO field reports through the API and chart them.','Python · GO API','Mar 2026','#'],
+  ['data','database','Setting up Python for IM work','Install Python, pandas and an editor without admin rights.','Python','Jan 2026','#'],
+  ['collect','clipboard','Designing a 10-question rapid survey','What to ask in the first 72 hours, and what to leave out.','Kobo · XLSForm','Aug 2026','#'],
+  ['collect','clipboard','Keeping Kobo data safe: accounts, sharing and deletion','A checklist for the whole life of a form.','Kobo · checklist','26 Nov 2026','#'],
+  ['web','chart','Publishing a Power BI report for partners without exposing raw data','Row-level security, aggregates and what not to publish.','Power BI','12 Nov 2026','#'],
+  ['web','chart','Navigation panels in Power BI','Buttons and bookmarks that make a report feel like an app.','Power BI','Feb 2026','#'],
+  ['web','chart','A refresh date stamp for every dashboard','Show readers how old the data is.','Power BI','Nov 2025','#'],
+  ['portal','monitor','Approving products as a coordinator','The 2.0 review queue: approve, reject with a reason, publish.','Portal','21 Nov 2026','#'],
+  ['portal','monitor','Reporting availability from a phone','The one-screen weekly availability form.','Portal','Oct 2026','#'],
+  ['portal','monitor','Linking a product to the guide that made it','Use the Walkthrough field when you upload.','Portal','Sep 2026','#'],
+  ['standards','book','Final product checklist','Twelve checks before anything leaves the team.','checklist','Jul 2026','#'],
+  ['standards','book','Naming files the next supporter can find','One pattern for every product and dataset.','checklist','May 2026','#'],
+  ['style','type','Choosing a colour ramp for severity maps','Sequential, not rainbow; tested in grey-scale.','QGIS · colour','18 Oct 2026','#'],
+  ['style','type','Chart accessibility checklist','Contrast, labels and alternatives for every chart.','checklist','Apr 2026','#'],
+];
+const topicNames={geo:'Geospatial',data:'Data transformation',collect:'Data collection',web:'Web visualization',portal:'Using the Portal',standards:'Resources and standards',style:'Style guidance'};
+const q=$('#q'),wrap=$('#learn');let topic='';
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hi(s,term){const e=esc(s);if(!term)return e;const re=new RegExp('('+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');return e.replace(re,'<mark>$1</mark>')}
+function render(){const term=q.value.trim();wrap.classList.toggle('is-searching',term.length>0);if(!term)return;
+  const t=term.toLowerCase();
+  const hits=guides.filter(g=>(!topic||g[0]===topic)&&(g[2]+' '+g[3]+' '+g[4]).toLowerCase().includes(t));
+  $('#results-count').textContent=hits.length+' guide'+(hits.length===1?'':'s')+' for "'+term+'"'+(topic?' in '+topicNames[topic]:'');
+  $('#results-list').innerHTML=hits.length?hits.map(g=>`<li data-topic="${g[0]}"><span class="learn-topic-ic learn-topic-ic--sm" aria-hidden="true"><svg class="ui-icon"><use href="#i-${g[1]}"/></svg></span><a class="t ui-stretched" href="${g[6]}">${hi(g[2],term)}</a><span class="sub"><span>${topicNames[g[0]]}</span><span>${hi(g[3],term)}</span><span>${hi(g[4],term)}</span></span><time>${g[5]}</time></li>`).join('')
+   :`<li style="display:block;padding:var(--space-8) var(--space-4);text-align:center"><p class="u-muted">No guides match "${esc(term)}".</p><p class="u-muted" style="font-size:var(--fs-sm);margin-top:var(--space-2)">Try a tool name such as QGIS or Kobo, or <a href="#" style="text-decoration:underline">ask on the SIMS Slack</a>. Members can <a href="#" style="text-decoration:underline">suggest a guide</a>.</p></li>`}
+let timer;q.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,150)});
+$$('[data-q]').forEach(b=>b.onclick=()=>{q.value=b.dataset.q;render();q.focus()});
+$$('[data-topic-filter]').forEach(b=>b.addEventListener('click',()=>{topic=b.dataset.topicFilter;$$('[data-topic-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}));
+$('[data-clear]').onclick=()=>{q.value='';render();q.focus()};
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';render()}});
+document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if((e.key==='/'&&!typing)||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')){e.preventDefault();q.focus()}});
+$$('[data-focus-search]').forEach(b=>b.onclick=()=>q.focus());
+
+})();
+</script>
+</body>
+</html>
