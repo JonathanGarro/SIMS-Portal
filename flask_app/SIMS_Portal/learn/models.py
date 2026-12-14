@@ -385,3 +385,32 @@ class LearnFeedback(db.Model):
 
 # ---- phase 2: importer agent models (learn/importer.py) --------------------------
 # Schema changes (if any) go in n4d6f8b0c2e3_learn_importer.py.
+
+class LearnImportRecord(db.Model):
+	"""What the WordPress import last wrote for one post, so reruns update instead of
+	duplicating and never overwrite work done in the Portal since: when the article's head
+	revision is no longer ``import_revision_id``, someone edited it here and the importer
+	leaves it alone (and says so in its report). ``source_html`` keeps the WordPress HTML for
+	the fidelity check and for reviewers until the migration is signed off."""
+	__tablename__ = 'learn_import_record'
+
+	id = db.Column(db.Integer, primary_key=True)
+	article_id = db.Column(db.Integer, db.ForeignKey('learn_article.id', ondelete='CASCADE'), nullable=False,
+		unique=True)
+	wp_post_id = db.Column(db.Integer, nullable=False, unique=True)
+	wp_status = db.Column(db.String(20))
+	wp_modified_gmt = db.Column(db.DateTime)
+	source_sha256 = db.Column(db.String(64))  # of the WordPress content
+	markdown_sha256 = db.Column(db.String(64))  # of the Markdown the converter made from it
+	import_revision_id = db.Column(db.Integer, db.ForeignKey('learn_revision.id', ondelete='SET NULL'))
+	source_html = db.Column(db.Text)
+	report = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"), default=dict)
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	updated_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	article = db.relationship('LearnArticle', backref=db.backref('import_record', uselist=False,
+		cascade='all, delete-orphan', passive_deletes=True))
+	import_revision = db.relationship('LearnRevision', foreign_keys=[import_revision_id])
+
+	def __repr__(self):
+		return f"LearnImportRecord(wp {self.wp_post_id} -> article {self.article_id})"

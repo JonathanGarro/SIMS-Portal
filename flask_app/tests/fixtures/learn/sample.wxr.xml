@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Invented test data for tests/test_learn_import.py (Fictionland, made-up people). -->
+<rss version="2.0"
+	xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:wp="http://wordpress.org/export/1.2/"
+>
+<channel>
+	<title>Fictionland Learning</title>
+	<link>https://learn-sims.org</link>
+	<wp:wxr_version>1.2</wp:wxr_version>
+	<wp:base_site_url>https://learn-sims.org</wp:base_site_url>
+
+	<wp:author><wp:author_id>1</wp:author_id><wp:author_login><![CDATA[max.member]]></wp:author_login><wp:author_email><![CDATA[MEMBER@example.org]]></wp:author_email><wp:author_display_name><![CDATA[Max M.]]></wp:author_display_name><wp:author_first_name><![CDATA[Max]]></wp:author_first_name><wp:author_last_name><![CDATA[Member]]></wp:author_last_name></wp:author>
+	<wp:author><wp:author_id>2</wp:author_id><wp:author_login><![CDATA[ada]]></wp:author_login><wp:author_email><![CDATA[ada.old@example.net]]></wp:author_email><wp:author_display_name><![CDATA[Ada Admin]]></wp:author_display_name><wp:author_first_name><![CDATA[Ada]]></wp:author_first_name><wp:author_last_name><![CDATA[Admin]]></wp:author_last_name></wp:author>
+	<wp:author><wp:author_id>3</wp:author_id><wp:author_login><![CDATA[guest.writer]]></wp:author_login><wp:author_email><![CDATA[guest@example.net]]></wp:author_email><wp:author_display_name><![CDATA[Gus Guest]]></wp:author_display_name><wp:author_first_name><![CDATA[Gus]]></wp:author_first_name><wp:author_last_name><![CDATA[Guest]]></wp:author_last_name></wp:author>
+
+	<wp:category><wp:term_id>2</wp:term_id><wp:category_nicename><![CDATA[geo-things]]></wp:category_nicename><wp:category_parent><![CDATA[]]></wp:category_parent><wp:cat_name><![CDATA[Geo Things]]></wp:cat_name><wp:category_description><![CDATA[Maps of Fictionland.]]></wp:category_description></wp:category>
+	<wp:category><wp:term_id>3</wp:term_id><wp:category_nicename><![CDATA[web-things]]></wp:category_nicename><wp:category_parent><![CDATA[]]></wp:category_parent><wp:cat_name><![CDATA[Web Things]]></wp:cat_name></wp:category>
+	<wp:category><wp:term_id>1</wp:term_id><wp:category_nicename><![CDATA[uncategorized]]></wp:category_nicename><wp:category_parent><![CDATA[]]></wp:category_parent><wp:cat_name><![CDATA[Uncategorized]]></wp:cat_name></wp:category>
+	<wp:tag><wp:term_id>10</wp:term_id><wp:tag_slug><![CDATA[qgis-tips]]></wp:tag_slug><wp:tag_name><![CDATA[QGIS tips]]></wp:tag_name></wp:tag>
+	<wp:tag><wp:term_id>11</wp:term_id><wp:tag_slug><![CDATA[python]]></wp:tag_slug><wp:tag_name><![CDATA[Python]]></wp:tag_name></wp:tag>
+	<wp:tag><wp:term_id>12</wp:term_id><wp:tag_slug><![CDATA[unused]]></wp:tag_slug><wp:tag_name><![CDATA[Unused]]></wp:tag_name></wp:tag>
+
+	<item>
+		<title><![CDATA[Mapping Fictionland rivers]]></title>
+		<link>https://learn-sims.org/geo-things/mapping-fictionland-rivers/</link>
+		<dc:creator><![CDATA[max.member]]></dc:creator>
+		<content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>Rivers in <strong>Fictionland</strong> are <em>long</em>. Use <code>river_id</code> and read <a href="https://learn-sims.org/web-things/styling-river-labels/#old-label-anchor">the label guide</a> or <a href="https://learn-sims.org/docs/fiction-docs/styling-river-labels/">the old docs page</a>.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading" id="get-ready">Before you begin</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Jump to <a href="#get-ready">the start</a>, see the <a href="https://learn-sims.org/category/geo-things/">topic</a> and the <a href="https://learn-sims.org/tag/qgis-tips/">tag</a>.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:list -->
+<ul><!-- wp:list-item -->
+<li>Install QGIS<!-- wp:list -->
+<ul><!-- wp:list-item -->
+<li>Version 3.34 or later</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list --></li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Download the river layer</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+
+<!-- wp:list {"ordered":true,"start":3} -->
+<ol start="3"><!-- wp:list-item -->
+<li>Open the layer</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Style it blue</li>
+<!-- /wp:list-item --></ol>
+<!-- /wp:list -->
+
+<!-- wp:loos-hcb/code-block -->
+<div class="hcb_wrap"><pre class="prism undefined-numbers lang-python" data-lang="Python"><code>rivers = [r for r in layer if r[&quot;length&quot;] &gt; 10]
+print(len(rivers))</code></pre></div>
+<!-- /wp:loos-hcb/code-block -->
+
+<!-- wp:code -->
+<pre class="wp-block-code"><code>&#91;settings]
+colour = blue</code></pre>
+<!-- /wp:code -->
+
+<!-- wp:table -->
+<figure class="wp-block-table"><table><thead><tr><th class="has-text-align-left" data-align="left">River</th><th>Length | km</th></tr></thead><tbody><tr><td class="has-text-align-left" data-align="left"><img class="wp-image-201" style="width: 40px;" src="https://learn-sims.org/wp-content/uploads/2024/02/river-map-300x200.png" alt="">Blue river</td><td>120</td></tr><tr><td>Red river</td><td>80</td></tr></tbody></table><figcaption class="wp-element-caption">River lengths</figcaption></figure>
+<!-- /wp:table -->
+
+<!-- wp:image {"id":201,"sizeSlug":"large"} -->
+<figure class="wp-block-image size-large"><a href="https://learn-sims.org/wp-content/uploads/2024/02/river-map.png"><img src="https://learn-sims.org/wp-content/uploads/2024/02/river-map-1024x683.png" alt="Map of the rivers" class="wp-image-201"/></a><figcaption class="wp-element-caption">The river map</figcaption></figure>
+<!-- /wp:image -->
+
+<!-- wp:image {"id":202} -->
+<figure class="wp-block-image size-full"><img src="http://52.206.44.88/wp-content/uploads/2024/02/legend.png" alt="" class="wp-image-202"/></figure>
+<!-- /wp:image -->
+
+<!-- wp:image -->
+<figure class="wp-block-image"><img src="http://52.206.44.88/wp-content/uploads/2024/03/stray.png" alt=""/></figure>
+<!-- /wp:image -->
+
+<!-- wp:html -->
+<div class="alert alert-primary" role="alert"> <span class="fw-bold">Tip</span>: Save often. See <a href="https://learn-sims.org/web-things/styling-river-labels/">labels</a>. </div><br>
+<!-- /wp:html -->
+
+<!-- wp:html -->
+<div class="alert alert-secondary" role="alert"> <span class="fw-bold">Data protection</span>: Share totals only. </div>
+<!-- /wp:html -->
+
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://www.dropbox.com/s/abc123/rivers.zip?dl=0">Download sample data</a></div>
+<!-- /wp:button -->
+
+<!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://learn-sims.org/wp-content/uploads/2024/02/handout.pdf">Handout (PDF)</a></div>
+<!-- /wp:button -->
+
+<!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://example.org/fonts">Get the font</a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
+
+<!-- wp:quote -->
+<blockquote class="wp-block-quote"><!-- wp:paragraph -->
+<p>Maps do not imply any opinion on borders.</p>
+<!-- /wp:paragraph --><cite>The map team</cite></blockquote>
+<!-- /wp:quote -->
+
+<!-- wp:columns -->
+<div class="wp-block-columns"><!-- wp:column -->
+<div class="wp-block-column"><!-- wp:group -->
+<div class="wp-block-group"><!-- wp:paragraph -->
+<p>Column text with a <a href="https://drive.google.com/file/d/xyz/view">Drive file</a>.</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:group --></div>
+<!-- /wp:column --></div>
+<!-- /wp:columns -->
+
+<!-- wp:spacer {"height":"30px"} -->
+<div style="height:30px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:separator -->
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+<!-- /wp:separator -->
+
+<!-- wp:embed {"url":"https://www.youtube.com/watch?v=abcdefghijk","type":"video","providerNameSlug":"youtube"} -->
+<figure class="wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube"><div class="wp-block-embed__wrapper">
+https://www.youtube.com/watch?v=abcdefghijk
+</div><figcaption class="wp-element-caption">River walkthrough</figcaption></figure>
+<!-- /wp:embed -->
+
+<!-- wp:block {"ref":301} /-->
+
+<!-- wp:html -->
+<details><summary>Show the answer</summary><p>It is the Blue river.</p></details>
+<!-- /wp:html -->
+
+<!-- wp:paragraph -->
+<p># not a heading, 1. not a list and *not emphasis* [[member:1]]</p>
+<!-- /wp:paragraph -->]]></content:encoded>
+		<excerpt:encoded><![CDATA[How to map the rivers of Fictionland.]]></excerpt:encoded>
+		<wp:post_id>101</wp:post_id>
+		<wp:post_date_gmt><![CDATA[2023-03-04 05:06:07]]></wp:post_date_gmt>
+		<wp:post_modified_gmt><![CDATA[2024-05-06 07:08:09]]></wp:post_modified_gmt>
+		<wp:post_name><![CDATA[mapping-fictionland-rivers]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<category domain="category" nicename="geo-things"><![CDATA[Geo Things]]></category>
+		<category domain="category" nicename="web-things"><![CDATA[Web Things]]></category>
+		<category domain="post_tag" nicename="qgis-tips"><![CDATA[QGIS tips]]></category>
+		<category domain="post_tag" nicename="python"><![CDATA[Python]]></category>
+	</item>
+
+	<item>
+		<title><![CDATA[Styling river labels]]></title>
+		<link>https://learn-sims.org/web-things/styling-river-labels/</link>
+		<dc:creator><![CDATA[guest.writer]]></dc:creator>
+		<content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>Labels make rivers readable.</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading" id="old-label-anchor">Placing the labels</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Put them along the line. Back to <a href="https://learn-sims.org/geo-things/mapping-fictionland-rivers/">the river guide</a>; this <a href="https://learn-sims.org/no-such-thing/">page</a> is gone.</p>
+<!-- /wp:paragraph -->]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>102</wp:post_id>
+		<wp:post_date_gmt><![CDATA[2023-04-01 10:00:00]]></wp:post_date_gmt>
+		<wp:post_modified_gmt><![CDATA[2023-04-02 10:00:00]]></wp:post_modified_gmt>
+		<wp:post_name><![CDATA[styling-river-labels]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<category domain="category" nicename="web-things"><![CDATA[Web Things]]></category>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_old_slug]]></wp:meta_key><wp:meta_value><![CDATA[river-labels-old]]></wp:meta_value></wp:postmeta>
+	</item>
+
+	<item>
+		<title><![CDATA[Empty draft]]></title>
+		<link>https://learn-sims.org/?p=103</link>
+		<dc:creator><![CDATA[ada]]></dc:creator>
+		<content:encoded><![CDATA[]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>103</wp:post_id>
+		<wp:post_date_gmt><![CDATA[0000-00-00 00:00:00]]></wp:post_date_gmt>
+		<wp:post_modified_gmt><![CDATA[2024-01-01 00:00:00]]></wp:post_modified_gmt>
+		<wp:post_name><![CDATA[]]></wp:post_name>
+		<wp:status><![CDATA[draft]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+	</item>
+
+	<item>
+		<title><![CDATA[Half-written flood guide]]></title>
+		<link>https://learn-sims.org/?p=104</link>
+		<dc:creator><![CDATA[ada]]></dc:creator>
+		<content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>This draft about floods in Fictionland is not finished yet. It will explain where the rivers overflow, which districts flood first, and how to map the water levels reported by branches each day.</p>
+<!-- /wp:paragraph -->]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>104</wp:post_id>
+		<wp:post_date_gmt><![CDATA[0000-00-00 00:00:00]]></wp:post_date_gmt>
+		<wp:post_modified_gmt><![CDATA[2024-02-01 00:00:00]]></wp:post_modified_gmt>
+		<wp:post_name><![CDATA[]]></wp:post_name>
+		<wp:status><![CDATA[draft]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:post_type><![CDATA[post]]></wp:post_type>
+		<category domain="category" nicename="geo-things"><![CDATA[Geo Things]]></category>
+	</item>
+
+	<item>
+		<title><![CDATA[Sample Page]]></title>
+		<link>https://learn-sims.org/sample-page/</link>
+		<dc:creator><![CDATA[ada]]></dc:creator>
+		<content:encoded><![CDATA[<p>Placeholder.</p>]]></content:encoded>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:post_id>5</wp:post_id>
+		<wp:post_name><![CDATA[sample-page]]></wp:post_name>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:post_type><![CDATA[page]]></wp:post_type>
+	</item>
+
+	<item>
+		<title><![CDATA[Reusable note]]></title>
+		<link>https://learn-sims.org/?p=301</link>
+		<content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>Shared footer paragraph.</p>
+<!-- /wp:paragraph -->]]></content:encoded>
+		<wp:post_id>301</wp:post_id>
+		<wp:status><![CDATA[publish]]></wp:status>
+		<wp:post_type><![CDATA[wp_block]]></wp:post_type>
+	</item>
+
+	<item>
+		<title><![CDATA[river-map]]></title>
+		<link>https://learn-sims.org/geo-things/mapping-fictionland-rivers/attachment/river-map/</link>
+		<wp:post_id>201</wp:post_id>
+		<wp:post_date_gmt><![CDATA[2024-02-01 00:00:00]]></wp:post_date_gmt>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_parent>101</wp:post_parent>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:attachment_url><![CDATA[http://learn-sims.org/wp-content/uploads/2024/02/river-map.png]]></wp:attachment_url>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_attachment_image_alt]]></wp:meta_key><wp:meta_value><![CDATA[Rivers of Fictionland]]></wp:meta_value></wp:postmeta>
+		<wp:postmeta><wp:meta_key><![CDATA[_wp_attachment_metadata]]></wp:meta_key><wp:meta_value><![CDATA[a:4:{s:5:"width";i:2;s:6:"height";i:2;s:4:"file";s:22:"2024/02/river-map.png";s:8:"filesize";i:70;}]]></wp:meta_value></wp:postmeta>
+	</item>
+	<item>
+		<title><![CDATA[legend]]></title>
+		<link>https://learn-sims.org/legend/</link>
+		<wp:post_id>202</wp:post_id>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_parent>0</wp:post_parent>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<excerpt:encoded><![CDATA[]]></excerpt:encoded>
+		<wp:attachment_url><![CDATA[http://learn-sims.org/wp-content/uploads/2024/02/legend.png]]></wp:attachment_url>
+	</item>
+	<item>
+		<title><![CDATA[handout]]></title>
+		<link>https://learn-sims.org/handout/</link>
+		<wp:post_id>203</wp:post_id>
+		<wp:status><![CDATA[inherit]]></wp:status>
+		<wp:post_parent>101</wp:post_parent>
+		<wp:post_type><![CDATA[attachment]]></wp:post_type>
+		<excerpt:encoded><![CDATA[A one-page handout.]]></excerpt:encoded>
+		<wp:attachment_url><![CDATA[http://learn-sims.org/wp-content/uploads/2024/02/handout.pdf]]></wp:attachment_url>
+	</item>
+</channel>
+</rss>
