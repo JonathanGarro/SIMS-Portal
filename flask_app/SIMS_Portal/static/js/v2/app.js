@@ -180,7 +180,11 @@
 					var el = document.getElementById('palette-data');
 					if (el) { try { this.base = JSON.parse(el.textContent); } catch (e) { /* keep defaults */ } }
 				},
+				opener: null,
 				show: function (scope) {
+					// remember who opened us: x-trap's own focus return can latch onto the input
+					// instead when the input is focused before the trap switches on
+					if (!this.open) { this.opener = document.activeElement; }
 					this.scope = scope || null;
 					this.q = '';
 					this.sel = 0;
@@ -189,7 +193,15 @@
 					var self = this;
 					this.$nextTick(function () { if (self.$refs.input) { self.$refs.input.focus(); } });
 				},
-				hide: function () { this.open = false; },
+				hide: function () {
+					this.open = false;
+					var opener = this.opener;
+					this.opener = null;
+					if (opener && opener !== document.body && document.contains(opener) && typeof opener.focus === 'function') {
+						// after x-trap has let go (next tick), so it can't move focus again
+						this.$nextTick(function () { setTimeout(function () { opener.focus(); }, 0); });
+					}
+				},
 				load: function () {
 					if (this.remote || this.loading || !this.base.remote) { return; }
 					var self = this;
