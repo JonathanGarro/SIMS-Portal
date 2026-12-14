@@ -185,3 +185,59 @@ def test_cover_urls_point_at_local_storage_when_the_cover_is_there(app):
 		assert product_cover_url(Portfolio(image_file='portfolio_cover_images/Map-user2-y.jpg')) == '/portfolio/cover/portfolio_cover_images/Map-user2-y.jpg'
 		# covers made before storage (in S3) keep their /uploads address
 		assert product_cover_url(Portfolio(image_file='portfolio_cover_images/old.jpg')) == '/uploads/portfolio_cover_images/old.jpg'
+
+
+# --- upload bucket images: redirects to presigned links the browser may reuse ---------------
+
+@pytest.fixture
+def s3_uploads(app, s3_client):
+	previous = get_storage(app)
+	set_storage(app, S3Storage(BUCKET, client=s3_client))
+	yield
+	set_storage(app, previous)
+
+
+def _public_avatar():
+	from SIMS_Portal.models import User
+	user = db.session.get(User, MEMBER_ID)
+	user.image_file = 'pictures/avatar-abc.jpg'
+	db.session.commit()
+	return user.image_file
+
+
+def test_upload_images_redirect_to_a_presigned_link_the_browser_may_keep(app, client, s3_uploads):
+	from SIMS_Portal.storage import UPLOAD_IMAGE_CACHE_CONTROL, UPLOAD_IMAGE_CACHE_SECONDS, UPLOAD_IMAGE_LINK_SECONDS
+	key = _public_avatar()
+	response = client.get(f'/uploads/{key}')
+	assert response.status_code == 302
+	assert response.headers['Cache-Control'] == UPLOAD_IMAGE_CACHE_CONTROL == f'private, max-age={UPLOAD_IMAGE_CACHE_SECONDS}'
+	url = urlparse(response.headers['Location'])
+	query = parse_qs(url.query)
+	assert url.netloc.startswith(app.config['UPLOAD_BUCKET'] + '.') and url.path == f'/{key}'  # the upload bucket
+	assert query['X-Amz-Expires'] == [str(UPLOAD_IMAGE_LINK_SECONDS)]
+	assert query['response-cache-control'] == [UPLOAD_IMAGE_CACHE_CONTROL]
+	assert query['response-content-disposition'][0].startswith('inline')
+	assert UPLOAD_IMAGE_CACHE_SECONDS <= 600 < UPLOAD_IMAGE_LINK_SECONDS  # see storage.py on task-role credentials
+
+
+def test_upload_permission_is_still_checked_before_the_redirect(client, s3_uploads):
+	from SIMS_Portal.models import User
+	key = _public_avatar()
+	db.session.get(User, MEMBER_ID).private_profile = True
+	db.session.commit()
+	response = client.get(f'/uploads/{key}')
+	assert response.status_code == 302 and '/login' in response.headers['Location']
+	assert 'no-store' in response.headers['Cache-Control']
+
+
+def test_non_images_are_not_redirected_or_cached(client, s3_uploads, monkeypatch):
+	_login(client, MEMBER_ID)
+	monkeypatch.setattr('SIMS_Portal.main.routes.boto3.resource', lambda *_: (_ for _ in ()).throw(RuntimeError('streamed')))
+	with pytest.raises(RuntimeError, match='streamed'):  # took the old streaming path
+		client.get('/uploads/somewhere/else.pdf')
+
+
+def test_local_storage_keeps_streaming_images(client):
+	key = _public_avatar()
+	response = client.get(f'/uploads/{key}')  # local backend: no presigning, the app streams (or 404s)
+	assert response.status_code in (200, 404) and 'max-age=600' not in response.headers.get('Cache-Control', '')

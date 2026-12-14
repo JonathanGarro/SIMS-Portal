@@ -12,7 +12,18 @@ def test_security_headers_on_every_response(client):
 	for url in ('/', '/health', '/does-not-exist'):
 		response = client.get(url)
 		for header, value in SECURITY_HEADERS.items():
+			if header == 'Content-Security-Policy':
+				continue  # the app's own copy also allows the upload bucket's images (below)
 			assert response.headers[header] == value
+		csp = response.headers['Content-Security-Policy']
+		assert csp.startswith("default-src 'self'") and "object-src 'none'" in csp
+
+
+def test_csp_allows_images_from_the_upload_bucket_only(app, client):
+	csp = client.get('/health').headers['Content-Security-Policy']
+	img = next(d for d in csp.split('; ') if d.startswith('img-src'))
+	assert f"https://{app.config['UPLOAD_BUCKET']}.s3.amazonaws.com" in img
+	assert '*.s3' not in csp and 's3.amazonaws.com' not in csp.replace(img, '')  # nowhere else, no wildcard
 
 
 def test_csp_blocks_plugins_and_framing():

@@ -32,8 +32,30 @@ SECURITY_HEADERS = {
 }
 
 
+def bucket_image_sources(bucket, region=None):
+	"""The S3 hosts a presigned link to `bucket` can use (storage.upload_image_redirect):
+	the global virtual-hosted name boto3 signs today, and the regional one."""
+	hosts = [f'https://{bucket}.s3.amazonaws.com']
+	if region:
+		hosts.append(f'https://{bucket}.s3.{region}.amazonaws.com')
+	return hosts
+
+
+def content_security_policy(image_sources=()):
+	"""CONTENT_SECURITY_POLICY with extra img-src origins."""
+	if not image_sources:
+		return CONTENT_SECURITY_POLICY
+	base = "img-src 'self' data: https://www.google.com https://www.gstatic.com"
+	return CONTENT_SECURITY_POLICY.replace(base, base + ' ' + ' '.join(image_sources), 1)
+
+
 def init_security_headers(app):
+	import os
+	region = app.config.get('STORAGE_REGION') or os.environ.get('AWS_REGION') or os.environ.get('AWS_DEFAULT_REGION')
+	headers = dict(SECURITY_HEADERS)
+	headers['Content-Security-Policy'] = content_security_policy(bucket_image_sources(app.config['UPLOAD_BUCKET'], region))
+
 	@app.after_request
 	def add_security_headers(response):
-		response.headers.update(SECURITY_HEADERS)
+		response.headers.update(headers)
 		return response

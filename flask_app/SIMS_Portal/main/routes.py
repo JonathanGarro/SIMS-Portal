@@ -213,6 +213,15 @@ def download_file(name):
         if not is_signed_in(current_user):
             return login_manager.unauthorized()
         abort(404)
+    # images: straight from S3 through a short-lived link the browser may reuse (storage.py)
+    from SIMS_Portal.storage import get_storage, upload_image_redirect
+    try:
+        response = upload_image_redirect(get_storage(), current_app.config['UPLOAD_BUCKET'], name)
+    except (botocore.exceptions.BotoCoreError, botocore.exceptions.ClientError) as e:
+        current_app.logger.warning('could not presign %s, streaming it instead: %s', name, e)
+        response = None
+    if response is not None:
+        return response
     s3 = boto3.resource('s3')
     file_stream = io.BytesIO()
     s3_object = s3.Object(current_app.config['UPLOAD_BUCKET'], name)
@@ -226,8 +235,8 @@ def download_file(name):
         abort(404)
     file_stream.seek(0)
 
-    # security.py marks every response no-store. If uploads are ever made cacheable, only
-    # 'public' ones may be cached by shared caches (CloudFront): the rest are per-person.
+    # static_assets.py marks this no-store; only the image redirects above are cacheable,
+    # and only by the browser (private): what a viewer may see is per-person
     return send_file(file_stream, mimetype=content_type)
 
 

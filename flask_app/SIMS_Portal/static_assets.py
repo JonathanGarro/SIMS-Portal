@@ -31,6 +31,8 @@ from flask import request, session
 from flask_login import current_user
 from werkzeug.security import safe_join
 
+from SIMS_Portal.storage import UPLOAD_IMAGE_CACHE_CONTROL
+
 VERSION_ARG = 'version'
 HASH_LENGTH = 12
 
@@ -143,6 +145,11 @@ def init_static_assets(app):
 		if _is_public_page(response) and 'Cache-Control' not in response.headers:
 			response.headers['Cache-Control'] = CACHE_PUBLIC_HTML
 			response.vary.add('Cookie')
+			return response
+		# an upload image redirect may be kept by the viewer's own browser for a few minutes
+		# (storage.upload_image_redirect); it carries no page content
+		if request.endpoint == 'main.download_file' and response.status_code == 302 \
+				and response.headers.get('Cache-Control') == UPLOAD_IMAGE_CACHE_CONTROL:
 			return response
 		# never loosen a stricter policy a view set itself
 		if 'no-store' not in response.headers.get('Cache-Control', ''):

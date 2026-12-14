@@ -188,17 +188,44 @@ class S3Storage:
 		_check_key(key)
 		self.client.delete_object(Bucket=self.bucket, Key=key)
 
-	def url(self, key, filename=None, inline=False, expires=None):
-		"""A presigned GET URL, valid for `expires` seconds (default STORAGE_PRESIGN_SECONDS)."""
+	def url(self, key, filename=None, inline=False, expires=None, bucket=None, cache_control=None):
+		"""A presigned GET URL, valid for `expires` seconds (default STORAGE_PRESIGN_SECONDS).
+		`bucket` overrides STORAGE_BUCKET; `cache_control` becomes the Cache-Control S3 sends."""
 		_check_key(key)
-		params = {'Bucket': self.bucket, 'Key': key,
+		params = {'Bucket': bucket or self.bucket, 'Key': key,
 		          'ResponseContentDisposition': content_disposition(filename or posixpath.basename(key), inline)}
+		if cache_control:
+			params['ResponseCacheControl'] = cache_control
 		return self.client.generate_presigned_url('get_object', Params=params, ExpiresIn=expires or self.presign_seconds)
 
 	def download_response(self, key, filename=None, inline=False, content_type=None):
 		response = redirect(self.url(key, filename, inline), code=302)
 		response.headers['Cache-Control'] = 'no-store'
 		return response
+
+
+# Images from the upload bucket (avatars, badge art, story headers, product covers) are
+# handed out as redirects to presigned S3 links, so the browser loads them straight from
+# S3 instead of through the app. The browser may reuse a redirect, and the image it leads
+# to, for UPLOAD_IMAGE_CACHE_SECONDS; the link itself lasts longer. Keep the cache time
+# well under ten minutes: ECS refreshes task-role credentials about ten minutes before
+# they expire, and a link stops working when the credentials that signed it do.
+UPLOAD_IMAGE_CACHE_SECONDS = 600
+UPLOAD_IMAGE_LINK_SECONDS = 3600
+UPLOAD_IMAGE_CACHE_CONTROL = f'private, max-age={UPLOAD_IMAGE_CACHE_SECONDS}'
+
+
+def upload_image_redirect(storage, bucket, key):
+	"""A cacheable redirect to a presigned link for an image in the upload bucket, or None
+	when the backend can't presign (local storage: the caller streams the file instead) or
+	the key isn't an image."""
+	if getattr(storage, 'name', None) != 's3' or not guess_type(key).startswith('image/'):
+		return None
+	url = storage.url(key, inline=True, expires=UPLOAD_IMAGE_LINK_SECONDS, bucket=bucket,
+	                  cache_control=UPLOAD_IMAGE_CACHE_CONTROL)
+	response = redirect(url, code=302)
+	response.headers['Cache-Control'] = UPLOAD_IMAGE_CACHE_CONTROL
+	return response
 
 
 def make_storage(config, instance_path):
