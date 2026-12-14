@@ -67,6 +67,8 @@ class Config:
 	POSITION_STACK_TOKEN = os.environ.get('POSITION_STACK_TOKEN')
 	GOOGLE_MAPS_TOKEN = os.environ.get('GOOGLE_MAPS_TOKEN')
 	UPLOAD_BUCKET = 'sims-portal-uploads'
+	# serve upload images as redirects to presigned S3 links (upload_links.py); 0 streams them
+	UPLOAD_IMAGE_REDIRECTS = os.environ.get('UPLOAD_IMAGE_REDIRECTS', '1') == '1'
 	CACHE_TYPE = 'simple'
 	RECAPTCHA_PUBLIC_KEY = os.environ.get('RECAPTCHA_PUBLIC_KEY')
 	RECAPTCHA_PRIVATE_KEY = os.environ.get('RECAPTCHA_PRIVATE_KEY')

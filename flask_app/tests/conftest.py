@@ -71,6 +71,7 @@ from tests.seed import seed_database, ADMIN_ID, MEMBER_ID  # noqa: E402
 
 class TestConfig(Config):
 	TESTING = True
+	UPLOAD_IMAGE_REDIRECTS = False  # tests stub boto3.resource; test_upload_links turns it on
 	DEBUG = False
 	SECRET_KEY = 'test-secret-key'
 	SQLALCHEMY_DATABASE_URI = TEST_DATABASE_URL
