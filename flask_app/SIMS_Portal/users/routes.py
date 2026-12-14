@@ -278,6 +278,10 @@ def view_profile(id):
 	user_info = User.query.filter(User.id==id).first()
 	if user_info is None:
 		abort(404)
+	# a removed member is gone (404, so search engines drop the page); admins still see it
+	from SIMS_Portal.member_privacy import viewer_is_admin
+	if user_info.status == 'Removed' and not viewer_is_admin():
+		abort(404)
 	# a private profile is only for logged-in members
 	if user_info.private_profile and not current_user.is_authenticated:
 		return login_manager.unauthorized()

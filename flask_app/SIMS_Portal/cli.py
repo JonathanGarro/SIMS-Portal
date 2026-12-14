@@ -15,6 +15,36 @@ ACRONYM_TEXT_COLUMNS = ('def_eng', 'expl_eng', 'def_esp', 'expl_esp', 'def_fra',
 
 
 def init_cli(app):
+	@app.cli.command('erase-member')
+	@click.argument('user_id', type=int)
+	@click.option('--yes', is_flag=True, help='Really erase; without it, only show what would happen.')
+	def erase_member_command(user_id, yes):
+		"""Wipe a member's personal details and photo for good (see member_privacy.erase_member)."""
+		import boto3
+		from flask import current_app
+		from SIMS_Portal import db
+		from SIMS_Portal.member_privacy import erase_member
+		from SIMS_Portal.models import User
+		user = db.session.get(User, user_id)
+		if user is None:
+			raise click.ClickException(f'No user {user_id}.')
+		bucket = current_app.config['UPLOAD_BUCKET']
+		deleted = []
+
+		def delete_upload(key):
+			deleted.append(key)
+			if yes:
+				boto3.client('s3').delete_object(Bucket=bucket, Key=key)
+		done = erase_member(user, delete_upload)
+		for line in done:
+			click.echo(f'- {line}')
+		if not yes:
+			db.session.rollback()
+			click.echo(f'Dry run for user {user_id}: nothing changed. Add --yes to erase.')
+			return
+		db.session.commit()
+		click.echo(f'Erased user {user_id}' + (f' and deleted s3://{bucket}/<photo>' if deleted else '') + '.')
+
 	@app.cli.command('reconcile-production-schema')
 	@click.option('--dry-run', is_flag=True, help='Show what would change without changing anything.')
 	def reconcile_production_schema(dry_run):

@@ -124,8 +124,13 @@ def view_role_profile(type):
 	if type not in ROLE_PROFILE_TYPES:
 		abort(404)
 	capitalized_type = type.capitalize()
+	# removed and pending members are never listed; private ones only for signed-in members
+	from flask_login import current_user
+	visible = ' AND "user".status NOT IN (\'Removed\', \'Pending\')'
+	if not current_user.is_authenticated:
+		visible += ' AND "user".private_profile IS NOT TRUE'
 	users_with_profile = db.session.execute(
-		text('SELECT "user".id, firstname, lastname, max(tier) as tier, image_file FROM "user" JOIN user_profile ON "user".id = user_profile.user_id JOIN profile ON profile.id = user_profile.profile_id WHERE image = :image GROUP BY "user".id'),
+		text('SELECT "user".id, firstname, lastname, max(tier) as tier, image_file FROM "user" JOIN user_profile ON "user".id = user_profile.user_id JOIN profile ON profile.id = user_profile.profile_id WHERE image = :image' + visible + ' GROUP BY "user".id'),
 		{'image': capitalized_type}
 	)
 
@@ -144,7 +149,7 @@ def view_role_profile(type):
 			users_with_profile_tier_4.append(user)
 
 	unpacked_count = db.session.execute(
-		text('SELECT count(distinct("user".id)) as count FROM "user" JOIN user_profile ON "user".id = user_profile.user_id JOIN profile ON profile.id = user_profile.profile_id WHERE image = :image'),
+		text('SELECT count(distinct("user".id)) as count FROM "user" JOIN user_profile ON "user".id = user_profile.user_id JOIN profile ON profile.id = user_profile.profile_id WHERE image = :image' + visible),
 		{'image': capitalized_type}
 	).scalar()
 
@@ -224,6 +229,10 @@ def get_active_emergencies():
 
 @main.route('/uploads/<path:name>')
 def download_file(name):
+    # photos of removed members, and of private ones for signed-out visitors, are 404
+    from SIMS_Portal.member_privacy import photo_is_hidden
+    if photo_is_hidden(name):
+        abort(404)
     # images: straight from S3 through a short-lived link the browser may reuse (upload_links.py)
     from SIMS_Portal.upload_links import upload_image_redirect
     image_redirect = upload_image_redirect(name)
