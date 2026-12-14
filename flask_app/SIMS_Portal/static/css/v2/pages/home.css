@@ -227,7 +227,7 @@
 
 .home-story { overflow: hidden; padding: 0; display: flex; flex-direction: column; }
 .home-note { margin: var(--space-3) 0 0; }
-.home-story__img { flex: none; aspect-ratio: 16 / 9; background: var(--color-surface-sunken); }
+.home-story__img { flex: none; aspect-ratio: 16 / 9; min-height: 0; overflow: hidden; background: var(--color-surface-sunken); } /* a tall photo must not stretch its box */
 .home-story__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-story__body { flex: 1 1 auto; padding: var(--card-pad); display: flex; flex-direction: column; gap: var(--space-1); }
 .home-story__title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); }
