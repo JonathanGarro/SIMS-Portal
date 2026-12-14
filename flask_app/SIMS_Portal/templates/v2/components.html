@@ -335,7 +335,7 @@
 {#- Emergency card. stats: list of (number, word) e.g. [(9, 'people'), (18, 'products')].
     since: short text at inline-end of the header ("Day 12", "Mar to May 2026"). -#}
 {%- macro emergency_card(name, href, status='Active', type=none, place=none, go_id=none, stats=[], since=none, level=3) -%}
-<article class="ui-card ui-card--link{% if (status or '')|lower == 'active' %} ui-card--accent{% endif %}">
+<article class="ui-card ui-card--link{% if (status or '')|lower == 'active' %} ui-card--live{% endif %}">
 	<div class="ui-card__head">{{ status_pill(status, pulse=false) }}{% if since or type %}<span class="u-text-xs u-subtle">{{ type }}{% if type and since %} · {% endif %}{{ since }}</span>{% endif %}</div>
 	<h{{ level }} class="ui-emergency-card__title"><a class="ui-stretched" href="{{ href }}">{{ name }}</a></h{{ level }}>
 	{%- if place or go_id %}<p class="ui-emergency-card__place">{{ place }}{% if place and go_id %} · {% endif %}{% if go_id %}GO <bdi class="u-mono" dir="ltr">{{ go_id }}</bdi>{% endif %}</p>{% endif %}

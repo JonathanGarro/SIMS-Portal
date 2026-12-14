@@ -288,6 +288,20 @@ a.ui-chip[aria-current]:link, a.ui-chip[aria-current]:visited {
 .ui-card--flush { padding: 0; overflow: hidden; }
 .ui-card--sunken { background: var(--color-surface-sunken); }
 .ui-card--accent { border-inline-start: 3px solid var(--color-brand); }
+/* an active response: a red dot overhanging the top start corner, ringed in the page colour
+   so it reads as sitting on the edge (the status pill says "Active" in words) */
+.ui-card--live::before {
+	content: "";
+	position: absolute;
+	inset-block-start: -4px;
+	inset-inline-start: -4px;
+	inline-size: 12px;
+	block-size: 12px;
+	border-radius: 50%;
+	background: var(--color-brand);
+	box-shadow: 0 0 0 3px var(--color-bg);
+	pointer-events: none;
+}
 .ui-card--attention { border-color: color-mix(in srgb, var(--st-warning-solid) 45%, var(--color-border)); }
 .ui-card--link { transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard); }
 .ui-card--link:hover { border-color: var(--color-border-strong); box-shadow: var(--elev-1); }

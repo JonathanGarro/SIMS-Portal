@@ -64,7 +64,7 @@
 				<div class="ui-grid ui-grid--cards">
 					{%- for card in cards %}
 					{%- set a, e = card.assignment, card.emergency %}
-					<article class="ui-card ui-card--link{% if e.emergency_status == 'Active' %} ui-card--accent{% endif %} dash-assign">
+					<article class="ui-card ui-card--link{% if e.emergency_status == 'Active' %} ui-card--live{% endif %} dash-assign">
 						<div class="ui-card__head">
 							{{ c.status_pill(e.emergency_status, pulse=false) }}
 							<span class="u-text-xs u-muted u-nowrap">
