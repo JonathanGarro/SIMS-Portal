@@ -43,7 +43,7 @@ def shell_nav():
 		          match=('/members', '/profile/view', '/badges_more', '/support_profiles')),
 	]
 	resources = [
-		_nav_item('Documentation', 'portfolios.view_documentation', 'book', match=('/documentation', '/add_documentation')),
+		_nav_item('Learn', 'learn.index', 'book', match=('/learn', '/documentation', '/add_documentation')),
 		_nav_item('Resources', 'main.resources', 'layers', match=('/resources', '/role_profile')),
 		_nav_item('Acronyms', 'acronym.acronyms', 'list', match=('/acronyms', '/acronym', '/view_acronym', '/submit_acronym')),
 		_nav_item('Badges', 'badges.badges', 'award', match=('/badges/',)),

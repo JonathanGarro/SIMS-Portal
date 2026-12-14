@@ -862,3 +862,9 @@ class EmergencySetupStep(db.Model):
 from SIMS_Portal.work_requests.models import (  # noqa: E402,F401
 	RequestIntakeLink, WorkRequest, WorkRequestAssignee, WorkRequestEvent, work_request_product,
 )
+
+# Learn articles (docs/v2/learn/): their own module, registered here with the rest
+from SIMS_Portal.learn.models import (  # noqa: E402,F401
+	LearnArticle, LearnArticleAuthor, LearnCategory, LearnEditor, LearnMedia, LearnPath, LearnPathItem,
+	LearnRedirect, LearnReviewEvent, LearnRevision, LearnTag, learn_article_tag,
+)

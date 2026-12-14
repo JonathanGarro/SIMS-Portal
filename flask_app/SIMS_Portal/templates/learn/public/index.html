@@ -1,0 +1,19 @@
+{% extends "learn/base.html" %}
+{#- PLACEHOLDER (foundation). The reader agent replaces this with the Learn home from
+    docs/v2/mockups/learn-index.html. -#}
+{% import "learn/macros.html" as l with context %}
+{% block learn_content %}
+	{% call c.page_header('Learn', eyebrow='SIMS guides and tutorials',
+		lead='How SIMS works: guides, tutorials and references written by the network.') %}
+	{% endcall %}
+	<section class="ui-section" aria-labelledby="learn-latest">
+		{{ c.section_head('Recently published', id='learn-latest') }}
+		{%- if articles %}
+		<div class="learn-cards">
+			{%- for article in articles %}{{ l.article_card(article) }}{% endfor %}
+		</div>
+		{%- else %}
+		{{ c.empty_state('No articles yet.', body='Published guides and tutorials appear here.', icon_name='book') }}
+		{%- endif %}
+	</section>
+{% endblock %}

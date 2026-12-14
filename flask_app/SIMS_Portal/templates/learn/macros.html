@@ -1,0 +1,46 @@
+{#- Shared Learn macros. Import with {% import "learn/macros.html" as l %}. -#}
+{% import "v2/components.html" as c %}
+
+{#- The long-form reading surface. body is Markup from render.finalize / render().html. -#}
+{%- macro prose(body, lang=none) -%}
+<div class="learn-prose"{% if lang and lang != 'en' %} lang="{{ lang }}" dir="auto"{% endif %}>{{ body }}</div>
+{%- endmacro -%}
+
+{#- "On this page" from the article's toc list. -#}
+{%- macro toc(items, label='On this page') -%}
+{%- if items %}
+<nav class="learn-toc" aria-label="{{ label }}">
+	<ol>
+	{%- for item in items %}
+		<li class="learn-toc__item learn-toc__item--h{{ item.level }}"><a href="#{{ item.id }}">{{ item.text }}</a></li>
+	{%- endfor %}
+	</ol>
+</nav>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Byline names: linked to the member profile when the viewer may see it. -#}
+{%- macro authors(article) -%}
+{%- for a in article.authors -%}
+	{%- if a.user and can_view_profile(current_user, a.user) and a.user.status != 'Removed' -%}
+		<a href="{{ url_for('users.view_profile', id=a.user_id) }}">{{ a.display_name }}</a>
+	{%- else -%}
+		{{ a.display_name }}
+	{%- endif -%}
+	{%- if not loop.last %}{{ ' and ' if loop.revindex == 2 else ', ' }}{% endif -%}
+{%- endfor -%}
+{%- endmacro -%}
+
+{#- A card for lists (index, topic, related). -#}
+{%- macro article_card(article, level=3) -%}
+<article class="ui-card learn-card">
+	<h{{ level }} class="learn-card__title"><a href="{{ url_for('learn.article', slug=article.slug) }}">{{ article.title }}</a></h{{ level }}>
+	{%- if article.summary %}<p>{{ article.summary }}</p>{% endif %}
+	<div class="learn-card__meta">
+		<span>{{ article.type_label }}</span>
+		{%- if article.category %}<span>{{ article.category.name }}</span>{% endif %}
+		<span>{{ article.reading_minutes }} min read</span>
+		{%- if article.visibility == 'members' %}{{ c.badge('Members', tone='members', icon_name='lock') }}{% endif %}
+	</div>
+</article>
+{%- endmacro -%}

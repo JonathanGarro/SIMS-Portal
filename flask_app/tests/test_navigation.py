@@ -11,7 +11,7 @@ from tests.conftest import _login
 from tests.seed import ADMIN_ID, MEMBER_ID
 
 SECTION_LINKS = ['Home', 'Emergencies', 'Portfolio', 'Members', 'National societies',
-                 'Documentation', 'Resources', 'Acronyms', 'About SIMS']
+                 'Learn', 'Resources', 'Acronyms', 'About SIMS']
 
 
 def _sidebar(html):
@@ -47,7 +47,7 @@ def test_only_admins_get_the_admin_section(app):
 
 @pytest.mark.parametrize('url,label', [
 	('/dashboard', 'Home'), ('/emergencies/all', 'Emergencies'), ('/emergency/1', 'Emergencies'),
-	('/members/all', 'Members'), ('/documentation', 'Documentation'), ('/all_products', 'Portfolio'),
+	('/members/all', 'Members'), ('/documentation', 'Learn'), ('/learn', 'Learn'), ('/all_products', 'Portfolio'),
 ])
 def test_current_section_is_marked(member_client, url, label):
 	sidebar = _sidebar(member_client.get(url).get_data(as_text=True))

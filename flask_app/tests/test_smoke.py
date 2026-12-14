@@ -27,6 +27,7 @@ STRING_ARGS = {
 	'filename': 'favicon.ico',
 	'export_type': 'csv',
 	'key': 'portfolio_cover_images/does-not-exist.png',
+	'slug': 'does-not-exist',
 }
 
 # integer URL arguments that should point at a specific seeded user

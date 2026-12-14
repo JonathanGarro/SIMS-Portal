@@ -171,6 +171,10 @@ def _register_blueprints(app):
 	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym, notification_settings, library, work_requests, watch):
 		app.register_blueprint(blueprint)
 
+	# Learn: articles at /learn, replacing learn-sims.org (docs/v2/learn/05-build-notes.md)
+	from SIMS_Portal.learn import init_learn
+	init_learn(app)
+
 	# workstream I: the activation wizard (start a response from IFRC GO) and the GO panels
 	from SIMS_Portal.activation.routes import activation, init_activation
 	from SIMS_Portal.go.sync import init_go

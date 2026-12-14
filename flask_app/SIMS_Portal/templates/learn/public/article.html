@@ -1,0 +1,32 @@
+{% extends "learn/base.html" %}
+{#- PLACEHOLDER (foundation). The reader agent builds the full page from
+    docs/v2/mockups/learn-article.html (header, byline, TOC rail, footer, related). -#}
+{% import "learn/macros.html" as l with context %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), (article.title, none)]) }}{% endblock %}
+{% block learn_content %}
+<article class="learn-article"{% if article.language != 'en' %} lang="{{ article.language }}"{% endif %}>
+	<header class="learn-head">
+		<h1>{{ article.title }}</h1>
+		{%- if article.summary %}<p class="learn-lead">{{ article.summary }}</p>{% endif %}
+		{%- if article.authors %}<p class="learn-byline">By {{ l.authors(article) }}</p>{% endif %}
+		<ul class="learn-meta">
+			<li>{{ article.type_label }}</li>
+			{%- if article.category %}<li>{{ article.category.name }}</li>{% endif %}
+			<li>{{ article.reading_minutes }} min read</li>
+			{%- if article.last_published_at %}<li>Updated <time datetime="{{ article.last_published_at.strftime('%Y-%m-%d') }}">{{ article.last_published_at.strftime('%d %b %Y') }}</time></li>{% endif %}
+		</ul>
+	</header>
+	{%- if article.status == 'archived' %}
+	{{ c.alert('This article is archived and may be out of date.', tone='warning') }}
+	{%- elif article.status != 'published' %}
+	{{ c.alert('Not published: only its authors and Learn editors can see this ' ~ article.status_label|lower ~ '.', title='Preview', tone='info') }}
+	{%- endif %}
+	{{ l.toc(article.toc) }}
+	{{ l.prose(body, article.language) }}
+	{%- if article.tags %}
+	<footer class="learn-foot">
+		<div class="u-cluster" aria-label="Tags">{% for tag in article.tags %}{{ c.tag(tag.name) }}{% endfor %}</div>
+	</footer>
+	{%- endif %}
+</article>
+{% endblock %}

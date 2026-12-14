@@ -42,6 +42,7 @@ markdown-it-py==4.3.0
 Markdown==3.3.7
 nh3==0.3.8
 MarkupSafe==3.0.3
+mdit-py-plugins==0.7.0
 mdurl==0.1.2
 numpy==2.4.2
 oauthlib==3.2.0

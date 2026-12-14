@@ -8,7 +8,7 @@
 		</a>
 		<nav class="site-nav" id="site-nav" aria-label="Main" x-bind:class="open && 'is-open'">
 			<ul>
-				{%- for href, label in [('/about', 'About'), ('/portfolio', 'Portfolio'), ('/members', 'Members'), ('/acronyms', 'Acronyms')] %}
+				{%- for href, label in [('/about', 'About'), ('/portfolio', 'Portfolio'), ('/members', 'Members'), ('/learn', 'Learn'), ('/acronyms', 'Acronyms')] %}
 				<li><a href="{{ href }}"{% if request.path.startswith(href) %} aria-current="page"{% endif %}>{{ label }}</a></li>
 				{%- endfor %}
 				<li><a class="ui-btn ui-btn--primary ui-btn--sm" href="/login"{% if request.path == '/login' %} aria-current="page"{% endif %}>Log in</a></li>

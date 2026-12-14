@@ -553,6 +553,88 @@ def can_manage_request_intake(user, emergency):
 	return emergency is not None and can_view_emergency(user, emergency) and can_coordinate(user, emergency)
 
 
+# ---- Learn articles (/learn; SIMS_Portal/learn, docs/v2/learn/) --------------------
+# Members write drafts; Learn editors (a learn_editor row, for every topic or one topic)
+# review and publish; admins can do everything. An article's authors may edit it.
+
+def _learn_editor_scopes(user):
+	"""The topic ids this user edits (None in the set = every topic)."""
+	cache = _request_cache()
+	key = ('learn_editor', user.id)
+	if cache is not None and key in cache:
+		return cache[key]
+	from SIMS_Portal import db
+	from SIMS_Portal.learn.models import LearnEditor
+	scopes = {c for (c,) in db.session.query(LearnEditor.category_id).filter(LearnEditor.user_id == user.id)}
+	if cache is not None:
+		cache[key] = scopes
+	return scopes
+
+
+def _edits_topic(user, category_id):
+	"""Admin, an editor of every topic, or of this one. An article with no topic needs an
+	editor of every topic."""
+	if is_admin(user):
+		return True
+	scopes = _learn_editor_scopes(user)
+	return None in scopes or (category_id is not None and category_id in scopes)
+
+
+def is_learn_editor(user, category=None):
+	"""Reviews and publishes articles: admins, and members with a learn_editor row for every
+	topic or for this one (a LearnCategory or id). With no category: an editor of any topic."""
+	if not is_signed_in(user):
+		return False
+	if category is None:
+		return is_admin(user) or bool(_learn_editor_scopes(user))
+	return _edits_topic(user, _id(category))
+
+
+def can_write_articles(user):
+	"""Start a new draft: any member (Pending and Removed accounts can't sign in)."""
+	return is_signed_in(user)
+
+
+def is_article_author(user, article):
+	"""Created the article or is credited on it."""
+	if not is_signed_in(user) or article is None:
+		return False
+	if article.created_by_id is not None and article.created_by_id == user.id:
+		return True
+	return any(a.user_id == user.id for a in article.authors)
+
+
+def can_edit_article(user, article):
+	"""Change an article's text and details (each save is a revision; readers see it once it
+	is published): its authors, editors of its topic, admins."""
+	if article is None or not is_signed_in(user):
+		return False
+	return is_article_author(user, article) or _edits_topic(user, article.category_id)
+
+
+def can_publish_article(user, article=None):
+	"""Publish, unpublish, archive, and approve or send back a review: editors of the
+	article's topic and admins. With no article: an editor of any topic."""
+	if article is None:
+		return is_learn_editor(user)
+	return is_signed_in(user) and _edits_topic(user, article.category_id)
+
+
+def can_read_article(user, article):
+	"""Readers see published and archived articles (members-only ones need a sign-in);
+	drafts and articles in review only whoever may edit them."""
+	if article is None:
+		return False
+	if article.status in ('published', 'archived') and article.published_revision_id is not None:
+		return article.visibility == 'public' or is_signed_in(user)
+	return can_edit_article(user, article)
+
+
+def can_manage_learn(user):
+	"""Topics, learning paths, redirects and the list of Learn editors: admins."""
+	return is_admin(user)
+
+
 # ---- uploaded files (/uploads/<key>) --------------------------------------------
 
 def upload_visibility(key):
@@ -671,6 +753,8 @@ TEMPLATE_GLOBALS = (
 	is_request_assignee, can_view_requests, can_view_request, can_submit_request, can_triage_request,
 	can_work_on_request, can_volunteer_for_request, can_comment_on_request, can_view_requester_contact,
 	can_manage_request_intake,
+	is_learn_editor, can_write_articles, is_article_author, can_edit_article, can_publish_article,
+	can_read_article, can_manage_learn,
 )
 
 

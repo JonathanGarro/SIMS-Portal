@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{#- Base for every Learn page (reader and editor): the 2.0 shell plus learn.css.
+    Child templates fill learn_content; add page CSS/JS with {{ super() }} in head / v2_scripts. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/learn.css') }}">{% endblock %}
+{% block body_class %}is-v2 learn-body{% endblock %}
+{% block content %}
+<div class="ui-page learn-page">
+	{% block learn_content %}{% endblock %}
+</div>
+{% endblock %}
