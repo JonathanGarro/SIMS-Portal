@@ -419,3 +419,7 @@ poetry.toml
 
 # Playwright browser-test artefacts (flask_app/tests_e2e)
 test-results/
+
+# WordPress exports (learn-sims.org): contain author accounts; keep out of git
+docs/**/*.WordPress.*.xml
+*.WordPress.*.xml
