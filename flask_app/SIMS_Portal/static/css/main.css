@@ -41,24 +41,7 @@
 
 
 
-a {
-	text-decoration: none;
-	color: #df4759
-}
-
-a:link {
-	text-decoration: none;
-	color: #df4759
-}
-
-a:hover {
-	text-decoration: underline;
-	color: #df4759
-}
-
-.dropdown-item:active {
-	background-color: #df4759;
-}
+/* link colours and .dropdown-item:active now come from the 2.0 tokens (css/v2/base.css, bridge.css) */
 
 #override-link-color {
 	color: white
@@ -72,7 +55,8 @@ body {
   position: relative;
 }
 
-h2 {
+/* legacy element rules: pages rebuilt for 2.0 opt out with <body class="is-v2"> */
+body:not(.is-v2) h2 {
 	margin-bottom:0;
 }
 
@@ -85,7 +69,7 @@ h2.header {
 	padding-bottom: 10px;
 	text-align: left;
 	font-size: 4em;
-	font-family: 'Montserrat';
+	font-family: inherit;
 	width: 75%;
 }
 
@@ -93,14 +77,6 @@ hr.solid {
 	border-top: 3px solid #bbb;
 }
 
-li {
-	font-size: 18px;
-}
-
-p {
-	font-size: 18px;
-	font: Verdana;
-}
 
 .absolute-image {
 	max-width: 100%;
@@ -109,8 +85,8 @@ p {
 }
 
 .active-link {
-	color: #dc3545 !important;
-	font-weight: bold;
+	color: var(--color-text) !important;
+	font-weight: 600;
 }
 
 .badge-common {
@@ -258,7 +234,7 @@ p {
 }
 
 .carousel-title > a {
-	font-family: 'Montserrat';
+	font-family: inherit;
 	color: white;
 	font-size: 2em;
 }
@@ -297,17 +273,17 @@ p {
 /* the National Societies toggle takes its menu's size, like the links beside it:
    14px in the desktop second bar, 16px in the mobile menu */
 .dropdown-toggle {
-	font-family: 'Montserrat';
+	font-family: inherit;
 	font-size: inherit;
 }
 
 .emergency-status-label {
-	font-family: 'Montserrat';
-	color: #687078;
+	font-family: inherit;
+	color: var(--color-text-muted, #687078);
 }
 
 .emergency-title {
-	font-family: 'Montserrat';
+	font-family: inherit;
 }
 
 .fc-event-title-container {
@@ -339,31 +315,12 @@ p {
 	background:url('https://upload.wikimedia.org/wikipedia/commons/b/b1/Loading_icon.gif?20151024034921') center center no-repeat;
 }
 
-.list-group-item.active {
-	background-color: rgb(192, 192, 192);
-	border: none;
-}
 
 .d3-map-base {
-	border-color: #dee2e6;
-	background-color: #f8f9fa
+	border-color: var(--color-border);
+	background-color: var(--color-surface-sunken)
 }
 
-.image-with-underline {
-	display: inline-block;
-	position: relative; 
-}
-
-.image-with-underline::after {
-	content: ''; 
-	display: block;
-	position: absolute;
-	bottom: -5px; 
-	left: 0;
-	width: 100%;
-	height: 3px; 
-	border-bottom: 3px solid white; 
-}
 
 .info { 
 	color: blue; 
@@ -390,7 +347,7 @@ p {
 }
 
 .Montserrat {
-	font-family: 'Montserrat';
+	font-family: inherit;
 }
 
 .mt-6 {
@@ -405,12 +362,6 @@ p {
 	font-size: 16px;
 }
 
-/* the nav icons are black SVGs; invert just the image (inverting the whole item would
-   also turn the text labels shown in the mobile menu black) */
-.nav-icon img {
-	filter: invert(100%);
-}
-
 .nav-item {
 	font-size: 16px;
 }
@@ -419,14 +370,6 @@ p {
 	font-size: 14px
 }
 
-.nav-link, .nav-link:hover {
-	color: #5b5b5b
-}
-
-.nav-pills .nav-link.active, .nav-pills .show>.nav-link {
-	color: #fff;
-	background-color: #dc3545;
-}
 
 .ns-view-members-table {
 	width: 10%;
@@ -438,15 +381,6 @@ p {
 	top: 0.5rem;
 }
 
-.page-link {
-	color: rgb(101, 101, 101)
-}
-
-.page-item.active .page-link {
-	background-color: lightgrey !important;
-	border: 1px solid lightgrey;
-	color: red;
-}
 
 .parallax {
   position: relative;
@@ -468,23 +402,21 @@ p {
 }
 
 .portfolio-card:hover {
-  /* transform: scale(1.1); */
-  background: lightgray !important;
-  border-width: 1px;
-  border-color: red
+  border-color: var(--color-border-strong);
+  box-shadow: var(--elev-1);
 }
 
 
 .portfolio-title {
-	font-family: 'Montserrat';
+	font-family: inherit;
 }
 
 .profile-category {
-	color: #c8c8c8
+	color: var(--color-text-subtle, #c8c8c8)
 }
 
 .profile-section-header {
-	font-family: 'Montserrat';
+	font-family: inherit;
 }
 
 .reduced-vert-space {
@@ -493,11 +425,11 @@ p {
 
 .sidebar-guidance {
 	font-size: 1em;
-	color: grey
+	color: var(--color-text-muted, grey)
 }
 
 .sims-blue {
-	color: #011E41
+	color: var(--color-text, #011E41)
 }
 
 .star {
@@ -535,7 +467,7 @@ p {
 }
 
 .story_h2 {
-  font-family: 'Montserrat';
+  font-family: inherit;
   padding-top: 15px;
   padding-bottom: 30px;
 }
@@ -545,11 +477,11 @@ p {
 }
 
 .story_h3 {
-  font-family: 'Montserrat';
+  font-family: inherit;
   padding-top: 20px;
   padding-bottom: 10px;
   font-size: 25px;
-  color: #424242;
+  color: var(--color-text, #424242);
 }
 
 .table > :not(:first-child) {
@@ -565,7 +497,7 @@ p {
 }
 
 .title-red {
-	color: #5C0000;
+	color: var(--color-text, #5C0000);
 }
 
 .tweet {
@@ -605,14 +537,14 @@ p {
 
 div.dataTables_wrapper div.dataTables_filter label, div.dt-container div.dt-search label {
 	font-weight: bold;
-	font-family: 'Montserrat';
+	font-family: inherit;
 	white-space: nowrap;
 	text-align: left;
 }
 
 div.dataTables_wrapper div.dataTables_length label, div.dt-container div.dt-length label {
 	font-weight: bold;
-	font-family: 'Montserrat';
+	font-family: inherit;
 	text-align: left;
 	white-space: nowrap;
 }
@@ -620,27 +552,16 @@ div.dataTables_wrapper div.dataTables_length label, div.dt-container div.dt-leng
 table.dataTable thead>tr>th.sorting, table.dataTable thead>tr>th.sorting_asc, table.dataTable thead>tr>th.sorting_desc, table.dataTable thead>tr>th.sorting_asc_disabled, table.dataTable thead>tr>th.sorting_desc_disabled, table.dataTable thead>tr>td.sorting, table.dataTable thead>tr>td.sorting_asc, table.dataTable thead>tr>td.sorting_desc, table.dataTable thead>tr>td.sorting_asc_disabled, table.dataTable thead>tr>td.sorting_desc_disabled, table.dataTable thead>tr>th.dt-orderable-asc, table.dataTable thead>tr>th.dt-orderable-desc {
 	cursor: pointer;
 	position: relative;
-	font-family: 'Montserrat';
+	font-family: inherit;
 	padding-right: 26px;
 }
 
 div.dataTables_wrapper div.dataTables_info, div.dt-container div.dt-info {
 	padding-top: 0.85em;
-	font-family: 'Montserrat';
-	color: #6c757d
+	font-family: inherit;
+	color: var(--color-text-muted)
 }
 
-table.dataTable tbody>tr:nth-child(even) {
-	background-color: #f8f9fa;
-}
-
-table.dataTable tbody>tr:nth-child(odd) {
-	background-color: #ffffff;
-}
-
-a.page-link:hover {
-	color: #dc3545
-}
 
 #active-disaster-dashboard {
 	margin-top:0;
@@ -668,8 +589,8 @@ a.page-link:hover {
 
 #date-label {
 	font-size:.8em;
-	font-weight: bold;
-	color: #df4759;
+	font-weight: 600;
+	color: var(--color-text-muted);
 }
 
 #grayscale-img {
@@ -682,17 +603,11 @@ a.page-link:hover {
 	font-size: 20px;
 }
 
-#navbar_top_login {
-	background: #5c0000 !important;
-}
 
 #profile-title {
-	font-family: 'Montserrat';
+	font-family: inherit;
 }
 
-#navbar_top {
-  border-bottom: 5px solid #890000;
-}
 
 #profile-button {
 	font-size: 12px
@@ -700,25 +615,25 @@ a.page-link:hover {
 
 #response-tools-explainer {
 	font-size: .9em;
-	color: grey
+	color: var(--color-text-muted, grey)
 }
 
 #sidebar-guidance {
 	font-size: 1em;
-	color: grey
+	color: var(--color-text-muted, grey)
 }
 
 #small-trello {
 	font-size: 5px;
 }
 
-label {
+body:not(.is-v2) label {
   display: inline-flex;
   align-items: center;
   align-self: center; /* Adjust this value as needed */
 }
 
-input[type="checkbox"] {
+body:not(.is-v2) input[type="checkbox"] {
   width: 20px;
   height: 20px;
   margin-right: 10px; /* Adjust this value as needed */
@@ -737,12 +652,6 @@ input[type="checkbox"] {
 .custom-checkbox .custom-control-input:active ~ .custom-control-label::before {
   background-color: #C8FFC8; 
 }
-/* admin sidebar icons (Bootstrap Icons; sized to match the Feather SVGs they replaced) */
-.admin-nav .bi {
-	font-size: 1.25rem;
-	vertical-align: -0.2em;
-}
-
 /* Responsive tables: let every DataTable scroll horizontally inside its own box on
    narrow screens instead of widening the whole page (DataTables 2 wraps each table
    in a .dt-layout-table row; with the Bootstrap 5 styling its cell is a plain .col-12
@@ -757,56 +666,10 @@ div.dt-container .dt-layout-table > div {
 	width: 40%;
 }
 
-/* acronym list/search: one column per language */
-.acronym-language-column {
-	flex: 1;
-	padding-right: 20px;
-}
-
-/* sticky admin sidebar card */
-.admin-sidebar {
-	top: 15px;
-}
-
-/* --- navigation (layout.html) --- */
-.portal-brand {
-	font-family: 'Montserrat';
-	font-size: 20px;
-	text-decoration: none;
-}
-
-/* the brand link in the red top bar is white. Bootstrap 5.3's .navbar-brand and a
-   plain .portal-brand are single classes, which lose to the red a:link rule above,
-   so scope them to the bar (Bootstrap 5.1's .navbar-dark .navbar-brand used to win) */
-#navbar_top .navbar-brand,
-#navbar_top .portal-brand {
-	color: #fff;
-}
-
-/* the current page's link, in the logged-out top bar and the mobile menu */
-.nav-link.nav-active {
-	text-decoration: underline;
-	text-decoration-thickness: 3px;
-}
-
-.ns-dropdown {
-	margin-top: 1px;
-}
-
-/* the national society list is long; keep it scrollable inside the mobile menu */
-.offcanvas .ns-dropdown-menu {
-	max-height: 50vh;
-	overflow-y: auto;
-}
-
 /* --- parity with production's Bootstrap 5.1 / DataTables 1 look (#158 follow-up) ---
    Production loads Bootstrap 5.1 CSS and DataTables 1. Bootstrap 5.3 and DataTables 2
    changed some defaults; these put the visible ones back. */
 
-/* 5.3's .link-danger is !important and Bootstrap red; production shows the site red */
-.link-danger:not(:hover):not(:focus) {
-	color: #df4759 !important;
-}
 
 /* 5.3 tables default to black text on a white cell background (5.1: body text color,
    transparent), and their cell color rule outranks classes like .star-3 */
@@ -831,8 +694,8 @@ div.dt-container > div.row {
 	font-size: inherit;
 }
 .page-item.disabled .page-link, .page-link.disabled {
-	background-color: #fff;
-	color: #6c757d;
+	background-color: var(--color-surface);
+	color: var(--color-text-subtle);
 }
 
 /* DataTables 1 kept tables 6px from the controls (and overrode margin utilities) */
@@ -852,18 +715,15 @@ table.dataTable thead>tr>th.dt-orderable-asc, table.dataTable thead>tr>th.dt-ord
 	padding-right: 26px;
 }
 table.dataTable tr.dtrg-group th, table.dataTable tr.dtrg-group td {
-	background-color: #e0e0e0;
+	background-color: var(--color-surface-sunken);
 }
 /* pagination: production's DataTables 1 links were 18px, site red, white when disabled */
 div.dt-container div.dt-paging .page-link {
 	font-size: 1.125rem;
 }
-div.dt-container div.dt-paging .page-item:not(.active):not(.disabled) .page-link {
-	color: #df4759;
-}
 div.dt-container div.dt-paging .page-item.disabled .page-link {
-	background-color: #fff;
-	color: #6c757d;
+	background-color: var(--color-surface);
+	color: var(--color-text-subtle);
 }
 
 
@@ -890,3 +750,6 @@ div.dt-container div.dt-paging .page-item.disabled .page-link {
 .product-card-labels {
   min-height: calc(2 * (0.75rem * 1.7 + 2px) + 0.5rem);
 }
+
+/* non-production environments (SIMS_ENVIRONMENT, e.g. staging) */
+.sims-env-banner { background: #7a4a00; color: #fff; text-align: center; font: 600 13px/1.6 system-ui, sans-serif; padding: 4px 8px; }

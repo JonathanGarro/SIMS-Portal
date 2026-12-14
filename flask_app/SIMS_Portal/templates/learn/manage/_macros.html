@@ -1,0 +1,39 @@
+{#- Macros for the Learn authoring pages. Import with {% import "learn/manage/_macros.html" as m with context %}. -#}
+{% import "v2/components.html" as c %}
+
+{%- macro status(article, pending=none) -%}
+<span class="lrn-badges">
+{%- for label, tone, icon in learn_status_badges(article, pending) %}{{ c.badge(label, tone, icon_name=icon) }}{% endfor -%}
+</span>
+{%- endmacro -%}
+
+{%- macro visibility(article) -%}
+{%- if article.visibility == 'members' %}{{ c.badge('Members', 'info', icon_name='lock') }}{% else %}{{ c.badge('Public', 'success', icon_name='globe') }}{% endif -%}
+{%- endmacro -%}
+
+{#- the checks summary for a list row: "Ready", "2 warnings", "No summary"... -#}
+{%- macro checks_summary(result) -%}
+{%- if result.blockers -%}
+<span class="lrn-checks is-bad">{{ c.icon('x') }}{% if result.blockers|length == 1 %}{{ result.blockers[0].title }}{% else %}{{ result.blockers|length }} to fix{% endif %}</span>
+{%- elif result.warnings -%}
+<span class="lrn-checks is-warn">{{ c.icon('alert') }}{{ result.warnings|length }} warning{{ 's' if result.warnings|length != 1 }}</span>
+{%- else -%}
+<span class="lrn-checks is-ok">{{ c.icon('checkc') }}Ready</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro authors(article) -%}
+<span class="lrn-authors">
+{%- for a in article.authors[:4] %}<span title="{{ a.display_name }}">{{ c.avatar(a.display_name, size=24) }}</span>{% endfor -%}
+<span class="sr-only">{{ article.authors|map(attribute='display_name')|join(', ') }}</span>
+</span>
+{%- endmacro -%}
+
+{#- One publishing check row. -#}
+{%- macro check_row(check) -%}
+{%- set cls = 'is-ok' if check.ok else ('is-bad' if check.level == 'blocker' else ('is-warn' if check.level == 'warning' else 'is-info')) -%}
+{%- set icon = 'checkc' if check.ok else ('info' if check.level == 'info' else 'alert') -%}
+<li class="{{ cls }}">{{ c.icon(icon, cls='lrn-checklist__ic') }}<span>{{ check.title }}
+	{%- if not check.ok %}<span class="sr-only"> ({{ 'must fix before publishing' if check.level == 'blocker' else 'worth fixing' }})</span>{% endif %}
+	{%- if check.detail %}<small>{{ check.detail }}{% if check.line %} <a href="#ed-body" data-goto-line="{{ check.line }}">Go to line {{ check.line }}</a>{% endif %}</small>{% endif %}</span></li>
+{%- endmacro -%}

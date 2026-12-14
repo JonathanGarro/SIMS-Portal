@@ -1,0 +1,85 @@
+{# The admin inbox cards. Rendered inside admin/inbox.html and on its own for htmx refreshes
+   (every two minutes, or from the Refresh button). #}
+{% import "v2/components.html" as c %}
+{% set icons = {'members': 'users', 'products': 'grid', 'reviews': 'book', 'acronyms': 'list', 'jobs': 'clock', 'errors': 'alert'} %}
+{% set waiting_queues = queues|selectattr('count')|list %}
+{% set clear_queues = queues|rejectattr('count')|list %}
+<div id="adm-inbox" class="adm-inbox u-stack u-stack--lg"
+     hx-get="{{ url_for('portal_admin.admin_inbox_queues') }}" hx-trigger="every 120s" hx-swap="outerHTML" hx-indicator="#adm-inbox-busy">
+	<div class="adm-inbox__status u-cluster u-cluster--between" aria-live="polite">
+		<p class="adm-inbox__summary u-m-0">
+			{% if waiting %}
+				{{ c.icon('inbox') }}<span><strong class="u-num">{{ waiting }}</strong> {{ 'item needs' if waiting == 1 else 'items need' }} an admin{% if waiting_queues|selectattr('tone')|list %}, some waiting more than 5 days{% endif %}.</span>
+			{% else %}
+				{{ c.icon('checkc') }}<span>Nothing is waiting on an admin.</span>
+			{% endif %}
+		</p>
+		<p class="u-text-sm u-muted u-m-0 u-cluster">
+			<span class="ui-spinner ui-indicator" id="adm-inbox-busy" aria-hidden="true"></span>
+			<span>Checked {{ checked_at.strftime('%-I:%M %p') }} Eastern &middot; updates every 2 minutes</span>
+		</p>
+	</div>
+
+	{% if waiting_queues %}
+	<section class="ui-section" aria-labelledby="adm-waiting-title">
+		<h2 class="sr-only" id="adm-waiting-title">Waiting</h2>
+		<div class="adm-queues">
+			{% for q in waiting_queues %}
+			<section class="ui-card adm-queue{% if q.tone %} ui-card--attention{% endif %}{% if q.key == 'errors' %} adm-queue--info{% endif %}" id="adm-queue-{{ q.key }}" aria-labelledby="adm-queue-{{ q.key }}-title">
+				<div class="adm-queue__head">
+					<span class="adm-queue__icon">{{ c.icon(icons[q.key]) }}</span>
+					<div class="u-stack u-stack--xs u-grow">
+						<h3 class="adm-queue__title" id="adm-queue-{{ q.key }}-title">{{ q.title }}</h3>
+						<p class="adm-queue__meta u-m-0">
+							<span class="adm-queue__count u-num">{{ q.count }}</span>
+							{% if q.age %}
+							<span class="adm-queue__age">{% if q.tone %}{{ c.badge('Oldest ' ~ q.age, 'warning', icon_name='clock') }}{% else %}oldest waiting {{ q.age }}{% endif %}</span>
+							{% elif q.latest %}
+							<span class="adm-queue__age">latest {{ q.latest }} ago</span>
+							{% endif %}
+						</p>
+					</div>
+				</div>
+				{% if q['items'] %}
+				<ul class="ui-list adm-queue__items">
+					{% for item in q['items'] %}
+					<li>
+						<span class="u-stack u-stack--xs adm-queue__item">
+							<a href="{{ item.href }}" class="u-medium u-truncate">{{ item.label }}</a>
+							{% if item.sub %}<span class="u-text-sm u-muted u-clamp-2">{{ item.sub }}</span>{% endif %}
+						</span>
+						{% if item.when %}<span class="ui-list__end u-text-sm u-muted u-nowrap" title="{{ item.when.strftime('%Y-%m-%d %H:%M') }} UTC">{{ wait_in_words(item.when) }}</span>{% endif %}
+					</li>
+					{% endfor %}
+				</ul>
+				{% if q.count > q['items']|length and q.key != 'products' %}<p class="u-text-sm u-muted u-m-0">and {{ q.count - q['items']|length }} more</p>{% endif %}
+				{% if q.key == 'products' and q.groups > q['items']|length %}<p class="u-text-sm u-muted u-m-0">and {{ q.groups - q['items']|length }} more emergencies</p>{% endif %}
+				{% endif %}
+				{% if q.href %}
+				<div class="adm-queue__foot">{{ c.button(q.action, href=q.href, size='sm', icon_name='arrow', cls='adm-queue__go') }}</div>
+				{% elif q.key == 'products' %}
+				<p class="adm-queue__foot u-text-sm u-muted u-m-0">Each emergency has its own review page; open one above.</p>
+				{% endif %}
+			</section>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% if clear_queues %}
+	<section class="ui-section" aria-labelledby="adm-clear-title">
+		<h2 class="adm-inbox__subhead u-overline" id="adm-clear-title">All clear</h2>
+		<ul class="adm-clear">
+			{% for q in clear_queues %}
+			<li class="adm-clear__item" id="adm-queue-{{ q.key }}">
+				{{ c.icon('check', cls='adm-clear__check') }}
+				<span class="u-stack u-stack--xs">
+					<span class="u-medium">{{ q.title }}</span>
+					<span class="u-text-sm u-muted">{{ q.empty }}</span>
+				</span>
+			</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+</div>

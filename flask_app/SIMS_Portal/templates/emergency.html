@@ -1,849 +1,521 @@
 {% extends "layout.html" %}
+{#- The emergency "operations room": the state of one response, and what to do next.
+    Data: emergencies/routes.py view_emergency. Tabs switch on the client (Alpine, with the
+    URL hash, so #people and the KPI tiles link straight to a tab). -#}
+{% import "v2/components.html" as c %}
+{% import "emergencies/macros.html" as em %}
 {% from 'partials/forms.html' import post_button %}
-{% import 'partials/assets.html' as assets %}
-{% block head %}{{ assets.d3() }}{{ assets.chartjs() }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency.emergency_name, none)]) }}{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/emergencies.js') }}"></script>{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			{% if messages %}
-				{% for category, message in messages %}
-				<div class="mt-2 alert alert-{{ category }}">
-					{{ message }}
-				</div>
-				{% endfor %}
-			{% endif %}
-		{% endwith %}
-	</div>
-	{% if show_slack_modal == True %}
-	<div class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
-		<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-		The SIMS Portal has automatically generated a new Slack channel for this event. You can <a href='https://sims-ifrc.slack.com/archives/{{emergency_info.Emergency.slack_channel}}'>access it here</a>.
-	</div>
-	{% endif %}
+{%- set e = emergency -%}
+{%- set etype = emergency_info.EmergencyType -%}
+{%- set ns = emergency_info.NationalSociety -%}
+{%- set day_n = ((today - e.created_at).days + 1) if e.created_at else none -%}
+{%- set coordinators = team.coordinator -%}
+{%- set reported = availability_results is not none -%}
+{%- set rqm = request_board.metrics -%}
+{%- set show_requests = is_active or rqm.received or issues_list or can_coordinate -%}
+{%- set upload_href = '/portfolio/new_from_assignment/' ~ my_assignment.id ~ '/' ~ current_user.id ~ '/' ~ e.id if my_assignment else none -%}
 
-	<div class="row my-5">
-		<div class="col-12 col-lg-4 mb-3 min-width-custom">
-			<div class="card p-4 bg-dark">
-				<h5 class="text-light py-1 Montserrat">Response Operation</h5>
-				<h1 class="text-light mb-5 emergency-title">{{ emergency_info.Emergency.emergency_name}}</h1>
-				{% if emergency_info.Emergency.emergency_status == 'Active' %}
-				<div class="d-flex flex-row align-items-center justify-content-start">
-					<div class=""><img class='img img-fluid' src='/static/assets/img/active-emergency.png' alt="Response Status Icon Active"></div>
-					<div class="ps-4 "><span class='text-light lead emergency-status-label'>Active Response</span></div>
+{#- ---- tabs: closed responses promote products and learning ---- -#}
+{%- if is_active -%}
+	{%- set tab_items = [('overview', 'Overview'), ('people', 'People', none, people_count), ('products', 'Products', none, all_products|length), ('availability', 'Availability')] -%}
+	{%- if show_requests %}{% set tab_items = tab_items + [('requests', 'Requests', none, rqm.open)] %}{% endif -%}
+	{%- set tab_items = tab_items + [('learning', 'Learning')] -%}
+{%- else -%}
+	{%- set tab_items = [('overview', 'Overview'), ('products', 'Products', none, all_products|length), ('learning', 'Learning', none, learning_count + existing_reviews|length), ('people', 'People', none, people_count)] -%}
+	{%- if show_requests %}{% set tab_items = tab_items + [('requests', 'Requests', none, rqm.open)] %}{% endif -%}
+{%- endif -%}
+
+{#- ---- header meta ---- -#}
+{%- set meta = [] -%}
+{%- if ns %}{% set _ = meta.append(('pin', ns.country_name)) %}{% endif -%}
+{%- if e.emergency_go_id -%}
+	{%- set go_meta %}<a href="https://go.ifrc.org/emergencies/{{ e.emergency_go_id }}" target="_blank" rel="noopener">GO <bdi class="u-mono" dir="ltr">{{ e.emergency_go_id }}</bdi><span class="sr-only"> (opens IFRC GO in a new tab)</span></a>{% endset -%}
+	{%- set _ = meta.append(('globe', go_meta)) -%}
+{%- endif -%}
+{%- if e.emergency_glide %}{% set glide_meta %}GLIDE <bdi class="u-mono" dir="ltr">{{ e.emergency_glide }}</bdi>{% endset %}{% set _ = meta.append(('flag', glide_meta)) %}{% endif -%}
+{%- if e.created_at %}{% set _ = meta.append(('cal', 'Activated ' ~ em.date(e.created_at))) %}{% endif -%}
+{%- if coordinators -%}
+	{%- set co_meta %}{% for row in coordinators %}<a href="{{ url_for('users.view_profile', id=row.User.id) }}">{{ row.User.firstname }} {{ row.User.lastname }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endset -%}
+	{%- set _ = meta.append(('user', ('Coordinator: ' if coordinators|length == 1 else 'Coordinators: ') ~ co_meta)) -%}
+{%- endif -%}
+
+<div class="ui-page em-room{% if not is_active %} em-room--closed{% endif %}" x-data="emRoom('overview')">
+	{%- if show_slack_modal %}
+	{% call c.alert(tone='success', title='Slack channel created.') %}The Portal made a new Slack channel for this response. <a href="https://sims-ifrc.slack.com/archives/{{ e.slack_channel }}" target="_blank" rel="noopener">Open it in Slack</a>.{% endcall %}
+	{%- endif %}
+	{%- if e.emergency_status == 'Removed' %}
+	{{ c.alert('This emergency was removed. It no longer appears in lists or the portfolio; its records are kept.', title='Removed record.', tone='warning') }}
+	{%- endif %}
+
+	{% call c.page_header(e.emergency_name, eyebrow='Emergency' ~ (' · ' ~ etype.emergency_type_name if etype else ''), meta=meta,
+		badge=c.status_pill(e.emergency_status, suffix=('day ' ~ day_n) if is_active and day_n else none), cls='em-head') %}
+		{#- one primary action, chosen by role and state -#}
+		{%- if is_active and my_assignment %}
+			{%- if not reported %}{{ c.button('Report availability', href='/availability/report/' ~ e.id, icon_name='cal', cls='ui-btn--keep') }}{% endif %}
+			{{ c.button('Upload product', href=upload_href, variant='primary', icon_name='upload') }}
+		{%- elif can_coordinate and pending_products %}
+			{{ c.button('Review ' ~ pending_products|length ~ (' product' if pending_products|length == 1 else ' products'), href='/portfolio/review/' ~ e.id, variant='primary', icon_name='clock') }}
+		{%- elif is_active and can_coordinate %}
+			{{ c.button('Log assignment', href='/assignment/new/' ~ e.id, variant='primary', icon_name='plus') }}
+		{%- elif is_active %}
+			{{ c.button('Report availability', href='/availability/report/' ~ e.id, variant='primary', icon_name='cal') }}
+		{%- elif can_coordinate and not check_for_story %}
+			{{ c.button('Write response story', href='/story/create/' ~ e.id, variant='primary', icon_name='edit') }}
+		{%- elif check_for_story %}
+			{{ c.button('Response story', href='/story/' ~ e.id, icon_name='book', cls='ui-btn--keep') }}
+		{%- endif %}
+		{% call c.menu(label='More actions') %}
+			<span class="ui-menu__label">This response</span>
+			{%- if e.emergency_go_id %}<a class="ui-menu__item" href="https://go.ifrc.org/emergencies/{{ e.emergency_go_id }}" target="_blank" rel="noopener">{{ c.icon('external') }}View on IFRC GO</a>{% endif %}
+			{%- if check_for_story %}<a class="ui-menu__item" href="/story/{{ e.id }}">{{ c.icon('book') }}Response story</a>{% endif %}
+			<a class="ui-menu__item" href="/portfolio/emergency_more/{{ e.id }}">{{ c.icon('grid') }}All products</a>
+			<a class="ui-menu__item" href="{{ url_for('emergencies.emergency_gantt', id=e.id) }}">{{ c.icon('activity') }}Team timeline</a>
+			{%- if my_any_assignment %}<a class="ui-menu__item" href="/assignment/{{ my_any_assignment.id }}">{{ c.icon('briefcase') }}My assignment</a>{% endif %}
+			{%- if is_active %}
+			<div class="ui-menu__sep"></div>
+			<span class="ui-menu__label">Availability</span>
+			<a class="ui-menu__item" href="/availability/report/{{ e.id }}">{{ c.icon('cal') }}Report for this week</a>
+			{%- if current_weekday > 2 %}<a class="ui-menu__item" href="/availability/report/next_week/{{ e.id }}">{{ c.icon('cal') }}Report for next week</a>{% endif %}
+			{%- if reported %}<a class="ui-menu__item" href="/availability/view/{{ current_user.id }}/{{ e.id }}">{{ c.icon('list') }}My reports</a>{% endif %}
+			{%- endif %}
+			{%- if can_coordinate %}
+			<div class="ui-menu__sep"></div>
+			<span class="ui-menu__label">Manage</span>
+			{%- if is_active %}<a class="ui-menu__item" href="/assignment/new/{{ e.id }}">{{ c.icon('plus') }}Log assignment</a>{% endif %}
+			{%- if pending_products %}<a class="ui-menu__item" href="/portfolio/review/{{ e.id }}">{{ c.icon('clock') }}Review products ({{ pending_products|length }})</a>{% endif %}
+			<a class="ui-menu__item" href="/emergency/edit/{{ e.id }}">{{ c.icon('edit') }}Edit emergency</a>
+			{%- if check_for_story %}<a class="ui-menu__item" href="/story/edit/{{ e.id }}">{{ c.icon('edit') }}Edit response story</a>{% else %}<a class="ui-menu__item" href="/story/create/{{ e.id }}">{{ c.icon('book') }}Create response story</a>{% endif %}
+			{%- if can_assign_emergency_badges(current_user, e) %}<a class="ui-menu__item" href="/badge_assignment_simsco/{{ e.id }}">{{ c.icon('award') }}Assign badges</a>{% endif %}
+			{%- if can_log_op_review(current_user, e) %}<a class="ui-menu__item" href="/operation_review/new/{{ e.id }}">{{ c.icon('message') }}Log operational review</a>{% endif %}
+			{%- if can_upload_archive_product(current_user, e) %}<a class="ui-menu__item" href="/portfolio/new_for_emergency/{{ e.id }}">{{ c.icon('upload') }}Upload archive product</a>{% endif %}
+			{%- if can_close_emergency(current_user, e) or can_delete_emergency(current_user, e) %}
+			<div class="ui-menu__sep"></div>
+			{%- if is_active and can_close_emergency(current_user, e) %}<button class="ui-menu__item" type="button" data-drawer-open="em-closeout">{{ c.icon('checkc') }}Close out emergency</button>{% endif %}
+			{%- if can_delete_emergency(current_user, e) %}<button class="ui-menu__item em-danger" type="button" data-drawer-open="em-delete">{{ c.icon('trash') }}Delete emergency</button>{% endif %}
+			{%- endif %}
+			{%- endif %}
+		{% endcall %}
+	{% endcall %}
+
+	<div class="em-tabs">{{ c.tabs(tab_items, current='overview', label='Emergency sections', alpine='tab') }}</div>
+
+	<div class="ui-split em-split">
+		<div class="ui-split__main">
+
+			{#- ================= OVERVIEW ================= -#}
+			<section class="em-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" x-show="tab === 'overview'">
+				{%- set attention %}{% include 'emergencies/_attention.html' %}{% endset %}
+				<div class="em-attn-inline">{{ attention }}</div>
+
+				<h2 class="sr-only">Key figures</h2>
+				<div class="ui-kpis em-kpis">
+					{{ c.kpi('People', people_count, delta=('+' ~ joined_this_week ~ ' this week') if is_active and joined_this_week else (team.remote|length ~ ' remote · ' ~ (team.coordinator|length + team.field|length) ~ ' coordinating or deployed'), delta_tone='up' if is_active and joined_this_week else none, href='#people') }}
+					{{ c.kpi('Products', all_products|length, delta=(pending_products|length ~ ' awaiting review') if pending_products else (public_count ~ ' shared publicly'), href='#products', spark=product_spark) }}
+					{%- if is_active %}
+					<a class="ui-card ui-kpi ui-card--link em-kpi-cov" href="#availability">
+						<span class="ui-kpi__label u-overline">Coverage this week</span>
+						<span class="ui-kpi__value"><span>{{ covered_days }}<span class="em-kpi__of"> of 7 days</span></span></span>
+						<span class="em-cov" role="img" aria-label="People available each day this week: {% for d in week_days %}{{ d.date.strftime('%a') }} {{ d.count }}{% if not loop.last %}, {% endif %}{% endfor %}">
+							{%- for d in week_days %}<span class="em-cov__day{% if d.count >= 2 %} is-good{% elif d.count == 1 %} is-thin{% endif %}{% if d.is_today %} is-today{% endif %}"></span>{% endfor -%}
+						</span>
+						<span class="ui-kpi__delta">{{ available_this_week|length }} reported{% if available_next_week_count %} · {{ available_next_week_count }} for next week{% endif %}</span>
+					</a>
+					{%- if show_requests %}
+					{{ c.kpi('Open requests', rqm.open, delta=(rqm.delivered ~ ' delivered' ~ (' · median ' ~ rqm.median_label if rqm.median_label else '')) if rqm.received else 'none received yet', href='#requests') }}
+					{%- else %}
+					{{ c.kpi('Learning', learning_count + existing_reviews|length, delta='reviews logged', href='#learning') }}
+					{%- endif %}
+					{%- else %}
+					{{ c.kpi('Response period', (response_days // 7) ~ (' week' if response_days // 7 == 1 else ' weeks') if response_days and response_days >= 14 else (response_days or 0) ~ ' days', delta=em.date(e.created_at) ~ ' to ' ~ em.date(period_end)) }}
+					{{ c.kpi('Learning', learning_count + existing_reviews|length, delta=learning_count ~ ' assignment, ' ~ existing_reviews|length ~ ' operational', href='#learning') }}
+					{%- endif %}
 				</div>
-				{% elif emergency_info.Emergency.emergency_status == 'Removed' %}
-				<div class="d-flex flex-row align-items-center justify-content-start">
-					<div class=""><img class='img img-fluid' src='/static/assets/img/closed-emergency.png' alt="Response Status Icon Inactive"></div>
-					<div class="ps-4 "><span class='text-light lead emergency-status-label'>Deleted Record</span></div>
+
+				{%- if e.activation_details %}
+				<section class="ui-card em-activation" aria-labelledby="em-activation-h">
+					<div class="ui-card__head"><h2 class="ui-card__title u-overline" id="em-activation-h">Activation</h2></div>
+					<div class="ui-card__body"><p class="u-prose u-m-0 em-prose">{{ e.activation_details }}</p></div>
+				</section>
+				{%- endif %}
+
+				{% include 'emergencies/_go_panels.html' %}
+
+				<section class="ui-section" aria-labelledby="em-latest-h">
+					<div class="ui-section-head">
+						<h2 class="ui-section-head__title" id="em-latest-h">Latest products</h2>
+						{%- if all_products|length > 4 %}<a class="ui-section-head__link" href="#products">View all {{ all_products|length }}{{ c.icon('arrow', size='sm', directional=true) }}</a>{% endif %}
+					</div>
+					{%- if all_products %}
+					<div class="ui-grid ui-grid--auto em-products em-products--latest">
+						{%- for p in all_products[:4] %}{{ em.product(p) }}{% endfor %}
+					</div>
+					{%- else %}
+					{% call c.empty_state('No products yet.', body='Maps, infographics and other products made for this response show here once a supporter uploads them from their assignment.', icon_name='grid') %}
+						{%- if upload_href %}{{ c.button('Upload product', href=upload_href, icon_name='upload', size='sm') }}{% endif %}
+					{% endcall %}
+					{%- endif %}
+				</section>
+
+				{%- if e.emergency_glide %}
+				<div hx-get="{{ url_for('emergencies.emergency_reliefweb', id=e.id) }}" hx-trigger="intersect once" hx-swap="outerHTML"></div>
+				{%- endif %}
+
+				<section class="ui-section" aria-labelledby="em-activity-h">
+					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-activity-h">Activity</h2></div>
+					<div class="ui-card em-activity" x-data="{ all: false }" x-bind:class="all && 'is-all'" data-em-activity="{{ e.id }}">
+						{% call c.timeline(label='Activity on this response, newest first') %}
+							{%- for item in activity %}
+							{%- set when = item.when %}
+							{%- set is_today = when.date() == today.date() %}
+							{% call c.timeline_item(time=(('Today' if is_today else em.date(when)) if item.date_only else ((when.strftime('%H:%M') if is_today else em.date(when) ~ ' · ' ~ when.strftime('%H:%M')))), kind=item.kind, datetime=when.isoformat()) %}
+								{%- if item.type == 'activated' -%}
+								SIMS activated for <strong>{{ e.emergency_name }}</strong>
+								{%- elif item.type == 'joined' -%}
+								<a href="/profile/view/{{ item.user.id }}" class="u-medium">{{ item.user.firstname }} {{ item.user.lastname }}</a> {{ 'started' if item.when <= today else 'starts' }} as <a href="/assignment/{{ item.assignment.id }}">{{ item.assignment.role }}</a>
+								{%- elif item.type == 'product' -%}
+								{%- set p = item.product -%}
+								<span class="em-tl-line">{% if p.creator %}<a href="/profile/view/{{ p.creator.id }}" class="u-medium">{{ p.creator.firstname }} {{ p.creator.lastname }}</a> uploaded{% else %}Uploaded{% endif %} <a href="{{ url_for('portfolios.view_portfolio', id=p.id) }}">{{ p.title }}</a> {{ c.visibility_pill(product_visibility(p)) }}</span>
+								{%- elif item.type == 'review' -%}
+								Operational review logged: <a href="/operation_review/view/{{ item.review.id }}">{{ item.review.title }}</a>
+								{%- elif item.type == 'story' -%}
+								<a href="/story/{{ e.id }}">Response story</a> published
+								{%- endif -%}
+							{% endcall %}
+							{%- endfor %}
+						{% endcall %}
+						{%- if activity|length > 8 %}
+						<div class="em-activity__more">
+							<button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" x-on:click="all = !all" x-bind:aria-expanded="all ? 'true' : 'false'" aria-expanded="false" aria-controls="panel-overview">
+								<span x-text="all ? 'Show less' : 'Show all {{ activity|length }}'">Show all {{ activity|length }}</span>{{ c.icon('chev-down', size='sm') }}
+							</button>
+						</div>
+						{%- endif %}
+					</div>
+				</section>
+			</section>
+
+			{#- ================= PEOPLE ================= -#}
+			<section class="em-panel" id="panel-people" role="tabpanel" aria-labelledby="tab-people" x-show="tab === 'people'" x-cloak>
+				{%- macro team_table(rows, caption, show_role=false, show_end=true) -%}
+				{% call c.data_table(caption=caption, stack=true) %}
+					<thead><tr>
+						<th scope="col">Member</th>
+						<th scope="col">National Society</th>
+						{%- if show_role %}<th scope="col">Role</th>{% endif %}
+						<th scope="col" class="is-num">Start</th>
+						{%- if show_end %}<th scope="col" class="is-num">End</th>{% endif %}
+						<th scope="col" class="is-end"><span class="sr-only">Assignment</span></th>
+					</tr></thead>
+					<tbody>
+						{%- for row in rows %}
+						<tr>
+							<td class="is-entity" data-label="Member">{{ c.person(row.User.firstname ~ ' ' ~ row.User.lastname, href=url_for('users.view_profile', id=row.User.id), src=(em.photo(row.User)|trim or none), size=32, sub=row.User.job_title) }}</td>
+							<td data-label="National Society">{% if row.NationalSociety %}<a href="{{ url_for('main.view_national_society', ns_id=row.NationalSociety.ns_go_id) }}">{{ row.NationalSociety.ns_name }}</a>{% endif %}</td>
+							{%- if show_role %}<td data-label="Role">{{ row.Assignment.role }}</td>{% endif %}
+							<td class="is-num" data-label="Start"><time datetime="{{ row.Assignment.start_date }}">{{ em.date(row.Assignment.start_date) }}</time></td>
+							{%- if show_end %}<td class="is-num" data-label="End">{% if row.Assignment.end_date %}<time datetime="{{ row.Assignment.end_date }}">{{ em.date(row.Assignment.end_date) }}</time>{% else %}<span class="u-subtle">Open-ended</span>{% endif %}</td>{% endif %}
+							<td class="is-end" data-label="Assignment"><a href="/assignment/{{ row.Assignment.id }}" class="u-nowrap">Assignment<span class="sr-only"> of {{ row.User.firstname }} {{ row.User.lastname }}</span></a></td>
+						</tr>
+						{%- endfor %}
+					</tbody>
+				{% endcall %}
+				{%- endmacro %}
+
+				<section class="ui-section" aria-labelledby="em-cos-h">
+					<div class="ui-section-head">
+						<h2 class="ui-section-head__title" id="em-cos-h">SIMS Remote Coordinators {{ c.count(team.coordinator|length) }}</h2>
+						<a class="ui-section-head__link" href="{{ url_for('emergencies.emergency_gantt', id=e.id) }}">Team timeline{{ c.icon('arrow', size='sm', directional=true) }}</a>
+					</div>
+					{%- if team.coordinator %}{{ team_table(team.coordinator, 'SIMS Remote Coordinators') }}
+					{%- else %}{{ c.empty_state('No coordinator assigned.', body='A SIMS Remote Coordinator leads remote support for the response. Admins and coordinators add one with Log assignment.', icon_name='users') }}{% endif %}
+				</section>
+
+				{%- if team.field %}
+				<section class="ui-section" aria-labelledby="em-field-h">
+					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-field-h">Field and other deployments {{ c.count(team.field|length) }}</h2></div>
+					{{ team_table(team.field, 'Field and other deployments', show_role=true) }}
+				</section>
+				{%- endif %}
+
+				<section class="ui-section" aria-labelledby="em-remote-h">
+					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-remote-h">Remote supporters {{ c.count(team.remote|length) }}</h2></div>
+					{%- if team.remote %}{{ team_table(team.remote, 'Remote supporters', show_end=false) }}
+					{%- else %}{{ c.empty_state('No remote supporters yet.', body='Members who support this response remotely are listed here once a coordinator logs their assignment.', icon_name='users') }}{% endif %}
+				</section>
+			</section>
+
+			{#- ================= PRODUCTS ================= -#}
+			<section class="em-panel" id="panel-products" role="tabpanel" aria-labelledby="tab-products" x-show="tab === 'products'" x-cloak x-data="{ type: 'all' }" data-product-count="{{ all_products|length }}">
+				<div class="ui-section-head">
+					<h2 class="ui-section-head__title">Products {{ c.count(all_products|length) }}</h2>
+					<a class="ui-section-head__link" href="/portfolio/emergency_more/{{ e.id }}">Open as a page{{ c.icon('arrow', size='sm', directional=true) }}</a>
 				</div>
-				{% else %}
-				<div class="d-flex flex-row align-items-center justify-content-start">
-					<div class=""><img class='img img-fluid' src='/static/assets/img/closed-emergency.png' alt="Response Status Icon Inactive"></div>
-					<div class="ps-4 "><span class='text-light lead emergency-status-label'>Closed Response</span></div>
+				<p class="u-text-sm u-muted u-measure em-lead">Only signed-in SIMS members see this list. Each product says who can see it: <strong>Public</strong>, <strong>Awaiting review</strong> for public sharing, or <strong>Members only</strong>.</p>
+				{%- if product_types|length > 1 %}
+				<div class="u-cluster em-chips" role="group" aria-label="Filter by type">
+					{{ c.chip('All', n=all_products|length, attrs={'x-on:click': "type = 'all'", 'x-bind:aria-pressed': "type === 'all' ? 'true' : 'false'"}, pressed=true) }}
+					{%- for t in product_types %}
+					{{ c.chip(t, n=all_products|selectattr('type', 'equalto', t)|list|length, attrs={'data-type': t, 'x-on:click': 'type = $el.dataset.type', 'x-bind:aria-pressed': "type === $el.dataset.type ? 'true' : 'false'"}) }}
+					{%- endfor %}
 				</div>
-				{% endif %}
-			</div>
-			<br>
-			<!-- Main sidebar buttons -->
-			{% if quick_action %}
-			<div class="card p-4 card-bg-red">
-				<h5 class="text-light pb-2 Montserrat">Active Remote Assignment</h5>
-				<small class="text-white">Your remote support assignment is where you upload products and submit learning reviews.</small>
-				<a class="fw-bold text-light mt-4" href="/assignment/{{quick_action_id.id}}"><button type="button" class="btn btn-light"><span class="fw-bold">View my Assignment</span></button></a>
-			</div>
-			<br>
-			{% endif %}
-			<div class="card p-4 bg-light border border-3">
-				{% if emergency_info.Emergency.emergency_status == 'Active' %}
-				<div class="pb-3">
-					<h5 class="text-secondary pb-2 Montserrat">Availability Planning</h5>
-					<ul class="list-group border-0">
-						{% if availability_results %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/availability/view/{{user_info.id}}/{{emergency_info.Emergency.id}}" class="text-secondary">View Your Existing Reports</a>
-						</li>
-						{% endif %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/availability/report/{{emergency_info.Emergency.id}}" class="text-secondary">Report for Current Week</a>
-							<a href="https://learn-sims.org/portal-documentation/availability-tracking/" target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
-						</li>
-						{% if current_weekday > 2 %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/availability/report/next_week/{{emergency_info.Emergency.id}}" class="text-secondary">Report for Next Week</a>
-						</li>
-						{% endif %}
-					</ul>
+				{%- endif %}
+				{%- if all_products %}
+				<div class="ui-grid ui-grid--auto em-products" aria-live="polite">
+					{%- for p in all_products %}
+					<div class="em-products__item" x-show="type === 'all' || type === {{ p.type|tojson|forceescape }}">{{ em.product(p) }}</div>
+					{%- endfor %}
 				</div>
-				<div class="pb-3">
-					{% if user_is_sims_co or current_user.is_admin == 1 %}
-					<h5 class="text-secondary pt-3 pb-2 Montserrat">Coordinator Actions</h5>
-					<ul class="list-group border-0">
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/assignment/new/{{emergency_info.Emergency.id}}" class="text-secondary">Log New Assignment</a>
-						</li>
-						{% endif %}
-						{% if (pending_products|length > 0 and user_is_sims_co) or (pending_products|length > 0 and current_user.is_admin == 1) %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/portfolio/review/{{emergency_info.Emergency.id}}" class="text-secondary">Review Products</a>
-							<span class="badge bg-danger rounded-pill"><a href="#" class='text-light'>{{pending_products|length}}</a></span>
-						</li>
-						{% endif %}
-						{% if user_is_sims_co %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/badge_assignment_simsco/{{emergency_info.Emergency.id}}" class="text-secondary">Assign Badges</a>
-							<a href="https://learn-sims.org/portal-documentation/badge-overview/" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
-						</li>
-						{% endif %}
-						{% if user_is_sims_co %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/operation_review/new/{{emergency_info.Emergency.id}}" class="text-secondary">Review Operation</a>
-							<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-dark'><span class="badge bg-light rounded-pill text-dark">?</span></a>
-						</li>
-						{% endif %}
-					</ul>
+				{%- else %}
+				{{ c.empty_state('No products yet.', body='Products uploaded for this response show here, with who can see each one.', icon_name='grid') }}
+				{%- endif %}
+			</section>
+
+			{#- ================= AVAILABILITY ================= -#}
+			{%- if is_active %}
+			<section class="em-panel" id="panel-availability" role="tabpanel" aria-labelledby="tab-availability" x-show="tab === 'availability'" x-cloak>
+				<div class="ui-section-head">
+					<h2 class="ui-section-head__title">This week</h2>
+					<a class="ui-section-head__link" href="{{ learn_href('https://learn-sims.org/portal-documentation/availability-tracking/') }}">How availability works{{ c.icon('arrow', size='sm', directional=true) }}</a>
 				</div>
-				{% endif %}
-				{% if current_user.is_admin == 1 or user_is_sims_co %}
-				<div class="pb-3">
-					<h5 class="text-secondary pt-3 pb-2 Montserrat">Record Management</h5>
-					<ul class='list-group border-0'>
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="https://go.ifrc.org/emergencies/{{ emergency_info.Emergency.emergency_go_id }}" class="text-secondary">View Emergency on GO</a>
+				{%- set max_count = (week_days|map(attribute='count')|max) or 1 %}
+				<div class="ui-card em-week">
+					<ol class="em-week__days">
+						{%- for d in week_days %}
+						<li class="em-week__day{% if d.is_today %} is-today{% endif %}">
+							<span class="em-week__bar"><span class="em-week__fill em-h-{{ ((d.count / max_count) * 10)|round|int }}{% if d.count >= 2 %} is-good{% elif d.count == 1 %} is-thin{% endif %}"></span></span>
+							<span class="em-week__n u-num">{{ d.count }}<span class="sr-only"> {{ 'person' if d.count == 1 else 'people' }} available</span></span>
+							<span class="em-week__label">{{ d.date.strftime('%a') }}<span class="u-subtle"> {{ d.date.day }}</span></span>
 						</li>
-						{% if check_for_story %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href='/story/{{emergency_info.Emergency.id}}' class="text-secondary">View Response Story</a>
-						</li>
-						{% endif %}
-						{% if check_for_story %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/story/edit/{{emergency_info.Emergency.id}}" class="text-secondary">Edit Response Story</a>
-						</li>
-						{% else %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/story/create/{{emergency_info.Emergency.id}}" class="text-secondary">Create Response Story</a>
-						</li>
-						{% endif %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/emergency/edit/{{emergency_info.Emergency.id}}" class="text-secondary">Edit Emergency</a>
-						</li>
-						{# shown for closed emergencies too: archive products mostly belong to past operations #}
-						{% if current_user.is_admin == 1 %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="/portfolio/new_for_emergency/{{emergency_info.Emergency.id}}" class="text-secondary">Upload Archive Product</a>
-						</li>
-						{% endif %}
-						{% if emergency_info.Emergency.emergency_status == 'Active' %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="#" class="text-secondary" data-bs-toggle="modal" data-bs-target="#confirm-closeout">Closeout Emergency</a>
-							<a href="https://learn-sims.org/portal-documentation/emergency-page-overview/" class='text-light' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
-						</li>
-						{% endif %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="#" class="text-danger" data-bs-toggle="modal" data-bs-target="#confirm-delete">Delete Emergency</a>
-						</li>
-					</ul>
-					<!-- Modal for Closeout -->
-					<div class="modal fade" id="confirm-closeout" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-						<div class="modal-dialog modal-dialog-centered" role="document">
-							<div class="modal-content">
-								<div class="modal-header">
-									<h5 class="modal-title" id="closeoutModal">Closeout this Emergency</h5>
-									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-								</div>
-								<div class="modal-body">
-									<p>Closing out an emergency in the portal means that SIMS has completed the response phase, all support has ended, and no further assignments will occur. <span class="fw-bold">The Portal will send all remote supporters a link to their post-assignment learning survey</span> when you click "Closeout".</p>
-								</div>
-								<div class="modal-footer">
-									<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-									{{ post_button('/emergency/closeout/' ~ emergency_info.Emergency.id, 'Closeout', 'btn btn-danger') }}
-								</div>
+						{%- endfor %}
+					</ol>
+					<div class="em-week__foot u-cluster u-cluster--between">
+						<span class="u-text-sm u-muted">
+							{%- if reported %}{{ c.badge('You reported', 'success', icon_name='check') }}{% else %}{{ c.badge('You have not reported', 'warning', icon_name='alert') }}{% endif %}
+						</span>
+						<span class="u-cluster">
+							{%- if reported %}{{ c.button('My reports', href='/availability/view/' ~ current_user.id ~ '/' ~ e.id, size='sm', variant='ghost') }}{% endif %}
+							{%- if current_weekday > 2 %}{{ c.button('Next week', href='/availability/report/next_week/' ~ e.id, size='sm') }}{% endif %}
+							{{ c.button('Update this week' if reported else 'Report this week', href='/availability/report/' ~ e.id, size='sm', variant='secondary' if reported else 'primary', icon_name='cal') }}
+						</span>
+					</div>
+				</div>
+
+				<section class="ui-section" aria-labelledby="em-avail-h">
+					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-avail-h">Available this week {{ c.count(available_this_week|length) }}</h2></div>
+					{%- if available_this_week %}
+					{% call c.data_table(caption='Members available this week', stack=true) %}
+						<thead><tr><th scope="col">Member</th><th scope="col">Days</th><th scope="col" class="is-end"><span class="sr-only">Message</span></th></tr></thead>
+						<tbody>
+							{%- for m in available_this_week %}
+							<tr>
+								<td class="is-entity" data-label="Member">{{ c.person(m.user.firstname ~ ' ' ~ m.user.lastname, href='/profile/view/' ~ m.user.id, src=(em.photo(m.user)|trim or none), size=32) }}</td>
+								<td data-label="Days"><span class="em-days">{% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}<span class="em-days__d{% if day in m.days %} is-on{% endif %}" title="{{ day }}">{{ day[:2] }}<span class="sr-only">{{ day[2:] }}{% if day not in m.days %} (not available){% endif %}</span></span>{% endfor %}</span></td>
+								<td class="is-end" data-label="Message">{% if m.user.slack_id %}<a class="ui-btn ui-btn--ghost ui-btn--sm" href="https://slack.com/app_redirect?team=T038EDXPB&channel={{ m.user.slack_id }}" target="_blank" rel="noopener">{{ c.icon('message') }}<span>Slack</span><span class="sr-only"> {{ m.user.firstname }} (opens in a new tab)</span></a>{% endif %}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					{% endcall %}
+					{%- else %}
+					{{ c.empty_state('Nobody has reported availability this week.', body='Supporters report the days they can help from here or from the link the Portal posts in the response channel.', icon_name='cal') }}
+					{%- endif %}
+				</section>
+			</section>
+			{%- endif %}
+
+			{#- ================= REQUESTS (GitHub issues) ================= -#}
+			{%- if show_requests %}
+			<section class="em-panel" id="panel-requests" role="tabpanel" aria-labelledby="tab-requests" x-show="tab === 'requests'" x-cloak x-data="{ closed: {{ 'true' if not open_issues else 'false' }} }">
+				{% include 'requests/_tab.html' %}
+				{%- if issues_list or e.github_repo or can_coordinate %}
+				<div class="ui-section-head">
+					<h2 class="ui-section-head__title">GitHub issues {{ c.count(open_issues|length, 'open') }}</h2>
+					<span class="u-cluster">
+						{%- if e.github_repo %}<a class="ui-section-head__link" href="https://github.com/Surge-Information-Management-Support/{{ e.github_repo }}/issues" target="_blank" rel="noopener">Open on GitHub{{ c.icon('external', size='sm') }}</a>{% endif %}
+						{%- if can_coordinate %}{{ post_button('/emergency/refresh_github/' ~ e.id, 'Sync from GitHub', 'ui-btn ui-btn--secondary ui-btn--sm') }}{% endif %}
+					</span>
+				</div>
+				<p class="u-text-sm u-muted u-measure em-lead">Some teams also track tasks as issues in the response's GitHub repository{% if e.github_repo %} (<bdi class="u-mono" dir="ltr">{{ e.github_repo }}</bdi>){% endif %}. They sync every few hours.</p>
+				{%- if issues_list %}
+				{%- set closed_n = issues_list|length - open_issues|length %}
+				{%- if closed_n and open_issues %}
+				<div class="u-cluster em-chips" role="group" aria-label="Which requests">
+					{{ c.chip('Open', n=open_issues|length, attrs={'x-on:click': 'closed = false', 'x-bind:aria-pressed': "closed ? 'false' : 'true'"}, pressed=true) }}
+					{{ c.chip('Open and closed', n=issues_list|length, attrs={'x-on:click': 'closed = true', 'x-bind:aria-pressed': "closed ? 'true' : 'false'"}) }}
+				</div>
+				{%- endif %}
+				{% call c.data_table(caption='GitHub issues for this response, open first', stack=true) %}
+					<thead><tr><th scope="col">Status</th><th scope="col">Request</th><th scope="col">Assigned</th></tr></thead>
+					<tbody>
+						{%- for issue in (issues_list|sort(attribute='state', reverse=true)) %}
+						<tr{% if issue.state != 'open' %} class="em-row--done" x-show="closed"{% endif %}>
+							<td data-label="Status">{% if issue.state == 'open' %}{{ c.badge('Open', 'info', icon_name='clock') }}{% else %}{{ c.badge('Closed', 'neutral', icon_name='checkc') }}{% endif %}</td>
+							<td class="is-entity" data-label="Request"><a href="{{ issue.url }}" target="_blank" rel="noopener">{{ issue.name }}</a></td>
+							<td data-label="Assigned">
+								{%- for login, member in issue.assignees %}
+									{% if member %}<a href="/profile/view/{{ member.id }}">{{ member.firstname }} {{ member.lastname }}</a>{% else %}<span class="u-muted u-mono">@{{ login }}</span>{% endif %}{% if not loop.last %}, {% endif %}
+								{%- else %}
+									<span class="u-subtle">No User Assigned</span>
+								{%- endfor %}
+							</td>
+						</tr>
+						{%- endfor %}
+					</tbody>
+				{% endcall %}
+				{%- elif e.github_repo %}
+				{{ c.empty_state('No issues synced yet.', body='Issues opened in the repository show here after the next sync.', icon_name='inbox') }}
+				{%- else %}
+				{% call c.empty_state('No GitHub repository linked.', body='Teams that track tasks as GitHub issues can link the response repository on the emergency record.', icon_name='link') %}
+					{{ c.button('Edit emergency', href='/emergency/edit/' ~ e.id, size='sm', icon_name='edit') }}
+				{% endcall %}
+				{%- endif %}
+				{%- endif %}
+			</section>
+			{%- endif %}
+
+			{#- ================= LEARNING ================= -#}
+			<section class="em-panel" id="panel-learning" role="tabpanel" aria-labelledby="tab-learning" x-show="tab === 'learning'" x-cloak>
+				<section class="ui-section" aria-labelledby="em-assign-reviews-h">
+					<div class="ui-section-head">
+						<h2 class="ui-section-head__title" id="em-assign-reviews-h">Assignment reviews {{ c.count(learning_count) }}</h2>
+						<a class="ui-section-head__link" href="{{ learn_href('https://learn-sims.org/portal-documentation/knowledge-management-overview/') }}">About learning{{ c.icon('arrow', size='sm', directional=true) }}</a>
+					</div>
+					{%- if learning_count == 0 %}
+					{{ c.empty_state('No assignment reviews yet.', body='Remote supporters are asked for a short review when the response closes. The Learning section of the Portal shows what past responses said.', icon_name='book') }}
+					{%- elif learning_count > 2 %}
+					<div class="ui-card em-scores">
+						<p class="u-text-sm u-muted u-m-0">Average scores from {{ learning_count }} supporters (1 to 5), against the average across all responses.</p>
+						<div class="em-scores__legend u-text-xs" aria-hidden="true"><span><i class="em-sw em-sw--this"></i>This response</span><span><i class="em-sw em-sw--all"></i>All responses</span></div>
+						<dl class="em-scores__list">
+							{%- for s in learning_scores %}
+							<div class="em-scores__row">
+								<dt>{{ s.label }}</dt>
+								<dd>
+									<svg class="em-scores__bars" viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="em-scores__this" x="0" y="0" height="6" width="{{ (s.value / 5 * 100)|round(1) }}" rx="1"/><rect class="em-scores__all" x="0" y="8" height="6" width="{{ (s.average / 5 * 100)|round(1) }}" rx="1"/></svg>
+									<span class="em-scores__val u-num">{{ s.value }}<span class="sr-only"> for this response, {{ s.average }} across all responses</span></span>
+								</dd>
 							</div>
-						</div>
+							{%- endfor %}
+						</dl>
 					</div>
-					<!-- Modal for Delete -->
-					<div class="modal fade" id="confirm-delete" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
-						<div class="modal-dialog modal-dialog-centered" role="document">
-							<div class="modal-content">
-								<div class="modal-header">
-									<h5 class="modal-title" id="deleteModal">Delete the Emergency?</h5>
-									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-								</div>
-								<div class="modal-body">
-									<span>Deleting an emergency marks it as "Removed". Records that link to it will remain, as will data associated with this emergency, but it will not appear in the portfolio. Only delete emergencies that we don't want to see in our operational history.</span>
-								</div>
-								<div class="modal-footer">
-									<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-									{{ post_button('/emergency/delete/' ~ emergency_info.Emergency.id, 'Delete', 'btn btn-danger') }}
-								</div>
-							</div>
-						</div>
+					{%- else %}
+					{{ c.alert('There are ' ~ learning_count ~ ' assignment reviews for this response. Scores show once there are at least 3, so nobody can tell who said what.', tone='neutral', icon_name='lock') }}
+					{%- endif %}
+				</section>
+
+				<section class="ui-section" aria-labelledby="em-op-reviews-h">
+					<div class="ui-section-head">
+						<h2 class="ui-section-head__title" id="em-op-reviews-h">Operational reviews {{ c.count(existing_reviews|length) }}</h2>
+						{%- if can_log_op_review(current_user, e) %}{{ c.button('Log a review', href='/operation_review/new/' ~ e.id, size='sm', icon_name='plus') }}{% endif %}
 					</div>
+					{%- if existing_reviews %}
+					{% call c.data_table(caption='Operational reviews for this response', stack=true) %}
+						<thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Status</th></tr></thead>
+						<tbody>
+							{%- for review in existing_reviews %}
+							<tr>
+								<td class="is-entity" data-label="Title"><a href="/operation_review/view/{{ review.id }}">{{ review.title }}</a></td>
+								<td data-label="Category">{{ review.category }}</td>
+								<td data-label="Type">{{ review.type }}</td>
+								<td data-label="Status">{{ c.badge(review.status, {'Open': 'info', 'Processed': 'success', 'Dropped': 'neutral'}.get(review.status, 'neutral')) }}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					{% endcall %}
+					{%- else %}
+					{{ c.empty_state('No operational reviews yet.', body='The SIMS Remote Coordinators for this response log what worked and what to improve. Reach out to them to add to the learning.', icon_name='message') }}
+					{%- endif %}
+				</section>
+
+				{#- guides behind this response's products (SIMS_Portal/learn/public.py) -#}
+				<div hx-get="{{ url_for('learn.emergency_guides', emergency_id=e.id) }}" hx-trigger="intersect once" hx-swap="outerHTML"></div>
+
+				<section class="ui-section" aria-labelledby="em-story-h">
+					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-story-h">Response story</h2></div>
+					{%- if check_for_story %}
+					{% call c.card(title='Read the story of this response', href='/story/' ~ e.id, level=3, cls='em-story-card') %}
+						<p class="u-text-sm u-muted u-m-0">A public write-up of what SIMS did, with the numbers. Anyone with the link can read it.</p>
+					{% endcall %}
+					{%- elif can_coordinate %}
+					{% call c.empty_state('No response story yet.', body='A short public story of what SIMS did for this response, written by its coordinators.', icon_name='book') %}
+						{{ c.button('Write the story', href='/story/create/' ~ e.id, size='sm', icon_name='edit') }}
+					{% endcall %}
+					{%- else %}
+					{{ c.empty_state('No response story yet.', body='The coordinators write a short public story once the response winds down.', icon_name='book') }}
+					{%- endif %}
+				</section>
+			</section>
+		</div>
+
+		{#- ================= RAIL ================= -#}
+		<aside class="ui-split__rail em-rail" aria-label="About this response">
+			<div class="em-attn-rail">{{ attention }}</div>
+			{% include 'emergencies/_setup_rail.html' %}
+
+			{%- if my_assignment %}
+			{% call c.card('Your assignment', overline_title=true, accent=true, cls='em-mine') %}
+				<p class="u-text-sm u-m-0">You are a remote supporter on this response. Upload products and give your learning review from your assignment.</p>
+				<div class="u-cluster">
+					{{ c.button('Open assignment', href='/assignment/' ~ my_assignment.id, size='sm', icon_name='briefcase') }}
+					{%- if is_active %}{{ c.button('Upload product', href=upload_href, size='sm', variant='ghost', icon_name='upload') }}{% endif %}
 				</div>
-				{% endif %}
-				{% if current_user.is_admin == 0 and user_is_sims_co == 0 %}
-				<div class="pb-3">
-					<h5 class="text-secondary pb-2 Montserrat">Record Management</h5>
-					<ul class='list-group border-0'>
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href="https://go.ifrc.org/emergencies/{{ emergency_info.Emergency.emergency_go_id }}" class="text-secondary">View Emergency on GO</a>
-						</li>
-						{% if check_for_story %}
-						<li class="list-group-item d-flex justify-content-between align-items-center">
-							<a href='/story/{{emergency_info.Emergency.id}}' class="text-secondary">View Response Story</a>
-						</li>
-						{% endif %}
-					</ul>
-				</div>
-				{% endif %}
-			</div>
-			<!-- End main sidebar buttons -->
-			<br>
-			<div class="card p-4 bg-light border border-3">
-				<h5 class="text-secondary py-2 Montserrat">Response Tools</h5>
-				<div class="row mt-3 justify-content-center">
-					{% if emergency_info.Emergency.slack_channel == None or emergency_info.Emergency.slack_channel == '' %}
-					<div class="col" align="center"><img src="/static/assets/img/icons/slack.png" height="50px" alt='Tool Icon Slack Not Linked'></div>
-					{% else %}
-					<div class="col" align="center"><a href='https://sims-ifrc.slack.com/archives/{{emergency_info.Emergency.slack_channel}}'><img src="/static/assets/img/icons/slack-selected.png" height="50px" alt='Tool Icon Slack Linked'></a></div>
-					{% endif %}
-					{% if emergency_info.Emergency.dropbox_url == None or emergency_info.Emergency.dropbox_url == '' %}
-					<div class="col" align="center"><img src="/static/assets/img/icons/dropbox.png" height="50px" alt='Tool Icon Dropbox Not Linked'></div>
-					{% else %}
-					<div class="col" align="center"><a href='{{emergency_info.Emergency.dropbox_url}}'><img src="/static/assets/img/icons/dropbox-selected.png" height="50px" alt='Tool Icon Dropbox Linked'></a></div>
-					{% endif %}
-					{% if emergency_info.Emergency.github_repo == None or emergency_info.Emergency.github_repo == '' %}
-					<div class="col" align="center"><img src="/static/assets/img/icons/gh.png" height="50px" alt='Tool Icon GitHub Repo Not Linked'></div>
-					{% else %}
-					<div class="col" align="center"><a href='https://github.com/Surge-Information-Management-Support/{{emergency_info.Emergency.github_repo}}'><img src="/static/assets/img/icons/gh-selected.png" height="50px" alt='Tool Icon GitHub Linked'></a></div>
-					{% endif %}
-				</div>
-				<div class='row mt-5'>
-					<div class='col'>
-						<div class='text-danger'>■ Tool linked</div>
-					</div>
-					<div class='col'>
-						<div class='text-secondary'>■ Tool not linked</div>
-					</div>
-				</div>
-			</div>
-			<br>
-			{% if user_is_sims_co or current_user.is_admin == 1 %}
-			<div class="card p-4 bg-light border border-3">
-				<div class="d-flex justify-content-between align-items-center">
-					<h5 class="text-secondary py-2 Montserrat mb-0">Checklist</h5>
-					<div class="progress rounded-pill" style="width: 80px; height: 24px;">
-						<div class="progress-bar bg-danger" id="checklist-progress" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
-							<span class="progress-text" style="font-size: 0.875rem; font-weight: 600;">0%</span>
-						</div>
-					</div>
-				</div>
-<ul class='list-group border-0'>
-  {% for assignment in assignmet_checklist %}
-  <li class="list-group-item">
-    <div class="w-100">
-      <div class="d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center flex-grow-1">
-					<button class="btn btn-link p-0 me-2 text-secondary collapse-trigger" type="button"
-	data-bs-toggle="collapse" data-bs-target="#subtasks-{{ assignment.id }}"
-	aria-expanded="false" aria-controls="subtasks-{{ assignment.id }}">
-		<i class="bi bi-chevron-right chevron-icon" aria-hidden="true"></i>
-	</button>
-					<div>
-						<strong class="parent-checklist-title text-secondary" data-bs-toggle="collapse" data-bs-target="#subtasks-{{ assignment.id }}" role="button" aria-expanded="false" aria-controls="subtasks-{{ assignment.id }}">{{ assignment.checklist_task_name }}</strong>
-						{% if assignment.checklist_task_url %}
-							<a href="{{ assignment.checklist_task_url }}" target="_blank" class="ms-2 text-secondary open-in-new-window" title="Open checklist in new window">
-								<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-							</a>
-						{% endif %}
-						{% if assignment.checklist_task_description %}
-							<br><small class="text-secondary">{{ assignment.checklist_task_description }}</small>
-						{% endif %}
-					</div>
-        </div>
-        <div>
-          <input type="checkbox" class="form-check-input parent-checklist" id="parent-checklist-{{ assignment.id }}" {% if assignment.task_completed %}checked{% endif %} disabled>
-        </div>
-      </div>
-      <div class="collapse" id="subtasks-{{ assignment.id }}">
-        <div class="ps-4 mt-3">
-          {% for subtask in assignment.sub_tasks %}
-          <div class="mb-2">
-            <form action="{{ url_for('emergencies.update_subtask_from_emergency', emergency_id=assignment.emergency_id, assignment_checklist_id=assignment.id, subtask_id=subtask.id) }}" method="POST" class="subtask-form">
-              {{ chk_form.hidden_tag() }}
-              <div class="subtask-label-inline">
-                <div class="subtask-label-container">
-                  <input type="checkbox" class="form-check-input subtask-checkbox me-2"
-                         name="task_completed" value="1"
-                         id="subtask-{{ subtask.id }}" {% if subtask.task_completed %}checked disabled{% endif %}>
-				<label for="subtask-{{ subtask.id }}" class="mb-0 text-danger">
-					<small>
-						{{ subtask.name }}
-						{% if subtask.task_completed and subtask.task_completed_date %}
-							<span class="text-muted">({{ subtask.task_completed_date.strftime('%Y-%m-%d') }})</span>
-						{% endif %}
-					</small>
-				</label>
-                </div>
-                {% if not subtask.task_completed %}
-                <div class="subtask-complete-controls">
-                  <div class="d-flex flex-column">
-                    <input type="date" class="form-control form-control-sm subtask-date-input mb-2"
-                           style="width: 200px;" name="completed_date"
-                           value="{{ datetime.utcnow().strftime('%Y-%m-%d') }}">
-                    <button type="button" class="btn btn-success btn-sm subtask-done-btn" style="width: fit-content;">Done</button>
-                  </div>
-                </div>
-                {% endif %}
-              </div>
-            </form>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-  </li>
-  {% endfor %}
-</ul>
-</ul>
-			</div>
-			<script>
-  document.addEventListener('DOMContentLoaded', function() {
-     // Handle collapse icon rotation
+			{% endcall %}
+			{%- endif %}
 
-		document.querySelectorAll('.collapse-trigger').forEach(function(trigger) {
-			var chevron = trigger.querySelector('.chevron-icon');
-			var collapseTarget = document.querySelector(trigger.getAttribute('data-bs-target'));
-			// Set initial state
-			if (collapseTarget && collapseTarget.classList.contains('show')) {
-				chevron.classList.remove('bi-chevron-right');
-				chevron.classList.add('bi-chevron-down');
-			} else {
-				chevron.classList.remove('bi-chevron-down');
-				chevron.classList.add('bi-chevron-right');
-			}
-			// Listen for Bootstrap collapse events
-			if (collapseTarget) {
-				collapseTarget.addEventListener('show.bs.collapse', function() {
-					chevron.classList.remove('bi-chevron-right');
-					chevron.classList.add('bi-chevron-down');
-				});
-				collapseTarget.addEventListener('hide.bs.collapse', function() {
-					chevron.classList.remove('bi-chevron-down');
-					chevron.classList.add('bi-chevron-right');
-				});
-			}
-		});
+			{%- if checklist and checklist['items'] %}{% with emergency_id = e.id %}{% include 'emergencies/_checklist.html' %}{% endwith %}{% endif %}
 
-    // Show date when subtask is checked
-
-		document.querySelectorAll('.subtask-checkbox').forEach(function(checkbox) {
-			var labelInline = checkbox.closest('.subtask-label-inline');
-			var controls = labelInline.querySelector('.subtask-complete-controls');
-			if (!checkbox.disabled) {
-				checkbox.addEventListener('change', function() {
-					if (checkbox.checked) {
-						controls.style.display = 'inline-block';
-						// Set default date to today
-						var dateInput = controls.querySelector('.subtask-date-input');
-						if (dateInput) {
-							var today = new Date().toISOString().split('T')[0];
-							dateInput.value = today;
-						}
-					} else {
-						controls.style.display = 'none';
-					}
-				});
-				// Hide controls initially
-				controls.style.display = 'none';
-				// Handle Done button
-				var doneBtn = controls.querySelector('.subtask-done-btn');
-				var dateInput = controls.querySelector('.subtask-date-input');
-
-				if (doneBtn && dateInput) {
-					// Enable date input by default
-					dateInput.removeAttribute('disabled');
-
-					doneBtn.addEventListener('click', function(e) {
-						e.preventDefault();
-						// Submit the form
-						checkbox.closest('form').submit();
-					});
-
-					// Initialize datepicker functionality
-					dateInput.addEventListener('click', function(e) {
-						// Native datepicker will show automatically
-						this.showPicker();
-					});
-				}
-
-				// Prevent form submit on Enter in date input
-				if (dateInput) {
-					dateInput.addEventListener('keydown', function(e) {
-						if (e.key === 'Enter') e.preventDefault();
-					});
-				}
-			}
-		});
-
-    // Parent checklist auto-check and percentage calculation
-    function updateProgress() {
-      let totalSubtasks = 0;
-      let completedSubtasks = 0;
-
-      document.querySelectorAll('.parent-checklist').forEach(function(parentCheckbox) {
-        var parentLi = parentCheckbox.closest('li');
-        var subtaskCheckboxes = parentLi.querySelectorAll('.subtask-checkbox');
-        var allComplete = Array.from(subtaskCheckboxes).every(cb => cb.checked);
-        parentCheckbox.checked = allComplete;
-
-        // Count subtasks
-        totalSubtasks += subtaskCheckboxes.length;
-        completedSubtasks += Array.from(subtaskCheckboxes).filter(cb => cb.checked).length;
-      });
-
-      // Calculate and update progress
-      const progressPercent = totalSubtasks > 0 ? Math.round((completedSubtasks / totalSubtasks) * 100) : 0;
-      const progressBar = document.getElementById('checklist-progress');
-      progressBar.style.width = progressPercent + '%';
-      progressBar.setAttribute('aria-valuenow', progressPercent);
-      progressBar.querySelector('.progress-text').textContent = progressPercent + '%';
-    }
-
-    // Initial progress calculation
-    updateProgress();
-
-    // Update progress when checkboxes change
-    document.querySelectorAll('.subtask-checkbox').forEach(function(checkbox) {
-      checkbox.addEventListener('change', updateProgress);
-    });
-
-		// Forward clicks on the parent title to the collapse trigger so chevron rotates
-		document.querySelectorAll('.parent-checklist-title').forEach(function(title) {
-			title.addEventListener('click', function(e) {
-				var li = title.closest('li');
-				var trigger = li ? li.querySelector('.collapse-trigger') : null;
-				if (trigger) trigger.click();
-			});
-		});
-  });
-</script>
-			{% endif %}
-			<br>
-			<div class="card p-4 bg-light border border-3 mb-3">
-				<h5 class='text-secondary mb-3 Montserrat'>{{emergency_info.NationalSociety.country_name}}</h5>
-				<img id='flag-image' src='/uploads/flags/{{emergency_info.NationalSociety.iso2}}.png' class='img-fluid mb-3'>
-				<ul class="list-group border-0">
-					<li class="list-group-item d-flex justify-content-between align-items-center">
-						<a href="https://go.ifrc.org/countries/{{emergency_info.NationalSociety.ns_go_id}}" class="text-secondary">{{emergency_info.NationalSociety.country_name}} on GO</a>
-					</li>
-					<li class="list-group-item d-flex justify-content-between align-items-center">
-						<a href="https://reliefweb.int/country/{{emergency_info.NationalSociety.iso3}}" class="text-secondary">{{emergency_info.NationalSociety.country_name}} on ReliefWeb</a>
-					</li>
-					<li class="list-group-item d-flex justify-content-between align-items-center">
-						<a href="https://data.humdata.org/group/{{emergency_info.NationalSociety.iso3|lower}}" class="text-secondary">{{emergency_info.NationalSociety.country_name}} on HDX</a>
-					</li>
+			{% call c.card('Team on this response', overline_title=true, head_end=('<a class="u-text-xs" href="#people">All ' ~ people_count ~ '</a>')|safe if people_count else none, cls='em-team') %}
+				{%- set shown = (team.coordinator + team.field + team.remote)[:6] %}
+				{%- if shown %}
+				<ul class="em-team__list">
+					{%- for row in shown %}
+					<li>{{ c.person(row.User.firstname ~ ' ' ~ row.User.lastname, href=url_for('users.view_profile', id=row.User.id), src=(em.photo(row.User)|trim or none), size=32, sub=row.Assignment.role) }}</li>
+					{%- endfor %}
 				</ul>
-			</div>
-		</div>
-		<div class="col-12 col-lg ms-lg-4">
-			{% if (pending_products|length > 0 and user_is_sims_co) or (pending_products|length > 0 and current_user.is_admin == 1) %}
-			<div class="alert alert-warning alert-dismissible fade show mb-5" role="alert">
-				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-				There are {{pending_products|length}} products pending approval. <a href="/portfolio/review/{{emergency_info.Emergency.id}}" class="text-danger fw-bold">Review the products here</a>.
-			</div>
-			{% endif %}
-			<ul class="nav nav-pills mb-5" id="emergencyNav" role="tablist">
-				<li class="nav-item" role="presentation">
-					<button class="nav-link active" id="overview-tab" data-bs-toggle="pill" data-bs-target="#overview" type="button" role="tab" aria-controls="overview" aria-selected="true">Overview</button>
-				</li>
-				{% if not kill_chart %}
-				<li class="nav-item" role="presentation">
-					<button class="nav-link" id="availability-tab" data-bs-toggle="pill" data-bs-target="#availability" type="button" role="tab" aria-controls="availability" aria-selected="false">Availability</button>
-				</li>
-				{% endif %}
-				<li class="nav-item" role="presentation">
-					<button class="nav-link" id="learning-tab" data-bs-toggle="pill" data-bs-target="#learning" type="button" role="tab" aria-controls="learning" aria-selected="false">Learning</button>
-				</li>
-				{% if issues_list %}
-				<li class="nav-item" role="presentation">
-					<button class="nav-link" id="issues-tab" data-bs-toggle="pill" data-bs-target="#issues" type="button" role="tab" aria-controls="issues" aria-selected="false"><span class="badge rounded-pill bg-secondary" style="font-size:1rem;">{{issues_list|length}}</span> GitHub Issues</button>
-				</li>
-				{% endif %}
-			</ul>
-			<div class="tab-content" id="emergencyContent">
-				<div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
-					{% if emergency_info.Emergency.activation_details|length == 0 %}
-					{% else %}
-					<h3 class="text-dark mt-4 emergency-title">Activation Details</h3>
-					<p class="mb-5">{{emergency_info.Emergency.activation_details}}</p>
-					{% endif %}
-					<div class='mb-5'>
-						<h3 class="mb-3 text-dark emergency-title">Operational Support</h3>
-						<div class="d-flex justify-content-between">
-							<h5 class="mb-3 text-danger emergency-title">Remote Coordinators</h5>
-							<div class="d-flex justify-content-end align-items-center">
-								<a href='/emergency/gantt/{{emergency_info.Emergency.id}}' class="me-1"><button class='btn btn-sm btn-outline-danger'>SIMS Co Gantt</button></a>
-								<button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#deployedMembers" aria-expanded="false" aria-controls="deployedMembers" id="deployedMemberListToggle">Field Deployments</button>
-							</div>
-						</div>
-						<table class="table" id="datatable-active-simscos">
-							<thead class="">
-								<tr>
-									<th>Member</th>
-									<th>National Society</th>
-									<th>Start</th>
-								</tr>
-							</thead>
-							<tbody>
-								{% for sims_co in sims_cos %}
-								<tr>
-									<td class="fw-bold"><a href="/assignment/{{sims_co.Assignment.id}}" class="link-danger">{{sims_co.User.firstname}} {{sims_co.User.lastname}}</a></td>
-									<td>{{sims_co.NationalSociety.ns_name}}</td>
-									<td data-order="{{sims_co.Assignment.start_date.strftime('%Y%m%d')}}">{{sims_co.Assignment.start_date.strftime('%B %d, %Y')}}</td>
-								</tr>
-								{% endfor %}
-							</tbody>
-						</table>
-					</div>
-					<div class="collapse mb-5" id="deployedMembers">
-						<h5 class="mb-3 text-danger emergency-title">Field Deployments</h5>
-						<table class="table" id="datatable-deployed-im">
-							<thead class="">
-								<tr>
-									<th>Member</th>
-									<th>National Society</th>
-									<th>Role</th>
-									<th>Start</th>
-								</tr>
-							</thead>
-							<tbody>
-								{% for deployment in deployed_im %}
-								<tr>
-									<td class="fw-bold"><a href="/assignment/{{deployment.Assignment.id}}" class="link-danger">{{deployment.User.firstname}} {{deployment.User.lastname}}</a></td>
-									<td>{{deployment.NationalSociety.ns_name}}</td>
-									<td>{{deployment.Assignment.role}}</td>
-									<td data-order="{{deployment.Assignment.start_date.strftime('%Y%m%d')}}">{{deployment.Assignment.start_date.strftime('%B %d, %Y')}}</td>
-								</tr>
-								{% endfor %}
-							</tbody>
-						</table>
-					</div>
-					<div class='mb-5'>
-						{% if deployment_history_count == 0 %}
-						<h5 class="mb-3 text-danger emergency-title">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
-						{% else %}
-						<h5 class="text-danger emergency-title mb-3">Remote Supporters: <span class='text-dark'>{{ deployment_history_count }}</span></h5>
-						<table class="table" id="datatable-active-assignments">
-							<thead class="">
-								<tr>
-									<th>Member</th>
-									<th>National Society</th>
-									<th>Start</th>
-								</tr>
-							</thead>
-							<tbody>
-								{% for deployment in deployments %}
-								<tr>
-									<td class="fw-bold"><a href="/assignment/{{deployment.Assignment.id}}" class="link-danger">{{deployment.User.firstname}} {{deployment.User.lastname}}</a></td>
-									<td>{{deployment.NationalSociety.ns_name}}</td>
-									<td data-order="{{ deployment.Assignment.start_date.strftime('%Y%m%d') }}">{{ deployment.Assignment.start_date.strftime('%B %d, %Y') }}</td>
-								</tr>
-								{% endfor %}
-							</tbody>
-						</table>
-						{% endif %}
-					</div>
-					<h3 class="mb-1 text-dark mb-4 emergency-title">Response Products: <span class='text-danger'>{{ emergency_portfolio_size }}</span></h3>
-					<div class="row row-cols-3 row-cols-md-3 g-4 mb-4">
-						{% for product in emergency_portfolio %}
-						<div class="col d-flex">
-							<a href="/portfolio/view/{{product.id}}" class="product-card-link">
-								<div class="card product-card">
-									{% if 'user' in product.image_file %}
-									<img src="/uploads/{{product.image_file}}" class="card-img-top product-card-image" alt="Product Image">
-									{% else %}
-									<img src="/static/assets/img/portfolio_placeholders/{{product.image_file}}" class="card-img-top product-card-image" alt="Product Placeholder Icon">
-									{% endif %}
-									<div class="card-body">
-										{% include '_product_card_labels.html' %}
-										<h5 class="card-title text-danger">{{product.title}}</h5>
-									</div>
-								</div>
-							</a>
-						</div>
-						{% endfor %}
-			</div>
-			{% if emergency_portfolio_size > 3 %}
-			<div class='mb-5'>
-				<a href='/portfolio/emergency_more/{{emergency_info.Emergency.id}}'><button type="button" class="btn btn-secondary">View All Products Posted for this Operation</button></a>
-			</div>
-			{% endif %}
-		</div>
-		<div class="tab-pane fade" id="availability" role="tabpanel" aria-labelledby="availability-tab">
-			<div id="chartContainer" style="width: 100%; height: 400px;">
-				<canvas id="availabilityChart"></canvas>
-				<script>
-  // Assign Jinja variables to JS variables at the top of the script block
-  const week_dates = {{ week_dates | tojson | safe }};
-  const frequency_count = {{ frequency_count | tojson | safe }};
+				{%- if people_count > 6 %}<a class="u-text-sm" href="#people">+ {{ people_count - 6 }} more</a>{% endif %}
+				{%- else %}
+				<p class="u-text-sm u-muted u-m-0">Nobody is assigned yet.</p>
+				{%- endif %}
+			{% endcall %}
 
-					// convert to date objects
-					const formattedDates = week_dates.map(date => moment(date).format('ddd, MMM D'));
-
-					// config
-					const chartConfig = {
-						type: 'bar',
-						data: {
-							labels: formattedDates,
-							datasets: [{
-								label: 'Daily Count of Available Remote Supporters',
-								data: frequency_count,
-								backgroundColor: '#2E3338',
-								borderColor: '#2E3338',
-								borderWidth: 0,
-							}, ],
-						},
-						options: {
-							responsive: true,
-							maintainAspectRatio: true,
-							scales: {
-								x: {
-									type: 'category',
-									ticks: {
-										autoSkip: false,
-										maxRotation: 0,
-									},
-								},
-								y: {
-									beginAtZero: true,
-									ticks: {
-										stepSize: 1
-									},
-								},
-							},
-						},
-					};
-
-					// build chart
-					const ctx = document.getElementById('availabilityChart').getContext('2d');
-					new Chart(ctx, chartConfig);
-				</script>
-			</div>
-			<br>
-			<div class='my-3'>
-			<h4 class="text-dark mt-4 emergency-title">Members Available This Week</h4>
-			<table class="table table-vert-align" id="">
-				<thead class="">
-					<tr>
-						<th>Member</th>
-						<th>Slack</th>
-						<th>Dates</th>
-					</tr>
-				</thead>
-				<tbody>
-					{% for member in available_supporter_current_week_list %}
-					<tr>
-						<td class="fw-bold">
-							<a href='/profile/view/{{member.User.id}}'>{{ member.User.firstname }} {{ member.User.lastname }}</a>
-						</td>
-						<td>
-							<a href='https://slack.com/app_redirect?team=T038EDXPB&channel={{ member.User.slack_id }}'>
-								<button type="button" class="btn btn-danger">
-								<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-slack" viewBox="0 0 16 16">
-								<path d="M3.362 10.11c0 .926-.756 1.681-1.681 1.681S0 11.036 0 10.111C0 9.186.756 8.43 1.68 8.43h1.682v1.68zm.846 0c0-.924.756-1.68 1.681-1.68s1.681.756 1.681 1.68v4.21c0 .924-.756 1.68-1.68 1.68a1.685 1.685 0 0 1-1.682-1.68v-4.21zM5.89 3.362c-.926 0-1.682-.756-1.682-1.681S4.964 0 5.89 0s1.68.756 1.68 1.68v1.682H5.89zm0 .846c.924 0 1.68.756 1.68 1.681S6.814 7.57 5.89 7.57H1.68C.757 7.57 0 6.814 0 5.89c0-.926.756-1.682 1.68-1.682h4.21zm6.749 1.682c0-.926.755-1.682 1.68-1.682.925 0 1.681.756 1.681 1.681s-.756 1.681-1.68 1.681h-1.681V5.89zm-.848 0c0 .924-.755 1.68-1.68 1.68A1.685 1.685 0 0 1 8.43 5.89V1.68C8.43.757 9.186 0 10.11 0c.926 0 1.681.756 1.681 1.68v4.21zm-1.681 6.748c.926 0 1.682.756 1.682 1.681S11.036 16 10.11 16s-1.681-.756-1.681-1.68v-1.682h1.68zm0-.847c-.924 0-1.68-.755-1.68-1.68 0-.925.756-1.681 1.68-1.681h4.21c.924 0 1.68.756 1.68 1.68 0 .926-.756 1.681-1.68 1.681h-4.21z"></path>
-								</svg>
-								</button>
-							</a>
-						</td>
-						<td>
-							{% for date in member.Availability.dates %}
-							{{ date }}{% if not loop.last %}, {% endif %}
-							{% endfor %}
-						</td>
-					</tr>
-					{% endfor %}
-				</tbody>
-			</table>
-			</div>
-		</div>
-		<div class="tab-pane fade" id="issues" role="tabpanel" aria-labelledby="issues-tab">
-
-		<table class='table table-striped table-hover' id='datatable-trello'>
-			<thead>
-				<tr>
-					<th>Status</th>
-					<th>Task Name</th>
-					<th>Assigned</th>
-				</tr>
-			</thead>
-			<tbody>
-				{% for issue in issues_list %}
-				<tr>
-					<td class='text-center align-middle'>
-						{% if issue.state == 'open' %}
-							<i class="bi bi-clock" aria-hidden="true" style="color: green"></i>
-						{% else %}
-							<i class="bi bi-check-circle" aria-hidden="true" style="color: grey"></i>
-						{% endif %}
-					</td>
-					<td class='align-middle h5 Montserrat'>
-						<a href="{{ issue.url }}">{{ issue.name }}</a>
-					</td>
-					<td class='align-middle Montserrat'>
-						{% for login, member in issue.assignees %}
-							{% if member %}<a href="/profile/view/{{ member.id }}">{{ member.firstname }} {{ member.lastname }}</a>{% else %}<span class="text-muted">@{{ login }}</span>{% endif %}{% if not loop.last %}, {% endif %}
-						{% else %}
-							No User Assigned
-						{% endfor %}
-					</td>
-				</tr>
-				{% endfor %}
-			</tbody>
-		</table>
-
-		<div class="d-flex justify-content-between align-items-center mt-3">
-			<div class="d-inline-flex align-items-start border border-1 p-2 pe-3">
-				<div class="me-5"><i class="bi bi-clock" aria-hidden="true" style="color: green"></i> &nbsp; Open</div>
-				<div><i class="bi bi-check-circle" aria-hidden="true" style="color: grey"></i> &nbsp; Closed</div>
-			</div>
-			<div>
-				{% if user_info.is_admin == True or user_is_sims_co %}
-				{{ post_button('/emergency/refresh_github/' ~ emergency_info.Emergency.id, 'Refresh', 'btn btn-danger') }}
-				{% endif %}
-			</div>
-		</div>
-
-		</div>
-		<div class="tab-pane fade" id="learning" role="tabpanel" aria-labelledby="learning-tab">
-			<div class="d-flex align-items-start">
-				<div>
-					<h3 class="text-dark emergency-title">Assignment Reviews</h3>
-				</div>
-				<div class="">
-					<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
-				</div>
-			</div>
-			{% if learning_count == 0 %}
-			<p>No assignment reviews have been submitted for this response. See the Learning section of the SIMS Portal for aggregated data related to past operational learning.</p>
-			{% elif learning_count > 2 %}
-			<p>There have been <span class='text-danger fw-bold'>{{learning_count}}</span> assignment reviews completed, which is over the specified threshold to display this data.</p>
-			<p><span style="background-color: #dc3545; padding: 5px;">Red bars</span> : Responses for this activation</p>
-			<p><span style="background-color: #ABABAB; padding: 5px;">Grey bars</span> : Average responses across all activations.</p>
-
-			<div id="barChartLearningAssignmentWrapper" style="width: 100%; ">
-				<div id="barChartLearningAssignment"></div>
-			</div>
-			<script>
-var learning_keys = {{ (learning_keys | default([])) | tojson | safe }};
-var learning_values = {{ (learning_values | default([])) | tojson | safe }};
-var avg_learning_values = {{ (avg_learning_values | default([])) | tojson | safe }};
-function drawChart() {
-	var data = learning_keys.map(function(key, i) {
-		return {
-			key: key,
-			value: learning_values[i],
-			avgValue: avg_learning_values[i]
-		};
-	});
-
-		// clear existing chart before drawing a new one
-		d3.select("#barChartLearningAssignment").select("svg").remove();
-
-		var container = document.getElementById('barChartLearningAssignmentWrapper');
-		var margin = {top: 20, right: 20, bottom: 30, left: 120},
-			width = container.clientWidth - margin.left - margin.right > 0 ? container.clientWidth - margin.left - margin.right : 500, // default width
-			height = container.clientHeight - margin.top - margin.bottom > 0 ? container.clientHeight - margin.top - margin.bottom : 500; // default height
-
-		var svg = d3.select("#barChartLearningAssignment").append("svg")
-			.attr("width", width + margin.left + margin.right)
-			.attr("height", height + margin.top + margin.bottom)
-			.append("g")
-			.attr("transform", "translate(" + margin.left + "," + margin.top + ")");
-
-		var y = d3.scaleBand().range([height, 0]).padding(0.1);
-		var x = d3.scaleLinear().range([0, width]);
-
-		y.domain(data.map(function(d) { return d.key; }));
-		x.domain([0, d3.max(data, function(d) { return d.value; })]);
-
-		var ticks = d3.range(0, d3.max(data, function(d) { return d.value; }) + 1, 1);
-
-		svg.append("g")
-		.attr("transform", "translate(0," + height + ")")
-		.call(d3.axisBottom(x).ticks(d3.max(data, function(d) { return d.value; })));
-
-		svg.append("g")
-			.call(d3.axisLeft(y));
-
-		svg.selectAll(".bar")
-			.data(data)
-			.enter().append("rect")
-			.attr("class", "bar")
-			.attr("width", function(d) { return Math.max(0, x(d.value)); })
-			.attr("y", function(d) { return y(d.key); })
-			.attr("height", y.bandwidth() / 2)
-			.attr("fill", "#dc3545");
-
-		svg.selectAll(".bar2")
-			.data(data)
-			.enter().append("rect")
-			.attr("class", "bar2")
-			.attr("width", function(d) { return Math.max(0, x(d.avgValue)); })
-			.attr("y", function(d) { return y(d.key) + y.bandwidth() / 2; })
-			.attr("height", y.bandwidth() / 2)
-			.attr("fill", "#ABABAB");
-	}
-
-	document.addEventListener('DOMContentLoaded', (event) => {
-		drawChart();  // draw the chart after the DOM is fully loaded
-	});
-
-	window.onresize = drawChart;  // redraw the chart whenever the window is resized
-</script>
-
-
-
-			{% else %}
-			<p>There have been <span class='text-danger fw-bold'>{{learning_count}}</span> assignment reviews completed, which is under the specified threshold to display this data. This is done to protect the identities of people who have provided their feedback.</p>
-			{% endif %}
-			<div class="d-flex align-items-start mt-4">
-				<div>
-					<h3 class="text-dark emergency-title">Operational Reviews</h3>
-				</div>
-				<div class="">
-					<a href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
-				</div>
-			</div>
-			{% if existing_reviews %}
-			<table class='table mt-4' id='datatable-op-reviews'>
-				<thead>
-					<tr>
-						<th>Title</th>
-						<th>Category</th>
-						<th>Type</th>
-						<th>Status</th>
-					</tr>
-				</thead>
-				<tbody>
-					{% for review in existing_reviews %}
-					<tr>
-						<td><a href='/operation_review/view/{{review.id}}'>{{review.title}}</a></td>
-						<td>{{review.category}}</td>
-						<td>{{review.type}}</td>
-						<td>{{review.status}}</td>
-					</tr>
-					{% endfor %}
-				</tbody>
-			</table>
-			{% else %}
-			<p>There are no operational reviews completed yet for this emergency. The SIMS Remote Coordinator(s) for this operation are the only users that can complete them - reach out to them if you'd like to add to the learning for this response!</p>
-			{% endif %}
-		</div>
+			{% call c.card('Links and tools', overline_title=true, sunken=true, cls='em-links') %}
+				<ul class="ui-list">
+					{%- if e.emergency_go_id %}{{ em.ext_row('IFRC GO emergency', 'https://go.ifrc.org/emergencies/' ~ e.emergency_go_id) }}{% endif %}
+					{%- if ns %}
+					{{ em.ext_row(ns.country_name ~ ' on GO', 'https://go.ifrc.org/countries/' ~ ns.ns_go_id) }}
+					{{ em.ext_row('ReliefWeb', 'https://reliefweb.int/country/' ~ (ns.iso3 or '')|lower) }}
+					{{ em.ext_row('HDX', 'https://data.humdata.org/group/' ~ (ns.iso3 or '')|lower) }}
+					{%- endif %}
+					{{ em.tool_row('Slack channel', ('https://sims-ifrc.slack.com/archives/' ~ e.slack_channel) if e.slack_channel else none) }}
+					{{ em.tool_row('Dropbox folder', e.dropbox_url or none) }}
+					{{ em.tool_row('GitHub repo', ('https://github.com/Surge-Information-Management-Support/' ~ e.github_repo) if e.github_repo else none) }}
+				</ul>
+			{% endcall %}
+		</aside>
 	</div>
-</div>
-</div>
-</div>
+
+	{#- ---- confirmations (admins) ---- -#}
+	{%- if is_active and can_close_emergency(current_user, e) %}
+	{% call c.drawer('em-closeout', 'Close out this emergency?') %}
+		<div class="u-stack">
+			<p class="u-m-0">Closing out means SIMS has finished the response phase: all support has ended and no more assignments will be made.</p>
+			{{ c.alert('The Portal will send every remote supporter a link to their post-assignment learning survey.', tone='info') }}
+			<div class="u-cluster">{{ post_button('/emergency/closeout/' ~ e.id, 'Close out', 'ui-btn ui-btn--primary') }}<button class="ui-btn ui-btn--secondary" type="button" x-on:click="$store.drawer.hide()">Cancel</button></div>
+		</div>
+	{% endcall %}
+	{%- endif %}
+	{%- if can_delete_emergency(current_user, e) %}
+	{% call c.drawer('em-delete', 'Delete this emergency?') %}
+		<div class="u-stack">
+			<p class="u-m-0">Deleting marks the emergency as <strong>Removed</strong>. Records linked to it stay, but it disappears from lists and the portfolio. Only delete emergencies that should not appear in our operational history.</p>
+			<div class="u-cluster">{{ post_button('/emergency/delete/' ~ e.id, 'Delete emergency', 'ui-btn ui-btn--danger') }}<button class="ui-btn ui-btn--secondary" type="button" x-on:click="$store.drawer.hide()">Cancel</button></div>
+		</div>
+	{% endcall %}
+	{%- endif %}
 </div>
 {% endblock content %}

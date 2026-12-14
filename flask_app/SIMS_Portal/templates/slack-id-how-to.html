@@ -1,8 +1,31 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/home.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Find your Slack ID', none)]) }}{% endblock %}
 {% block content %}
-<div class="container">
-	<div class='row mt-3'>
-		<img class='img-fluid' src='/static/assets/img/find-slack-id.gif' >
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Find your Slack ID', eyebrow='Help', lead='You need your Slack member ID to register and to reset your password. It is not your display name.') %}{% endcall %}
+	<div class="ui-split">
+		<div class="ui-split__main">
+			<ol class="about-steps">
+				<li><h3>Open your profile in Slack</h3><p>In the SIMS Slack workspace, click your profile photo, then <strong>Profile</strong>.</p></li>
+				<li><h3>Open the menu</h3><p>In your profile, click the <strong>⋮</strong> (more) button.</p></li>
+				<li><h3>Copy member ID</h3><p>Choose <strong>Copy member ID</strong>. It looks like <bdi class="u-mono">U01AB2CD3EF</bdi>. Paste it into the portal.</p></li>
+			</ol>
+			<figure class="slack-howto">
+				<img src="{{ url_for('static', filename='assets/img/find-slack-id.gif') }}" alt="Animation: in Slack, clicking the profile photo, then Profile, then the more button, then Copy member ID." loading="lazy">
+				<figcaption>The steps in Slack on desktop. On the mobile app, open your profile and look for the same menu.</figcaption>
+			</figure>
+			<div class="u-cluster">
+				{%- if current_user.is_authenticated %}
+				{{ c.button('Back to your profile', href=url_for('users.update_profile')) }}
+				{%- else %}
+				{{ c.button('Register', href=url_for('users.register'), variant='primary') }}
+				{{ c.button('Reset password', href=url_for('users.reset_request')) }}
+				{%- endif %}
+			</div>
+		</div>
 	</div>
 </div>
-{% endblock content %}
+{% endblock %}

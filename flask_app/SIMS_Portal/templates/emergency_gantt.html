@@ -1,76 +1,57 @@
 {% extends "layout.html" %}
-{% import 'partials/assets.html' as assets %}
-{% block head %}{{ assets.chartjs() }}{% endblock %}
+{#- Team timeline: who supported the response, and when. Bars are SVG with percentage
+    coordinates (no inline styles); each row also says its dates in words. -#}
+{% import "v2/components.html" as c %}
+{% import "emergencies/macros.html" as em %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency_info.emergency_name, url_for('emergencies.view_emergency', id=emergency_info.id)), ('Team timeline', none)]) }}{% endblock %}
+
 {% block content %}
-<div class='container'>
-	<h2 class='mt-5 Montserrat'>{{emergency_info.emergency_name}} Coordinators and Deployments</h2>
-	<p><a href='/emergency/{{emergency_info.id}}'>← Back to Emergency Page</a></p>
-	<div class="chartCard">
-  		<div class="chartBox">
-			<canvas id="emergencyGanttChart"></canvas>
-  		</div>
+{%- set labels = {'coordinator': 'SIMS Remote Coordinators', 'field': 'Field and other deployments', 'remote': 'Remote supporters'} -%}
+<div class="ui-page">
+	{% call c.page_header('Team timeline', eyebrow=emergency_info.emergency_name, badge=c.status_pill(emergency_info.emergency_status, pulse=false),
+		lead='Every active assignment on this response, from its start to its end date. Remote support has no end date, so those bars run on.') %}
+		{{ c.button('Back to the emergency', href=url_for('emergencies.view_emergency', id=emergency_info.id), cls='ui-btn--keep') }}
+	{% endcall %}
+
+	{%- if bars %}
+	<div class="em-gantt-legend u-text-xs u-muted" aria-hidden="true">
+		<span><i class="em-sw em-sw--coordinator"></i>Coordinator</span>
+		<span><i class="em-sw em-sw--field"></i>Field or other role</span>
+		<span><i class="em-sw em-sw--remote"></i>Remote support</span>
+		<span><i class="em-sw em-sw--open"></i>No end date</span>
+		{%- if today_x is not none %}<span><i class="em-sw em-sw--today"></i>Today</span>{% endif %}
 	</div>
-
-	<script>
-		// setup 
-		const data = {
-			labels: {{member_labels | tojson}},
-			datasets: [{
-				label: 'Assignments Over Time',
-				data: {{start_end_dates | tojson}},
-				backgroundColor: 'rgba(220, 53, 69, 1.00)',
-				barPercentage: .9
-			}]
-		};
-		
-		// format date from timestamp
-		function formatDate(timestamp) {
-			return new Date(timestamp).toISOString().split('T')[0]; // formats date as 'YYYY-MM-DD'
-		}
-	
-		// config 
-		const config = {
-			type: 'bar',
-			data,
-			options: {
-				indexAxis: 'y',
-				scales: {
-					x: {
-						min: {{min_date | tojson}},
-						type: 'time',
-						time: {
-							unit: 'day'
-						}
-					},
-					y: {
-						beginAtZero: true
-					}
-				},
-				plugins: {
-					tooltip: {
-						enabled: true,
-						callbacks: {
-							label: function(context) {
-								let label = context.chart.data.labels[context.dataIndex];
-								let value = context.dataset.data[context.dataIndex];
-								let startDate = formatDate(value[0]);
-								let endDate = formatDate(value[1]);
-								return label + ': ' + startDate + ' to ' + endDate;
-							}
-						}
-					}
-				}
-			}
-		};
-		
-		// render init block
-		const myChart = new Chart(
-			document.getElementById('emergencyGanttChart'),
-			config
-		);
-	</script>
-
-
-
+	<div class="ui-card ui-card--flush em-gantt">
+		<div class="em-gantt__row em-gantt__axis" aria-hidden="true">
+			<span class="em-gantt__who u-text-xs u-muted">{{ em.date(start) }} to {{ em.date(end) }}</span>
+			<svg class="em-gantt__track" height="28" focusable="false">
+				{%- for t in ticks %}<svg x="{{ t.x }}%" y="0" overflow="visible"><text class="em-gantt__tick" x="4" y="18">{{ t.label }}</text></svg>{% endfor -%}
+			</svg>
+		</div>
+		{%- for group in ['coordinator', 'field', 'remote'] %}
+		{%- set rows = bars|selectattr('group', 'equalto', group)|list %}
+		{%- if rows %}
+		<h2 class="em-gantt__group u-overline">{{ labels[group] }} <span class="u-num">({{ rows|length }})</span></h2>
+		<ul class="em-gantt__list">
+			{%- for b in rows %}
+			<li class="em-gantt__row">
+				<span class="em-gantt__who">{{ c.person(b.user.firstname ~ ' ' ~ b.user.lastname, href='/assignment/' ~ b.assignment.id, src=(em.photo(b.user)|trim or none), size=24, sub=b.assignment.role) }}</span>
+				<span class="em-gantt__dates u-text-xs u-muted">{{ em.date(b.start) }} to {% if b.end %}{{ em.date(b.end) }}{% else %}no end date{% endif %}</span>
+				<svg class="em-gantt__track" height="28" aria-hidden="true" focusable="false">
+					{%- for t in ticks %}<line class="em-gantt__grid" x1="{{ t.x }}%" x2="{{ t.x }}%" y1="0" y2="28"/>{% endfor %}
+					<rect class="em-gantt__bar em-gantt__bar--{{ group }}{% if b.open_ended %} is-open{% endif %}" x="{{ b.x }}%" width="{{ b.w }}%" y="6" height="16" rx="4"/>
+					{%- if today_x is not none %}<line class="em-gantt__today" x1="{{ today_x }}%" x2="{{ today_x }}%" y1="0" y2="28"/>{% endif %}
+				</svg>
+			</li>
+			{%- endfor %}
+		</ul>
+		{%- endif %}
+		{%- endfor %}
+	</div>
+	{%- else %}
+	{{ c.empty_state('Nobody is assigned yet.', body='Assignments logged for this response appear here as a timeline.', icon_name='users', page=true) }}
+	{%- endif %}
 </div>
 {% endblock content %}

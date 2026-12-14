@@ -1,18 +1,22 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "members/macros.html" as m with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Members', url_for('users.members_all')), (this_user.firstname ~ ' ' ~ this_user.lastname, url_for('users.view_profile', id=this_user.id)), ('Badges', none)]) }}{% endblock %}
 {% block content %}
-<div class="container mb-5">
-	<div class=" row mt-5">
-		<h3 class="Montserrat sims-blue">{{this_user.firstname}} {{this_user.lastname}}'s Badges</h3>
-		<p class='lead mb-3'>Hover over a badge to see why it was assigned (either automatically by the Portal or by another user). Click on the badge to learn more about it.</p>
-		<div class='mb-3'>
-			<div class="row row-cols-4 row-cols-md-4 g-4 mt-2">
-			{% for badge in list_badges %}
-				<div class="col d-flex align-items-stretch">
-					  <a href='/badges#{{badge.badge_id}}'><img src="/uploads/{{badge.badge_url}}" class="img-fluid" data-bs-toggle="tooltip" data-bs-placement="top" title="{{badge.assigner_justify}}"></a>
-				  </div>
-			{% endfor %}
-			</div>
-		</div>
-</div>
+<div class="ui-page">
+	{% call c.page_header(this_user.firstname ~ ' ' ~ this_user.lastname ~ "'s badges", eyebrow='Badges', meta=[('award', list_badges|length ~ (' badge' if list_badges|length == 1 else ' badges'))]) %}
+		{{ c.button('About badges', href=url_for('badges.badges'), icon_name='info') }}
+	{% endcall %}
+	{%- if list_badges %}
+	<ul class="bdg-grid" role="list">
+		{%- for badge in list_badges %}
+		<li>{{ m.medal(badge.name, badge.badge_url, href=url_for('badges.badges') ~ '#' ~ badge.badge_id, note=badge.assigner_justify, size='lg') }}</li>
+		{%- endfor %}
+	</ul>
+	{%- else %}
+	{{ c.empty_state('No badges yet.', body='Badges are awarded by SIMS Remote Coordinators and portal administrators.', icon_name='award', page=true) }}
+	{%- endif %}
 </div>
 {% endblock content %}

@@ -1,0 +1,96 @@
+{#- The request board on the operations room's Requests tab. Swapped whole by htmx after an
+    action (hx-target="#rq-board"), or out of band when the action came from the drawer.
+    Needs: emergency, ctx (work_requests.service.board_context), oob. -#}
+{% import 'v2/components.html' as c %}
+{% import 'requests/macros.html' as rq %}
+{%- set m = ctx.metrics -%}
+{%- set today = ctx.today -%}
+{%- set done_n = m.received - m.open -%}
+<section class="rq-board" id="rq-board" aria-labelledby="rq-board-h"{% if oob %} hx-swap-oob="true"{% endif %} x-data="{ show: 'open' }">
+	<div class="ui-section-head">
+		<h2 class="ui-section-head__title" id="rq-board-h">Requests {{ c.count(m.open, 'open') }}</h2>
+		{%- if ctx.can_submit %}{{ c.button('New request', href=url_for('work_requests.new_request', emergency_id=emergency.id), size='sm', icon_name='plus') }}{% endif %}
+	</div>
+	<p class="u-text-sm u-muted u-measure rq-lead">Work asked of SIMS for this response: what is needed, by when, and who is on it. Linking the product that answers a request marks it delivered.</p>
+
+	<h3 class="sr-only">Delivery</h3>
+	<div class="ui-kpis rq-kpis">
+		{{ c.kpi('Open', m.open, delta=(m.new ~ ' to triage' if m.new else 'none to triage') ~ (' · ' ~ m.overdue ~ ' overdue' if m.overdue else '')) }}
+		{{ c.kpi('Received', m.received, delta=(m.declined ~ ' declined') if m.declined else 'since activation') }}
+		{{ c.kpi('Delivered', m.delivered, delta=((m.delivered * 100 / m.received)|round|int ~ '% of requests') if m.received else 'none yet') }}
+		{{ c.kpi('Median time to deliver', m.median_label or '–', delta='asked to first product' if m.median_label else 'shows after the first delivery') }}
+	</div>
+
+	{%- if ctx.can_manage_intake and emergency.emergency_status not in ('Closed', 'Removed') %}
+	<div class="ui-card ui-card--sunken rq-intake">
+		<div class="ui-card__body u-stack u-stack--sm">
+			{%- set link = ctx.intake_link %}
+			{%- if link %}
+			{%- set made = link.created_at.day ~ ' ' ~ link.created_at.strftime('%b') ~ ((' by ' ~ link.created_by.firstname ~ ' ' ~ link.created_by.lastname) if link.created_by else '') %}
+			{%- set uses = (link.use_count or 0) ~ ' time' ~ ('s' if (link.use_count or 0) != 1 else '') %}
+			{%- if ctx.new_intake_token %}
+			{%- set url = url_for('work_requests.intake', token=ctx.new_intake_token, _external=True) %}
+			<label class="ui-label" for="rq-intake-url">Field intake link</label>
+			<div class="rq-copy" x-data>
+				<input class="ui-input u-ltr" id="rq-intake-url" type="text" readonly value="{{ url }}" x-ref="url" x-on:focus="$el.select()" aria-describedby="rq-intake-help">
+				<button class="ui-btn ui-btn--secondary" type="button" x-on:click="navigator.clipboard && navigator.clipboard.writeText($refs.url.value); SIMS.toast('Link copied.', 'success')">{{ c.icon('link') }}<span>Copy</span></button>
+			</div>
+			<p class="ui-help u-m-0" id="rq-intake-help"><strong>Copy it now: this is the only time the Portal shows it.</strong> Anyone with this link can ask for support on {{ emergency.emergency_name }} without an account. They see nothing else.</p>
+			{%- else %}
+			<p class="u-text-sm u-m-0 u-measure"><strong>Field intake link is on.</strong> Made {{ made }} · used {{ uses }}. The Portal keeps only a fingerprint of the link, so it can't show it again: if nobody has it, make a new one.</p>
+			{%- endif %}
+			<div class="u-cluster">
+				{{ rq.action(url_for('work_requests.make_intake_link', emergency_id=emergency.id), 'Make a new link', 'rq-board', icon_name='refresh') }}
+				{{ rq.action(url_for('work_requests.revoke_intake_link', emergency_id=emergency.id), 'Turn off', 'rq-board', variant='ghost', icon_name='x', sr='the field intake link') }}
+			</div>
+			{%- else %}
+			<div class="u-cluster u-cluster--between">
+				<p class="u-text-sm u-m-0 u-measure"><strong>Field intake.</strong> Share a link so people outside the network (National Society, IFRC or partner staff) can ask for support without an account.</p>
+				{{ rq.action(url_for('work_requests.make_intake_link', emergency_id=emergency.id), 'Make an intake link', 'rq-board', icon_name='link') }}
+			</div>
+			{%- endif %}
+		</div>
+	</div>
+	{%- endif %}
+
+	{%- if ctx.requests %}
+	{%- if done_n and m.open %}
+	<div class="u-cluster rq-chips" role="group" aria-label="Which requests">
+		{{ c.chip('Open', n=m.open, attrs={'x-on:click': "show = 'open'", 'x-bind:aria-pressed': "show === 'open' ? 'true' : 'false'"}, pressed=true) }}
+		{{ c.chip('All', n=m.received, attrs={'x-on:click': "show = 'all'", 'x-bind:aria-pressed': "show === 'all' ? 'true' : 'false'"}) }}
+	</div>
+	{%- endif %}
+	{% call c.data_table(caption='Requests for this response, open ones first, most urgent first', stack=true, cls='rq-table') %}
+		<thead><tr>
+			<th scope="col">Request</th>
+			<th scope="col">Due</th>
+			<th scope="col">Status</th>
+			<th scope="col">On it</th>
+			<th scope="col" class="is-end"><span class="sr-only">Actions</span></th>
+		</tr></thead>
+		<tbody>
+			{%- for req in ctx.requests %}
+			<tr{% if not req.is_open %} class="rq-row--done"{% if m.open %} x-show="show === 'all'"{% endif %}{% endif %}>
+				<td class="is-entity" data-label="Request">
+					<span class="rq-title">{{ rq.open_link(req) }}{{ rq.priority(req, size='sm') }}</span>
+					<span class="rq-sub u-text-xs u-muted">{% if req.product_type %}{{ req.product_type }} · {% endif %}{{ rq.requester(req) }}</span>
+				</td>
+				<td data-label="Due">{{ rq.due(req, today) }}</td>
+				<td data-label="Status">{{ rq.status(req, size='sm') }}</td>
+				<td data-label="On it">
+					{%- for a in req.assignees %}{{ c.person(a.user.firstname ~ ' ' ~ a.user.lastname, size=20) }}{% else %}<span class="u-subtle">Nobody yet</span>{% endfor -%}
+				</td>
+				<td class="is-end" data-label="Actions">{%- if can_volunteer_for_request(current_user, req) %}{{ rq.action(url_for('work_requests.volunteer', request_id=req.id), 'Volunteer', 'rq-board', icon_name='plus', sr=req.title) }}
+					{%- elif req.status == 'assigned' and is_request_assignee(current_user, req) %}{{ rq.action(url_for('work_requests.set_status', request_id=req.id), 'Start', 'rq-board', fields={'status': 'in_progress'}, sr=req.title) }}
+					{%- elif req.status == 'new' and can_triage_request(current_user, req) %}{{ rq.open_link(req, label='Triage', cls='ui-btn ui-btn--secondary ui-btn--sm') }}
+					{%- endif -%}</td>
+			</tr>
+			{%- endfor %}
+		</tbody>
+	{% endcall %}
+	{%- else %}
+	{% call c.empty_state('No requests yet.', body='Maps, dashboards and analysis asked of SIMS for this response show here, with who is on each one and when it is due.', icon_name='inbox') %}
+		{%- if ctx.can_submit %}{{ c.button('New request', href=url_for('work_requests.new_request', emergency_id=emergency.id), size='sm', icon_name='plus') }}{% endif %}
+	{% endcall %}
+	{%- endif %}
+</section>

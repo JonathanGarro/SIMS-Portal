@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Watch board (watch/board.html): GDACS and ReliefWeb hazards, the member's
+   watch rules and the admin digest. Prefix: wt-. Tokens only; logical properties only.
+   ========================================================================== */
+
+/* room between the feed-down alert and the board, and the filters read in order:
+   search and level chips, then the three menus on their own line from the start edge */
+.wt-page > .ui-alert { margin-block-end: var(--space-6); }
+#wt-filters { row-gap: var(--space-3); margin-block-end: var(--space-6); }
+#wt-filters .ui-filterbar__end { margin-inline-start: 0; flex: 1 1 100%; }
+#wt-filters .ui-filterbar__end .ui-select { inline-size: auto; flex: 0 1 200px; min-inline-size: 0; }
+
+.wt-chip-radio { cursor: pointer; }
+.wt-chip-radio:has(input:checked) { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
+.wt-chip-radio:has(input:focus-visible) { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: 2px; }
+.wt-results .ui-section-head__title { font-size: var(--fs-lg); }
+.wt-results > .ui-section + .ui-section { margin-block-start: var(--space-6); }
+
+.wt-list { display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* one event; the start border carries the level colour, the badge carries the word */
+.wt-event {
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-inline-start: 4px solid var(--st-neutral-solid);
+	border-radius: var(--radius-md);
+	padding: var(--space-4);
+	display: flex; flex-direction: column; gap: var(--space-3);
+	scroll-margin-block-start: calc(var(--topbar-h) + var(--space-4));
+}
+.wt-event--red { border-inline-start-color: var(--st-danger-solid); }
+.wt-event--orange { border-inline-start-color: var(--st-warning-solid); }
+.wt-event--green { border-inline-start-color: var(--st-success-solid); }
+.wt-event:target { box-shadow: 0 0 0 var(--focus-ring-w) var(--color-focus); }
+
+.wt-event__head { display: flex; gap: var(--space-3); align-items: flex-start; }
+.wt-event__badges { gap: var(--space-2); }
+.wt-event__name { font-size: var(--fs-md); font-weight: var(--fw-semibold); margin: 0; }
+.wt-event__actions { flex: none; }
+.wt-event__facts { grid-template-columns: minmax(120px, max-content) 1fr; }
+.wt-event__facts dd { margin: 0; min-width: 0; }
+.wt-event__links { gap: var(--space-4); }
+.wt-event__links a { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+.wt-inline { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+
+.wt-rules > li { display: flex; align-items: center; gap: var(--space-2); }
+.wt-rules form { margin: 0; }
+.wt-follow__form { display: flex; gap: var(--space-2); align-items: center; margin: 0; }
+.wt-follow__form .ui-select { min-width: 0; }
+
+@media (max-width: 767.98px) {
+	.wt-event__head { flex-direction: column; }
+	.wt-event__facts { grid-template-columns: 1fr; }
+	.wt-event__facts dt { margin-block-start: var(--space-1); }
+	#wt-filters .ui-filterbar__end { margin-inline-start: 0; width: 100%; }
+	#wt-filters .ui-filterbar__end .ui-select { flex: 1; }
+}

@@ -1,0 +1,42 @@
+{#- Review and publish (editors of the topic), or the review status (authors). The four-eyes
+    rule is enforced on the server (learn/review.py); this panel explains it. -#}
+{%- if review and not review.live %}
+<section class="lrn-panel lrn-panel--review" id="review" aria-labelledby="review-h">
+	<header><h2 id="review-h" class="lrn-panel__title">{{ 'Review' if pending else 'Publish' }}</h2>{% if pending %}{{ c.badge('Waiting', 'warning', icon_name='clock') }}{% endif %}</header>
+	<div class="lrn-panel__body">
+		<p class="u-text-sm">Revision <b>#{{ head.number }}</b> by {{ name_of(head.author) }}, {{ day(head.created_at) }}.
+			{%- if article.published_revision_id %} <button class="ui-btn ui-btn--link" type="button" data-drawer-open="lrn-history" hx-get="{{ url_for('learn.revisions', article_id=article.id) }}" hx-target="#lrn-history-body">See what changed</button>{% endif %}</p>
+		{%- if checks.blockers %}
+		{{ c.alert('Fix the publishing checks marked in red before publishing.', tone='danger') }}
+		{%- endif %}
+		{%- if review.problem %}
+		{% call c.alert(tone='info', title='Four eyes.') %}{{ review.problem }}{% if review.reviewers %} Editors who can: {% for u in review.reviewers[:4] %}{{ name_of(u) }}{{ ', ' if not loop.last }}{% endfor %}{% if review.reviewers|length > 4 %} and others{% endif %}.{% endif %}{% endcall %}
+		{%- if review.minor_possible %}
+		<label class="lrn-check"><input type="checkbox" name="minor" value="1" form="lrn-f-publish"> It's a minor edit (typo or link fix): publish it myself</label>
+		{%- endif %}
+		{%- if review.override_possible %}
+		{% call c.field('Admin override: reason', 'r-override', help='Logged with the publish. Leave empty to wait for another editor.') %}
+			<input class="ui-input ui-input--sm" id="r-override" name="override_reason" form="lrn-f-publish" maxlength="300" aria-describedby="r-override-help">
+		{% endcall %}
+		{%- endif %}
+		{%- elif review.note %}
+		<p class="u-text-xs u-muted">{{ review.note }}</p>
+		{%- endif %}
+		<input type="hidden" name="revision_id" value="{{ head.id }}" form="lrn-f-publish">
+		{% call c.field('Note for the log', 'r-note') %}<input class="ui-input ui-input--sm" id="r-note" name="note" form="lrn-f-publish" maxlength="1000" placeholder="Optional">{% endcall %}
+		<button class="ui-btn ui-btn--primary ui-btn--sm" type="submit" form="lrn-f-publish"{% if checks.blockers or (review.problem and not review.minor_possible and not review.override_possible) %} disabled{% endif %}>{{ c.icon('check') }}<span>Publish revision #{{ head.number }}</span></button>
+		{%- if pending %}
+		<div class="lrn-divider"></div>
+		{% call c.field('Request changes', 'r-changes', help='The authors see your note at the top of the editor.') %}
+			<textarea class="ui-textarea" id="r-changes" name="note" form="lrn-f-changes" rows="3" maxlength="2000" required aria-describedby="r-changes-help"></textarea>
+		{% endcall %}
+		<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" form="lrn-f-changes">Send back to the authors</button>
+		{%- endif %}
+	</div>
+</section>
+{%- elif pending %}
+<section class="lrn-panel lrn-panel--review" id="review" aria-labelledby="review-h">
+	<header><h2 id="review-h" class="lrn-panel__title">Review</h2>{{ c.badge('Waiting', 'warning', icon_name='clock') }}</header>
+	<div class="lrn-panel__body"><p class="u-text-sm">Sent for review. An editor of {{ article.category.name if article.category else 'this topic' }} will publish it or send it back with a note.{% if article.published_revision_id %} Readers keep seeing the published version until then.{% endif %}</p></div>
+</section>
+{%- endif %}

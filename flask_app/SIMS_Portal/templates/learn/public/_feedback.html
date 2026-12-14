@@ -1,0 +1,23 @@
+{#- "Did this guide help?" Loaded with htmx after the article (so the article HTML stays the
+    same for every visitor and cacheable), and swapped by its own answer. state: ask | thanks -#}
+{%- import "v2/components.html" as c -%}
+{%- if state == 'thanks' %}
+<div class="learn-feedback" role="status">
+	<p>{% if helpful %}Thanks. We tell the authors how many people found their guide useful.{% else %}Thanks. Your note goes to the authors and editors of this guide.{% endif %}</p>
+</div>
+{%- else %}
+<form class="learn-feedback" method="post" action="{{ url_for('learn.feedback', slug=article.slug) }}"
+	hx-post="{{ url_for('learn.feedback', slug=article.slug) }}" hx-swap="outerHTML" x-data="{ why: false }">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	<label class="learn-hp" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+	<p id="learn-fb-q">Did this guide help?</p>
+	<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" name="helpful" value="yes" aria-describedby="learn-fb-q" x-show="!why">{{ c.icon('check') }}Yes</button>
+	<button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" aria-describedby="learn-fb-q" x-show="!why" x-on:click="why = true; $nextTick(() => $refs.comment.focus())">{{ c.icon('x') }}Not really</button>
+	<div class="learn-feedback__why" x-show="why" x-cloak>
+		<label class="u-text-sm" for="learn-fb-comment">What was missing or wrong? (optional)</label>
+		<textarea class="ui-input" id="learn-fb-comment" name="comment" rows="3" maxlength="2000" x-ref="comment"></textarea>
+		<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit" name="helpful" value="no">Send</button>
+	</div>
+	<p class="learn-feedback__more">Something out of date? Tell us on the <a href="https://sims-ifrc.slack.com/" rel="noopener">SIMS Slack</a>{% if current_user.is_authenticated %} or reply to this guide's authors there{% endif %}.</p>
+</form>
+{%- endif %}

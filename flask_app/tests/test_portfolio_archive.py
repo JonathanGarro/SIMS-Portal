@@ -13,14 +13,15 @@ UPLOAD_URL = '/portfolio/new_for_emergency/1'
 
 @pytest.fixture
 def uploads(monkeypatch):
-	"""Fake Dropbox and S3: record what would have been uploaded."""
+	"""Record who each stored file is named after (files go to the test's local storage)."""
 	saved = []
+	real_store = portfolio_routes.store_product_file
 
-	def fake_dropbox(form_file, user_id, type):
+	def recording_store(form_file, user_id, type):
 		saved.append(user_id)
-		return {'file_filename': f'{type}-user{user_id}-abc.pdf', 'share_link': 'https://dropbox.example/abc'}
+		return real_store(form_file, user_id, type)
 
-	monkeypatch.setattr(portfolio_routes, 'save_portfolio_to_dropbox', fake_dropbox)
+	monkeypatch.setattr(portfolio_routes, 'store_product_file', recording_store)
 	monkeypatch.setattr(portfolio_routes, 'save_cover_image', lambda form_file, user_id, type: 'portfolio_cover_images/x.png')
 	return saved
 
@@ -62,7 +63,9 @@ def test_admin_uploads_an_approved_product_with_no_author_to_a_closed_emergency(
 	[product] = _archive_products()
 	assert product.emergency_id == 1 and product.assignment_id is None
 	assert product.product_status == 'Approved' and product.external is False
-	assert product.approver_id == ADMIN_ID and product.image_file == 'PDF.png'
+	assert product.approver_id == ADMIN_ID
+	# no cover uploaded: one is made from the file (this fake PDF can't be read: a title card)
+	assert product.image_file.startswith('portfolio_cover_images/Map-userarchive-') and product.image_file.endswith('.png')
 	assert uploads == ['archive']  # files aren't named after the admin who uploaded them
 
 
@@ -76,7 +79,10 @@ def test_share_publicly_puts_it_on_the_public_portfolio(admin_client, client, up
 
 def test_missing_file_uploads_nothing(admin_client, uploads):
 	response = admin_client.post(UPLOAD_URL, data=_form(file=(io.BytesIO(b''), '')), content_type='multipart/form-data')
-	assert response.status_code == 302 and _archive_products() == [] and uploads == []
+	# the form comes back with the error and everything typed, instead of redirecting to a blank form
+	assert response.status_code == 200 and _archive_products() == [] and uploads == []
+	page = response.get_data(as_text=True)
+	assert 'Choose the file to upload.' in page and '2019 Flood Extent Map' in page
 
 
 def test_products_without_an_author_show_on_every_product_page(admin_client, uploads):

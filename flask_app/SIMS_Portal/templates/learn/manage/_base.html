@@ -1,0 +1,9 @@
+{% extends "learn/base.html" %}
+{#- Base for the Learn authoring pages (manage list, editor, admin): learn.css + learn-editor.css. -#}
+{% block head %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/learn-editor.css') }}">{% endblock %}
+{% block body_class %}is-v2 learn-body lrn-body{% endblock %}
+{% block content %}
+<div class="ui-page ui-page--full lrn-page">
+	{% block manage_content %}{% endblock %}
+</div>
+{% endblock %}

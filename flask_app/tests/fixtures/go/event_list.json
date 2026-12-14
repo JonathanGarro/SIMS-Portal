@@ -1,0 +1,55 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "dtype": {"id": 1, "name": "Flood", "summary": "", "translation_module_original_language": "en"},
+      "countries": [
+        {"iso": "TL", "iso3": "TST", "id": 1, "record_type": 1, "record_type_display": "Country", "region": 0, "independent": true, "is_deprecated": false, "fdrs": "DTL001", "average_household_size": null, "name": "Testland", "society_name": "Test Red Cross", "translation_module_original_language": "en"}
+      ],
+      "num_affected": 120000,
+      "ifrc_severity_level": 1,
+      "ifrc_severity_level_display": "Orange",
+      "ifrc_severity_level_update_date": null,
+      "glide": "FL-2026-000123-TST",
+      "disaster_start_date": "2026-12-01T00:00:00Z",
+      "created_at": "2026-12-02T08:15:00.000000Z",
+      "auto_generated": false,
+      "appeals": [
+        {"aid": "MDRTS001", "num_beneficiaries": 40000, "amount_requested": "750000.00", "code": "MDRTS001", "amount_funded": "300000.00", "status": 0, "status_display": "Active", "start_date": "2026-12-03T00:00:00Z", "atype": 0, "atype_display": "DREF", "id": 9001}
+      ],
+      "is_featured": false,
+      "is_featured_region": false,
+      "field_reports": [
+        {"status": 9, "created_at": "2026-12-02T09:00:00Z", "updated_at": "2026-12-04T10:00:00Z", "report_date": "2026-12-02T00:00:00Z", "id": 501, "num_affected": 120000, "visibility": 1, "description": "<p>Heavy rain.</p>", "summary": "TST: Flood - 12-2026"},
+        {"status": 9, "created_at": "2026-12-05T09:00:00Z", "updated_at": "2026-12-06T10:00:00Z", "report_date": "2026-12-05T00:00:00Z", "id": 502, "num_affected": 150000, "visibility": 1, "description": "", "summary": "TST: Flood - update"}
+      ],
+      "updated_at": "2026-12-06T10:00:00.000000Z",
+      "id": 7421,
+      "slug": null,
+      "parent_event": null,
+      "name": "TST: Flood - 12-2026 - Fictionland River Floods",
+      "summary": "<p class=\"MsoNormal\">Heavy rain caused the <b>Example River</b> to flood &amp; displace families.</p>",
+      "translation_module_original_language": "en"
+    },
+    {
+      "dtype": {"id": 4, "name": "Cyclone", "summary": "", "translation_module_original_language": "en"},
+      "countries": [
+        {"iso": "FX", "iso3": "FXL", "id": 999, "name": "Fictionland", "society_name": "Fictionland Red Cross"}
+      ],
+      "num_affected": null,
+      "ifrc_severity_level": 0,
+      "ifrc_severity_level_display": "Yellow",
+      "glide": "",
+      "disaster_start_date": "2026-11-20T00:00:00Z",
+      "created_at": "2026-11-20T13:50:35.513080Z",
+      "appeals": [],
+      "field_reports": [],
+      "updated_at": "2026-11-21T13:50:35.513084Z",
+      "id": 7400,
+      "name": "FXL: Cyclone - 11-2026 - Cyclone Ilse",
+      "summary": ""
+    }
+  ]
+}

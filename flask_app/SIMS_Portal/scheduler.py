@@ -76,6 +76,26 @@ def run_process_inactive_members():
 	process_inactive_members()
 
 
+def run_slack_availability_prompts():
+	from SIMS_Portal.slack.tasks import run_availability_prompts
+	run_availability_prompts()
+
+
+def run_go_sync():
+	from SIMS_Portal.go.sync import run_go_sync as sync
+	sync()
+
+
+def run_watch_refresh():
+	from SIMS_Portal.watch.service import refresh_watch
+	refresh_watch()
+
+
+def run_watch_digest():
+	from SIMS_Portal.watch.service import send_watch_digest
+	send_watch_digest()
+
+
 def run_github_issue_sync():
 	from SIMS_Portal.tasks.utils import refresh_all_active_githubs
 	refresh_all_active_githubs()
@@ -88,7 +108,19 @@ JOBS = [
 	('run_set_user_inactive', run_alert_inactive_members, {'trigger': 'cron', 'day_of_week': 'thu', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_process_inactive_members', run_process_inactive_members, {'trigger': 'cron', 'day_of_week': 'tue', 'hour': 9, 'timezone': 'America/New_York'}),
 	('run_github_issue_sync', run_github_issue_sync, {'trigger': 'cron', 'hour': '6,18'}),
+	('run_slack_availability_prompts', run_slack_availability_prompts, {'trigger': 'cron', 'day_of_week': 'fri', 'hour': 10, 'timezone': 'America/New_York'}),
+	('run_go_sync', run_go_sync, {'trigger': 'cron', 'minute': '20'}),
+	('run_watch_refresh', run_watch_refresh, {'trigger': 'cron', 'minute': '5,35'}),
+	('run_watch_digest', run_watch_digest, {'trigger': 'cron', 'hour': '7', 'minute': '15'}),
 ]
+
+
+def enabled_jobs(config):
+	"""JOBS, less any left out by the SCHEDULED_JOBS setting."""
+	allowed = config.get('SCHEDULED_JOBS')
+	if not allowed:
+		return list(JOBS)
+	return [job for job in JOBS if job[0] in allowed]
 
 
 # What the admin Scheduled Jobs page shows for each job in JOBS: (title, schedule in words)
@@ -98,6 +130,10 @@ JOB_DESCRIPTIONS = {
 	'run_set_user_inactive': ('Alert Inactive Members', 'Thursdays at 9 AM Eastern'),
 	'run_process_inactive_members': ('Mark Inactive Members', 'Tuesdays at 9 AM Eastern'),
 	'run_github_issue_sync': ('GitHub Issue Sync', '6 AM and 6 PM Eastern'),
+	'run_slack_availability_prompts': ('Weekly Availability Question (Slack)', 'Fridays at 10 AM Eastern'),
+	'run_go_sync': ('IFRC GO Sync', 'Every hour at 20 past (GO data for active emergencies)'),
+	'run_watch_refresh': ('GDACS Watch Refresh', 'Every 30 minutes (backs off when GDACS is down)'),
+	'run_watch_digest': ('Watch Board Digest for Admins', 'Every day at 7:15 AM Eastern'),
 }
 
 
@@ -146,6 +182,10 @@ def init_scheduler(app):
 	"""Start the scheduler if enabled and this process wins the lock. Returns it, or None."""
 	if not app.config.get('SCHEDULER_ENABLED', not app.config['DEBUG']):
 		return None
+	if app.config.get('SCHEDULER_IN_WORKER'):
+		# `flask worker` runs these JOBS through the job queue instead (SIMS_Portal/jobs/worker.py)
+		app.logger.info('Scheduler runs in the worker service (SCHEDULER_IN_WORKER); not starting one here.')
+		return None
 	if not _acquire_scheduler_lock(app.config['SCHEDULER_LOCK_FILE']):
 		app.logger.info('Scheduler is running in another worker process; not starting one here.')
 		return None
@@ -160,7 +200,7 @@ def init_scheduler(app):
 		job.__name__ = func.__name__
 		return job
 
-	for job_id, func, trigger_args in JOBS:
+	for job_id, func, trigger_args in enabled_jobs(app.config):
 		scheduler.add_job(id=job_id, func=recorded(job_id, func), **trigger_args)
 
 	scheduler.start()

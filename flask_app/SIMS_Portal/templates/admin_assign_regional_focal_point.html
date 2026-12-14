@@ -1,71 +1,46 @@
 {% extends "layout.html" %}
-{% block content %}
-<div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-2 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row mt-3 mb-5">
-    <div class="col col-md-3 rounded rounded-3 mb-5">
-        <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-                <div class="row">
-                    <div>
-                        <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-                    {% include 'partials/admin_nav.html' %}
-                    </div>
-                </div>
-            </div>		
-        </div>
-        <div class="col g-5">
-            <div>
-                <h2 class="text-dark Montserrat">Assign IM Focal Points</h2>
-                <p class="mb-5">In order to tag the correct member when a new surge alert is released and sent to the #Availability Slack channel, the system needs to have a defined focal point for the relevant region. Only one person can be listed per region. </p>
-                <form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light p-4 border border-3 rounded-3" novalidate>
-                    {{ form.hidden_tag() }}
-                    <div class='row'>
-                        <div class='col'>{{ form.user_name.label(class="form-control-label pb-2 text-danger") }}</div>
-                        <div class='col'>{{ form.region.label(class="form-control-label pb-2 text-danger") }}</div>
-                    </div>
-                    <div class='row mb-3'>
-                        <div class='col'>{{ form.user_name(class="form-control form-control-lg") }} </div>
-                        <div class='col'>{{ form.region(class="form-control form-control-lg") }}</div>
-                    </div>
-                    <div class='row'>
-                        <div class='col'>{{ form.submit(class="btn btn-lg btn-danger") }}</div>
-                    </div>
-                    
-                </form>
-                <h5 class='text-danger mt-5 Montserrat'>Current Focal Points</h5>
-                <div class='mt-3'>
-                    <table class='table'>
-                        <thead>
-                            <tr>
-                                <th>Member</th>
-                                <th>Region</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for user in current_focal_points %}
-                            <tr>
-                                <td><a href='/profile/view/{{user.User.id}}'>{{user.User.firstname}} {{user.User.lastname}}</a></td>
-                                <td>{{user.Region.name}}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            
-            </div>
-        
-        </div>
-    </div>
-</div>
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
 
-{% endblock content %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Focal points') }}{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+	{% call c.page_header('Regional IM focal points', eyebrow='Admin', lead='When a new surge alert is posted in the #availability Slack channel, the Portal tags the focal point for its region. Each region has one focal point; assigning a new one replaces the old.') %}{% endcall %}
+
+	{% call c.card(title='Assign a focal point', id='assign-focal-point') %}
+	<form action="" method="POST" class="adm-form adm-form--inline" novalidate>
+		{{ form.hidden_tag() }}
+		{% call c.field(form.user_name.label.text, 'user_name') %}{{ form.user_name(class='ui-select', id='user_name') }}{% endcall %}
+		{% call c.field(form.region.label.text, 'region') %}{{ form.region(class='ui-select', id='region') }}{% endcall %}
+		<div>{{ form.submit(class='ui-btn ui-btn--primary') }}</div>
+	</form>
+	{% endcall %}
+
+	<section class="ui-section" aria-labelledby="focal-title">
+		{{ c.section_head('Current focal points', id='focal-title') }}
+		{% if current_focal_points %}
+		{% call c.data_table(caption='Current regional focal points', stack=true, id='focal-points') %}
+			<thead>
+				<tr>
+					<th scope="col">Region</th>
+					<th scope="col">Member</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for user in current_focal_points %}
+				<tr>
+					<td class="is-entity" data-label="Region">{{ user.Region.name }}</td>
+					<td data-label="Member">{{ c.person(user.User.firstname ~ ' ' ~ user.User.lastname, href='/profile/view/' ~ user.User.id) }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		{% endcall %}
+		{% else %}
+		{{ c.empty_state('No focal points assigned.', body='Assign one above so surge alerts tag the right person.', icon_name='globe') }}
+		{% endif %}
+	</section>
+</div>
+{% endblock %}

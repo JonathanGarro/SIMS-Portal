@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{#- A request's own page: the same detail as the ops room drawer, for links from notifications,
+    the home page and browsers without JavaScript. Data: work_requests.routes.view_request. -#}
+{% import "v2/components.html" as c %}
+{% import "requests/macros.html" as rq %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (emergency.emergency_name, url_for('emergencies.view_emergency', id=emergency.id)), ('Requests', url_for('emergencies.view_emergency', id=emergency.id, _anchor='requests')), ('#' ~ req.id, none)]) }}{% endblock %}
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header(req.title, eyebrow='Request · ' ~ emergency.emergency_name) %}
+		{{ c.button('All requests', href=url_for('emergencies.view_emergency', id=emergency.id, _anchor='requests'), icon_name='list') }}
+	{% endcall %}
+	{% with standalone=true %}{% include 'requests/_detail.html' %}{% endwith %}
+</div>
+{% endblock %}

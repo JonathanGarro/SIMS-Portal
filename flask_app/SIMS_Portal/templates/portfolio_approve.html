@@ -1,64 +1,66 @@
 {% extends "layout.html" %}
-{% from 'partials/forms.html' import post_button %}
+{#- Review queue: products members asked to share publicly for one emergency. Coordinators
+    of the emergency and admins approve them for the public portfolio or keep them members only. -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{%- set em = emergency or (emergency_info.Emergency if emergency_info else none) %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (em.emergency_name, url_for('emergencies.view_emergency', id=em.id)), ('Review products', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-2 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col col-md-4">
-			<div class="card border border-3 rounded p-4 bg-light">
-				<h4 class='text-secondary'>Review Products for</h4>
-				<h1 class="text-danger mb-5 emergency-title">{{ emergency_info.Emergency.emergency_name}}</h1>
-				<p class='text-secondary'>The following products have been uploaded by members supporting this emergency. As a SIMS Remote Coordinator for this response, it is your responsibility to approve or reject the posting of these products to the portal for public viewing.</p>
-				<p class='text-secondary'><a href='https://learn-sims.org/portal-documentation/portfolio-overview/#approval-guidance'>Learn more about this process</a> and what you should consider before approving.</p>
-			</div>
-		</div>
-	
-		<div class="col mx-4">
-			<div class='mb-5'>
-			{% if pending_list|length == 0 %}
-			<h3 class="mb-3 text-danger profile-section-header">No Products to Review!</h3>
-			<p class='text-secondary'>This emergency does not have any products awaiting approval.</p>
-			{% else %}
-			<h3 class="mb-3 text-danger profile-section-header">Products for Review</h3>
-			<div class="row row-cols-3 row-cols-md-3 g-4 mt-4">
-			{% for product in pending_list %}
-				<div class="col d-flex align-items-stretch">
-					<a href="/portfolio/view/{{product.Portfolio.id}}">
-					<div class="card" id="portfolio-card" style="width: 18rem;">
-						{% if product.Portfolio.image_file|length > 10 %}
-						<img src="/uploads/{{product.Portfolio.image_file}}" class="card-img-top">
-						{% else %}
-						<img src="/static/assets/img/portfolio_placeholders/{{product.Portfolio.image_file}}" class="card-img-top">
-						{% endif %}
-					  <div class="card-body d-flex flex-column">
-						<div class='pb-4'><button type="button" class="btn btn-secondary btn-sm">{{product.Portfolio.type}}</button></div>
-						<h5 class="card-title mt-auto">{{product.Portfolio.title}}</h5>
-						</a>
-					  </div>
-					  <div class="card-footer py-3 bg-transparent border-0">
-						  <div class="d-flex justify-content-between align-items-center">
-						  
-						  {{ post_button('/portfolio/approve/' ~ product.Portfolio.id ~ '/' ~ product.Emergency.id, 'Approve', 'btn btn-sm btn-success') }}
-						  {{ post_button('/portfolio/reject/' ~ product.Portfolio.id ~ '/' ~ product.Emergency.id, 'Reject', 'btn btn-sm btn-danger') }}
-						  </div>
-					  </div>
-					</div>
+<div class="ui-page ui-page--narrow pf-page">
+	{% call c.page_header('Review products', eyebrow=em.emergency_name,
+	                      lead='Members supporting this response asked for these products to be shared publicly. Approve them for the public portfolio, or keep them visible to members only and tell the member why. Please review within 48 hours.') %}
+		{{ c.button('Approval guidance', href=learn_href('https://learn-sims.org/portal-documentation/portfolio-overview/#approval-guidance'), icon_name='help', variant='ghost') }}
+	{% endcall %}
+
+	{%- if not pending_list %}
+		{% call c.empty_state('Nothing to review.', body='When a member asks for a product on ' ~ em.emergency_name ~ ' to be shared publicly, it appears here, and you get a Slack message.', icon_name='checkc', page=true) %}
+			{{ c.button('Back to the emergency', href=url_for('emergencies.view_emergency', id=em.id)) }}
+		{% endcall %}
+	{%- else %}
+	<p class="u-muted u-text-sm u-m-0">{{ pending_list|length }} product{{ 's' if pending_list|length != 1 }} waiting for review</p>
+	<ul class="pf-queue" role="list">
+		{%- for item in pending_list %}
+		{%- set p = item.Portfolio %}
+		<li class="ui-card pf-queue__item">
+			<a class="pf-queue__thumb" href="{{ url_for('portfolios.view_portfolio', id=p.id) }}" tabindex="-1" aria-hidden="true">{{ pf.cover(p) }}</a>
+			<div class="pf-queue__body">
+				<span class="u-overline">{{ p.type }}{% set fw = pf.format_word(p) %}{% if fw %} · {{ fw }}{% endif %}</span>
+				<h2 class="pf-queue__title"><a href="{{ url_for('portfolios.view_portfolio', id=p.id) }}">{{ p.title }}</a></h2>
+				<div class="u-cluster u-text-sm u-muted">
+					{%- if item.User %}{{ c.person(item.User.firstname ~ ' ' ~ item.User.lastname, href='/profile/view/' ~ item.User.id, size=20) }}{% else %}<span>Unattributed</span>{% endif %}
+					{%- if p.created_at %}<span aria-hidden="true">·</span><time datetime="{{ p.created_at.strftime('%Y-%m-%d') }}">{{ p.created_at.strftime('%-d %b %Y') }}</time>{% endif %}
+					{%- set since = review_waiting_since(p) %}
+					{%- if since %}<span aria-hidden="true">·</span>{% if is_review_overdue(p) %}{{ c.badge('Waiting ' ~ review_wait_in_words(since), 'warning', icon_name='clock', title='Reviews are due within 48 hours') }}{% else %}<span>Waiting {{ review_wait_in_words(since) }}</span>{% endif %}{% endif %}
 				</div>
-			{% endfor %}
-		</div>
-		{% endif %}
-	</div>
-	</div>
-	</div>
+				{%- if p.description %}<p class="u-m-0 u-clamp-2 u-text-sm">{{ p.description }}</p>{% endif %}
+				{%- set events = histories.get(p.id, []) if histories else [] %}
+				{%- set last = events[-1] if events else none %}
+				{%- if last and last[0].action == 'resubmitted' %}
+				{%- set earlier = events|selectattr('0.action', 'equalto', 'rejected')|list %}
+				{% call c.alert(title='Asked again after changes.', tone='info', icon_name='refresh') %}
+					{%- if earlier %}Kept members only before: {{ reject_reasons.get(earlier[-1][0].reason, earlier[-1][0].reason) }}.{% endif %}
+					{%- if last[0].note %} The member says: “{{ last[0].note }}”{% endif %}
+				{% endcall %}
+				{%- endif %}
+				<div class="pf-queue__actions">
+					<form method="POST" action="{{ url_for('portfolios.approve_portfolio', prod_id=p.id, dis_id=item.Emergency.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('globe') }}<span>Approve for public</span></button></form>
+					{{ c.button('Open', href=url_for('portfolios.view_portfolio', id=p.id), size='sm', variant='ghost', icon_name='arrow') }}
+				</div>
+				<details class="pf-reject">
+					<summary class="ui-btn ui-btn--secondary ui-btn--sm">{{ c.icon('lock') }}<span>Keep members only…</span></summary>
+					<form method="POST" action="{{ url_for('portfolios.reject_portfolio', prod_id=p.id, dis_id=item.Emergency.id) }}" class="u-stack u-stack--sm pf-reject__form">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						{% include "portfolio/_reject_fields.html" %}
+						<div>{{ c.button('Keep members only', type='submit', icon_name='lock', size='sm') }}</div>
+					</form>
+				</details>
+			</div>
+		</li>
+		{%- endfor %}
+	</ul>
+	{%- endif %}
 </div>
-{% endblock content %}
+{% endblock %}

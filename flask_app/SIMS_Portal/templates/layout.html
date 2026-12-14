@@ -1,162 +1,145 @@
 <!DOCTYPE html>
-<html lang="en">
-
+{#- SIMS Portal 2.0 layout. Owned by the foundation (see docs/v2/07-build-contract.md).
+    Blocks for pages:
+      title        <title> text (default "SIMS: {{ title }}")
+      head         extra <head> tags: page CSS (static/css/v2/pages/<area>.css), page libraries
+      body_class   classes on <body>; a rebuilt page adds "is-v2"
+      breadcrumbs  top-bar trail for signed-in pages (use c.breadcrumb); default: the page title
+      content      the page
+      scripts      page scripts, after jQuery/Bootstrap/DataTables; Alpine/htmx are deferred
+    Signed-in members get the sidebar app shell; visitors get the public header and footer. -#}
+{%- set member = current_user.is_authenticated -%}
+<html lang="en" dir="ltr" data-theme="light" data-bs-theme="light">
 <head>
 	<meta charset="UTF-8">
-	<meta http-equiv="X-UA-Compatible" content="IE=edge">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	{#- members only: for a visitor it would start a session on every page and stop public pages being cached; visitors' forms carry their own token #}
+	{%- if member %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
+	<meta name="color-scheme" content="light dark">
+	<title>{% block title %}{% if title %}SIMS: {{ title }}{% else %}SIMS Portal{% endif %}{% endblock %}</title>
+	{#- Applied before first paint so there is no flash of the wrong theme. Keys: sims-theme
+	    (light | dark; absent = follow the OS), sims-density (compact), sims-sidebar (collapsed). #}
+	<script>
+		(function () {
+			try {
+				var d = document.documentElement, p = localStorage.getItem('sims-theme') || 'system';
+				var t = p === 'system' ? (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : p;
+				d.setAttribute('data-theme', t); d.setAttribute('data-bs-theme', t); d.setAttribute('data-theme-pref', p);
+				if (localStorage.getItem('sims-density') === 'compact') d.setAttribute('data-density', 'compact');
+				if (localStorage.getItem('sims-sidebar') === 'collapsed') d.setAttribute('data-sidebar', 'collapsed');
+			} catch (e) {}
+		})();
+	</script>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 	<link rel="stylesheet" href="https://cdn.datatables.net/v/bs5/dt-2.1.8/b-3.1.2/b-html5-3.1.2/rg-1.5.0/datatables.min.css" integrity="sha384-jKLRBORajJl5bnjDF9ozdIYZP2ciicy/1NkXA/i7bqXohmBQOZTXJ2cdPAEeLS94" crossorigin="anonymous">
-	<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/main.css') }}">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
-	<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:Bold|Montserrat:Bold|Oswald">
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+	{#- 2.0 design system, after Bootstrap and main.css so tokens win #}
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/tokens.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/base.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/bridge.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/components.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/shell.css') }}">
 	<link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
-
+	{%- if config.ANALYTICS_ENABLED %}
 	<!-- Google tag (gtag.js) -->
-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-4YMC00C35S"></script>
+	<script async src="https://www.googletagmanager.com/gtag/js?id={{ config.ANALYTICS_ID }}"></script>
 	<script>
 		window.dataLayer = window.dataLayer || [];
-
-		function gtag() {
-			dataLayer.push(arguments);
-		}
+		function gtag() { dataLayer.push(arguments); }
 		gtag('js', new Date());
-
-		gtag('config', 'G-4YMC00C35S', {
-			cookie_flags: 'SameSite=None;Secure'
-		});
+		gtag('config', '{{ config.ANALYTICS_ID }}', { cookie_flags: 'SameSite=None;Secure' });
 	</script>
+	{%- endif %}
 	{% block head %}{% endblock %}
-	<title>{% if title %}SIMS: {{ title }}{% else %}SIMS{% endif %}</title>
 </head>
-
-<!-- the login page picks a random background image on load -->
-<body class="d-flex flex-column min-vh-100"{% if request.path == '/login' %} onload="getRandomImage()"{% endif %}>
-{%- macro icon_link(href, icon, label, title, current) -%}
-<div class="nav-item nav-icon px-2">
-	{% if current %}
-	<span class="nav-link text-light Montserrat image-with-underline" aria-current="page"><img src="{{ url_for('static', filename='assets/img/' ~ icon) }}" alt="" data-bs-toggle="tooltip" data-bs-placement="auto" title="{{ title }}"><span class="d-lg-none ms-2">{{ label }}</span></span>
-	{% else %}
-	<a class="nav-link text-light Montserrat" href="{{ href }}"><img src="{{ url_for('static', filename='assets/img/' ~ icon) }}" alt="" data-bs-toggle="tooltip" data-bs-placement="auto" title="{{ title }}"><span class="d-lg-none ms-2">{{ label }}</span></a>
-	{% endif %}
-</div>
-{%- endmacro -%}
-
-		<header>
-			{#- One navigation for every screen size. From lg up the offcanvas below renders
-			    inline in the top bar (Bootstrap's responsive offcanvas navbar) and the
-			    section links sit in the second bar; below lg a single hamburger opens a
-			    side menu with everything (it used to be two stacked hamburgers). #}
-			<nav id="navbar_top" class="navbar navbar-expand-lg navbar-dark bg-danger navbar-static-top py-3">
-				<div class="container">
-					<img src='/static/assets/img/SIMS-Logo-Dark.png' height='50px' alt="SIMS logo">&nbsp &nbsp
-					{% if current_user.is_authenticated %}
-					<a class="portal-brand" href="/dashboard">SIMS Portal </a>
-					{% else %}
-					<a class="navbar-brand Montserrat" href="/">Surge Information Management Support</a>
-					{% endif %}
-					<button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNav" aria-controls="siteNav" aria-label="Open menu">
-						<span class="navbar-toggler-icon"></span>
+{%- set flashed = take_flashes() %}
+{%- import 'v2/components.html' as c %}
+<body class="{{ 'app-body app-body--member' if member else 'site-body' }} {% block body_class %}{% endblock %}">
+	<a class="ui-skip" href="#main">Skip to content</a>
+	{%- if sims_environment %}<div class="sims-env-banner" role="note">{{ sims_environment|title }}: a test copy of the SIMS Portal. Changes here don't affect the real Portal.</div>{% endif %}
+	{% include 'v2/icons.html' %}
+	{%- if member %}
+	<div class="app" x-data="appShell" x-bind:class="navOpen && 'is-nav-open'">
+		{% include 'v2/shell/sidebar.html' %}
+		<div class="app-scrim" aria-hidden="true" x-on:click="closeNav()"></div>
+		<div class="app-main">
+			<header class="app-topbar">
+				<button class="ui-btn ui-btn--ghost ui-btn--icon app-menu-btn" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false" x-bind:aria-expanded="navOpen ? 'true' : 'false'" x-on:click="openNav()">{{ c.icon('menu') }}</button>
+				<div class="app-topbar__crumbs">{% block breadcrumbs %}{% if title %}<span class="app-topbar__title">{{ title }}</span>{% endif %}{% endblock %}</div>
+				<div class="app-topbar__tools">
+					<button class="app-cmdk" type="button" x-on:click="SIMS.openPalette()" aria-label="Search or jump to (Control K)" aria-keyshortcuts="Control+K Meta+K /">
+						{{ c.icon('search') }}<span class="app-cmdk__label">Search or jump to…</span><span class="app-cmdk__kbd" aria-hidden="true"><kbd class="ui-kbd" data-mod-key>Ctrl</kbd><kbd class="ui-kbd">K</kbd></span>
 					</button>
-					<div class="offcanvas offcanvas-end text-bg-danger" tabindex="-1" id="siteNav" aria-labelledby="siteNavLabel">
-						<div class="offcanvas-header">
-							<h5 class="offcanvas-title Montserrat" id="siteNavLabel">Menu</h5>
-							<button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
-						</div>
-						<div class="offcanvas-body">
-							{% if current_user.is_authenticated %}
-							{# section links: in this menu below lg only (the second bar shows them from lg up) #}
-							<ul class="navbar-nav d-lg-none mb-3 pb-3 border-bottom border-light border-opacity-50">
-								{% with nav_mode = 'menu' %}{% include 'partials/main_nav_items.html' %}{% endwith %}
-							</ul>
-							<div class="navbar-nav ms-auto">
-								{% if current_user.is_admin == 1 %}
-								{{ icon_link('/admin/manage_profiles', 'admin.svg', 'Admin', 'Viewing Admin Portal' if '/admin' in request.path else 'Admin Portal', '/admin' in request.path) }}
-								{% endif %}
-								{{ icon_link('/dashboard', 'dashboard.svg', 'Dashboard', 'Currently Viewing: Dashboard' if request.path == '/dashboard' else 'Dashboard', request.path == '/dashboard') }}
-								{{ icon_link('/profile', 'user.svg', 'Profile', 'Editing Your Profile' if '/profile_edit' in request.path else ('Viewing Your Profile' if request.path == '/profile' else 'View and Edit Your Profile'), request.path == '/profile' or '/profile_edit' in request.path) }}
-								{{ icon_link('/logout', 'log-out.svg', 'Logout', 'Logout', false) }}
-							</div>
-							{% else %}
-							<div class="navbar-nav ms-auto">
-								{% for match, label in [('/about', 'About'), ('/portfolio', 'Portfolio'), ('/members', 'Members'), ('/login', 'Login')] %}
-								<div class="nav-item px-2">
-									<a class="nav-link text-light Montserrat{% if match in request.path %} nav-active{% endif %}" href="{{ match }}"{% if match in request.path %} aria-current="page"{% endif %}>{{ label }}</a>
-								</div>
-								{% endfor %}
-							</div>
-							{% endif %}
+					<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" x-data x-on:click="$store.prefs.cycleTheme()" x-bind:aria-label="'Theme: ' + $store.prefs.theme + '. Change theme'" aria-label="Change theme" title="Change theme (light, dark, system)">
+						<span x-show="$store.prefs.theme === 'light'" x-cloak>{{ c.icon('sun') }}</span><span x-show="$store.prefs.theme === 'dark'" x-cloak>{{ c.icon('moon') }}</span><span x-show="$store.prefs.theme === 'system'">{{ c.icon('monitor') }}</span>
+					</button>
+					<div class="ui-menu" x-data="uiMenu">
+						<button class="app-user-btn" type="button" x-ref="button" aria-haspopup="true" aria-expanded="false" x-bind:aria-expanded="open ? 'true' : 'false'" x-on:click="toggle()" aria-label="Account menu">{{ c.avatar(current_user.firstname ~ ' ' ~ current_user.lastname) }}</button>
+						<div class="ui-menu__list" x-ref="list" x-cloak x-show="open" x-transition.opacity.duration.120ms x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.down.prevent="move(1)" x-on:keydown.up.prevent="move(-1)">
+							<div class="ui-menu__label"><div class="u-medium">{{ current_user.firstname }} {{ current_user.lastname }}</div>{% if current_user.job_title %}<div class="u-text-xs u-muted">{{ current_user.job_title }}</div>{% endif %}</div>
+							<div class="ui-menu__sep"></div>
+							<a class="ui-menu__item" href="{{ url_for('users.profile') }}">{{ c.icon('user') }}Your profile</a>
+							<a class="ui-menu__item" href="{{ url_for('users.update_profile') }}">{{ c.icon('edit') }}Edit profile</a>
+							<a class="ui-menu__item" href="{{ url_for('notification_settings.manage') }}">{{ c.icon('bell') }}Notifications</a>
+							<div class="ui-menu__sep"></div>
+							<div class="ui-menu__label u-overline">Theme</div>
+							<button class="ui-menu__item" type="button" x-bind:aria-pressed="$store.prefs.theme === 'light' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('light')">{{ c.icon('sun') }}Light</button>
+							<button class="ui-menu__item" type="button" x-bind:aria-pressed="$store.prefs.theme === 'dark' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('dark')">{{ c.icon('moon') }}Dark</button>
+							<button class="ui-menu__item" type="button" x-bind:aria-pressed="$store.prefs.theme === 'system' ? 'true' : 'false'" x-on:click="$store.prefs.setTheme('system')">{{ c.icon('monitor') }}Match system</button>
+							<div class="ui-menu__sep"></div>
+							<button class="ui-menu__item" type="button" x-bind:aria-pressed="$store.prefs.density === 'compact' ? 'true' : 'false'" x-on:click="$store.prefs.setDensity($store.prefs.density === 'compact' ? 'comfortable' : 'compact')">{{ c.icon('rows') }}Compact density</button>
+							<div class="ui-menu__sep"></div>
+							{% from 'partials/ui_switch.html' import ui_switch with context %}{{ ui_switch('v1', c.icon('refresh') ~ 'Switch back to the classic Portal', 'ui-menu__item') }}
+							<a class="ui-menu__item" href="{{ url_for('users.logout') }}">{{ c.icon('logout') }}Sign out</a>
 						</div>
 					</div>
 				</div>
-			</nav>
-			{% if current_user.is_authenticated %}
-			{# desktop only; on smaller screens these links are in the menu above #}
-			<nav id="navbar_top_login" class="navbar navbar-expand-lg box-shadow shadow-sm navbar-dark sticky-top d-none d-lg-flex{% if '/national_societies/' not in request.path %} mb-2{% endif %}">
-				<div class="container">
-					<ul class="navbar-nav ms-auto">
-						{% with nav_mode = 'bar' %}{% include 'partials/main_nav_items.html' %}{% endwith %}
-					</ul>
-				</div>
-			</nav>
-			{% endif %}
-		</header>
+			</header>
+	{%- else %}
+	{% include 'v2/shell/public_header.html' %}
+	{%- endif %}
+			<main id="main" class="{{ 'app-content' if member else 'site-main' }}" tabindex="-1">
+				{% block content %}{% endblock %}
+			</main>
+	{%- if member %}
+			<footer class="app-footer">
+				<span>SIMS Portal · American Red Cross · <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></span>
+				<ul class="app-footer__links">
+					<li><a href="https://sims-portal.betteruptime.com/">Status</a></li>
+					<li><a href="https://github.com/JonathanGarro/SIMS-Portal/blob/main/CHANGELOG.md">Release notes</a></li>
+					<li><a href="/privacy">Privacy</a></li>
+					<li><a href="https://github.com/JonathanGarro/SIMS-Portal">Source</a></li>
+				</ul>
+			</footer>
+		</div>
+	</div>
+	{% include 'v2/shell/palette.html' %}
+	{%- else %}
+	{% include 'v2/shell/public_footer.html' %}
+	{%- endif %}
 
-		<main class="flex-grow-1">
-			{% block content %}{% endblock %}
-		</main>
+	{#- Flashed messages become toasts (polite status; errors are alerts and stay until closed) #}
+	<div class="ui-toasts" id="toasts" aria-live="polite">
+		{%- for tone, message in flashed %}{{ c.toast(message, tone) }}{% endfor %}
+	</div>
 
-		<footer class="mt-auto" style="background-color: #404040;">
-			<div class="container p-4">
-				<div class="row">
-					<div class="col-lg-6 col-md-12 mb-4 mb-md-0 mt-3">
-						<p class="text-light fw-bold">
-							Surge Information Management Support (SIMS) is a global network of Information Management specialists who support IFRC emergency response operations by providing a variety of services and products.
-						</p>
-					</div>
-					<div class="col-lg-3 col-md-6 mb-4 mb-md-0 mt-3" style="text-align: right;">
-						<ul class="list-unstyled mb-0">
-							<li><a href="https://sims-portal.betteruptime.com/" class="text-white">Site Status</a></li>
-							<li><a href="https://github.com/JonathanGarro/SIMS-Portal" class="text-white">Source Code</a></li>
-							<li><a href="https://github.com/JonathanGarro/SIMS-Portal/blob/main/CHANGELOG.md" class="text-white">Release Notes</a></li>
-							<li><a href="https://simsportal.docs.apiary.io/" class="text-white">API Documentation</a></li>
-						</ul>
-					</div>
-					<div class="col-lg-3 col-md-6 mb-4 mb-md-0 mt-3" style="text-align: right;">
-						<ul class="list-unstyled">
-							<li><a href="https://rcrcsims.org/portal_admins" class="text-white">Site Admins</a></li>
-							<li><a href="https://rcrcsims.org/privacy" class="text-white">Privacy Policy</a></li>
-							<li><a href="https://rcrcsims.org/acronyms" class="text-white">Acronyms</a></li>
-							<li><a href="https://rcrcsims.org/documentation" class="text-white">SIMS Guides</a></li>
-						</ul>
-					</div>
-				</div>
-			</div>
-			<div class="text-center p-3 text-small text-light" style="background-color: rgba(0, 0, 0, 0.2);">
-				The SIMS Portal is built and maintained by the American Red Cross and licensed under <a class="text-light fw-bold" href="http://creativecommons.org/licenses/by-nc-sa/4.0/">(CC BY-NC-SA 4.0)</a>
-			</div>
-		</footer>
-
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs" crossorigin="anonymous"></script>
-		<!-- the bundle includes Popper 2 -->
-		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-		<!-- DataTables 2 with only the extensions in use: Buttons (copy/CSV) and RowGroup -->
-		<script src="https://cdn.datatables.net/v/bs5/dt-2.1.8/b-3.1.2/b-html5-3.1.2/rg-1.5.0/datatables.min.js" integrity="sha384-YsY/yxDoHLU++xtPHUj3iXAu4jV0rCsp1ya08FGtSgZ24cVUt6mIRe2a1BB2kHwn" crossorigin="anonymous"></script>
-		<script src="{{url_for('static', filename='js/scripts.js')}}"></script>
-		{% if request.path == '/' %}
-		<script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12/lib/typed.min.js" integrity="sha384-NMn9+T8zIKnDUstqb5le7vdLNSyAgSU9DtEPT/b7ks9NJQpPk4Dc9b1tI8oyzimc" crossorigin="anonymous"></script>
-		<script>
-			var typed = new Typed(".typed", {
-				strings: [, "affected area basemaps.", "achievement infographics.", "mobile data collection.", "data analysis.", "dashboard creation.", "web visualizations."],
-				typeSpeed: 20,
-				backSpeed: 50,
-				backDelay: 1500,
-				loop: true
-			})
-		</script>
-		{% endif %}
-		{% block scripts %}{% endblock %}
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs" crossorigin="anonymous"></script>
+	<!-- the bundle includes Popper 2 -->
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+	<!-- DataTables 2 with only the extensions in use: Buttons (copy/CSV) and RowGroup -->
+	<script src="https://cdn.datatables.net/v/bs5/dt-2.1.8/b-3.1.2/b-html5-3.1.2/rg-1.5.0/datatables.min.js" integrity="sha384-YsY/yxDoHLU++xtPHUj3iXAu4jV0rCsp1ya08FGtSgZ24cVUt6mIRe2a1BB2kHwn" crossorigin="anonymous"></script>
+	<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+	{#- 2.0: htmx for server round-trips, Alpine for local state. app.js registers the Alpine
+	    components, so it (and the focus plugin) must come before Alpine itself. All deferred. #}
+	<script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+	<script defer src="{{ url_for('static', filename='js/v2/app.js') }}"></script>
+	{% block v2_scripts %}{% endblock %}
+	<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.17.6/dist/cdn.min.js" integrity="sha384-ysJcnHb6oCzqAGKdoTm+IqKqmPKgxHT+ApZCawkyWOJfMq15WvzW3RRmHl7tWpEY" crossorigin="anonymous"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js" integrity="sha384-xIMl+lkjsDN8G/RIDBscY4bn6EwDgUiYfxXAt02gtaARqjJCvekwd9j1fMnY6n5x" crossorigin="anonymous"></script>
+	{% block scripts %}{% endblock %}
 </body>
-
 </html>

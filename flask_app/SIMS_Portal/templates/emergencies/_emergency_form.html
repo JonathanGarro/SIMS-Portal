@@ -1,0 +1,33 @@
+{#- The emergency record form, shared by create_emergency.html and emergency_edit.html.
+    Needs: form (NewEmergencyForm / UpdateEmergencyForm), creating (bool). -#}
+{% import 'v2/components.html' as c %}
+{% import 'emergencies/macros.html' as em %}
+<form method="POST" action="" class="em-form" novalidate>
+	{{ form.hidden_tag() }}
+	<fieldset class="ui-card em-fieldset">
+		<legend class="em-legend">The event</legend>
+		{{ em.form_field(form.emergency_name, help='Use the name on IFRC GO. If GO has no record yet, use a simple name and edit it later.', required=true, attrs={'autocomplete': 'off'}) }}
+		<div class="em-form__row">
+			{{ em.form_field(form.emergency_location_id, kind='select', help='One country for now: for multi-country events pick the most affected.', required=creating) }}
+			{{ em.form_field(form.emergency_type_id, kind='select', help='Match the type on IFRC GO.', required=creating) }}
+		</div>
+		<div class="em-form__row">
+			{{ em.form_field(form.emergency_go_id, help='The number in the GO emergency URL.' ~ (' Pick a recent event from the list to fill it in.' if creating else ''), attrs={'inputmode': 'numeric'}) }}
+			{{ em.form_field(form.emergency_glide, help='Connects this record to other sources, e.g. EQ-2026-000093-VEN.', attrs={'autocomplete': 'off', 'spellcheck': 'false'}) }}
+		</div>
+		{{ em.form_field(form.activation_details, kind='textarea', help='Why SIMS was activated, including any IM surge alerts the network triaged.', required=creating, attrs={'rows': 5}) }}
+	</fieldset>
+	<fieldset class="ui-card em-fieldset">
+		<legend class="em-legend">Workspace <span class="u-muted u-text-sm">(optional)</span></legend>
+		<p class="u-text-sm u-muted u-m-0">How to find these: <a href="{{ learn_href('https://learn-sims.org/sims-remote-coordination/managing-tasks-with-github-projects/') }}">the help article</a>.</p>
+		{{ em.form_field(form.slack_channel, help=('Leave blank and the Portal creates a public channel named year_country_type for you.' if creating else 'The channel ID, e.g. C0123ABCD, not its name.'), attrs={'spellcheck': 'false'}) }}
+		<div class="em-form__row">
+			{{ em.form_field(form.dropbox_url, help='The shared folder link.', attrs={'inputmode': 'url', 'spellcheck': 'false'}) }}
+			{{ em.form_field(form.github_repo, help='The repository name in Surge-Information-Management-Support.', attrs={'spellcheck': 'false'}) }}
+		</div>
+	</fieldset>
+	<div class="em-form__actions">
+		<button class="ui-btn ui-btn--primary" type="submit">{{ 'Create emergency' if creating else 'Save changes' }}</button>
+		{{ c.button('Cancel', href=cancel_href) }}
+	</div>
+</form>

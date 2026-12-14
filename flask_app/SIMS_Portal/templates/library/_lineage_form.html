@@ -1,0 +1,10 @@
+{#- Add sources to a product (its owner, or whoever uploaded it). Needs `p`. -#}
+{% import "library/macros.html" as lib with context %}
+<details class="lib-addsrc">
+	<summary class="pf-linkbtn">Add what it was made from</summary>
+	<form method="POST" action="{{ url_for('library.add_lineage', id=p.id) }}" class="u-stack u-stack--sm">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		{{ lib.picker(exclude=p, selected=[], legend='Templates or products it was made from', optional=false) }}
+		<div><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Add the ticked sources</button></div>
+	</form>
+</details>

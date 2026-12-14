@@ -1,117 +1,170 @@
+"""
+Portfolio helpers: storing product files and covers, and who may see a product.
+
+Files go through the storage backend (SIMS_Portal/storage.py): S3 in production, local
+disk in dev and tests. An upload stores the original at once and enqueues jobs for the
+rest (portfolios/tasks.py): `generate_cover` makes the cover when the member didn't
+upload one, and `mirror_product_to_dropbox` copies the file to Dropbox for its shared link.
+"""
+import io
 import os
-import tempfile
 import secrets
 
-import boto3
-import dropbox
-from flask import current_app
+from flask import current_app, url_for
 from flask_login import current_user
-from SIMS_Portal import db
-from SIMS_Portal.models import Portfolio
 from PIL import Image
 
+from SIMS_Portal import db
+from SIMS_Portal.models import Portfolio, ProductAsset
+from SIMS_Portal.storage import get_storage
 
-def save_portfolio_to_dropbox(form_file, user_id, type):
+# Covers live under portfolio_cover_images/, named <type>-user<id>-<hex>.<ext>, so every
+# template that tells covers from the old '<FORMAT>.png' placeholders (by looking for
+# 'user') keeps working. Originals live under products/originals/ and are only ever
+# handed out by download_portfolio, after its permission check.
+COVER_PREFIX = 'portfolio_cover_images'
+ORIGINALS_PREFIX = 'products/originals'
+LEGACY_FILE_DIR = 'static/assets/portfolio'  # where uploads went before storage (not kept on ECS)
+
+
+def local_storage_enabled():
+	"""True when files stay on this machine (dev, tests, the 2.0 preview): no S3, no Dropbox."""
+	return get_storage().name == 'local'
+
+
+def _random_name(type, user_id, ext):
+	return f"{type}-user{user_id}-{secrets.token_hex(8)}{ext}"
+
+
+def store_product_file(form_file, user_id, type):
 	"""
-	Save a portfolio file to Dropbox and return the file details and shared link.
-	
-	Generates a unique filename for the uploaded file, saves it locally, uploads it to Dropbox,
-	and returns the file name and a shared link to the file.
-	
-	Parameters:
-	form_file (FileStorage): The file object to be uploaded.
-	user_id (int): The ID of the user uploading the file.
-	type (str): The type of file being uploaded.
-	
-	Returns:
-	dict: A dictionary containing:
-		- 'file_filename' (str): The name of the file saved in Dropbox.
-		- 'share_link' (str): The shared link to the uploaded file in Dropbox.
-	
-	Side Effects:
-	- Saves the file locally before uploading it to Dropbox.
-	- Uploads the file to a specific folder in Dropbox.
-	- Creates a shared link for the uploaded file in Dropbox.
-	
-	Raises:
-	None
+	Store an uploaded product file and return what the product and its asset row need:
+	{'file_filename', 'storage_key', 'filename', 'content_type', 'size_bytes'}.
+	The name is <type>-user<id>-<hex><ext>, as before, so it never clashes.
 	"""
-	
-	# generate unique string to avoid filename conflicts
-	random_hex = secrets.token_hex(8)
-	
-	# use an access token with ONLY individual scopes (don't select any team scopes)
-	dropbox_access_token = current_app.config['DROPBOX_BOT']
-	
-	filename, file_ext = os.path.splitext(form_file.filename)
-	file_filename = type + '-user'+ str(user_id) + '-' + random_hex + file_ext
-	local_file_path = os.path.join(current_app.root_path, 'static/assets/portfolio', file_filename)
-	dropbox_path = '/SIMS Portal/Portfolio/{}'.format(file_filename)
-	form_file.save(local_file_path)
-	
-	client = dropbox.Dropbox(
-		dropbox_access_token,
-		app_key = current_app.config['DROPBOX_APP_KEY'],
-		app_secret = current_app.config['DROPBOX_APP_SECRET'],
-		oauth2_refresh_token = current_app.config['DROPBOX_REFRESH_TOKEN']
-	)
-	
-	client.files_upload(open(local_file_path, "rb").read(), dropbox_path)
-	shared_link = client.sharing_create_shared_link(dropbox_path)
-	
-	share_link = shared_link.url
-	
-	output = {
-		'file_filename': file_filename, 
-		'share_link': share_link
-	}
-	
-	return output
+	_, file_ext = os.path.splitext(form_file.filename or '')
+	file_filename = _random_name(type, user_id, file_ext.lower())
+	key = f'{ORIGINALS_PREFIX}/{file_filename}'
+	stream = form_file.stream
+	stream.seek(0, os.SEEK_END)
+	size = stream.tell()
+	stream.seek(0)
+	content_type = form_file.mimetype or None
+	get_storage().put(key, stream, content_type=content_type)
+	stream.seek(0)
+	return {'file_filename': file_filename, 'storage_key': key, 'filename': form_file.filename,
+	        'content_type': content_type, 'size_bytes': size}
+
 
 def save_cover_image(form_file, user_id, type):
 	"""
-	Save a cover image to an S3 bucket after resizing it.
-	
-	Generates a unique filename for the uploaded cover image, downscales the image to a maximum width of 850 pixels,
-	saves it to a temporary file, uploads it to an S3 bucket, and returns the file path.
-	
-	Parameters:
-	form_file (FileStorage): The image file to be uploaded.
-	user_id (int): The ID of the user uploading the image.
-	type (str): The type of image being uploaded.
-	
-	Returns:
-	str: The file path where the image is saved in the S3 bucket.
-	
-	Side Effects:
-	- Saves the resized image to a temporary file before uploading it to S3.
-	- Uploads the image file to a specified S3 bucket.
-	- Logs an error if resizing the image fails.
-	
-	Raises:
-	None
+	Store a cover image the member uploaded, downscaled to 850 px wide (never upscaled).
+	Returns its key, or None if the image can't be read or stored (the caller then makes
+	one from the product file instead).
 	"""
-	
-	random_hex = secrets.token_hex(8)
-	filename, file_ext = os.path.splitext(form_file.filename)
-	file_filename = type + '-user'+ str(user_id) + '-' + random_hex + file_ext
-	file_path = f"portfolio_cover_images/{file_filename}"
-	
-	# downscale image to max width of 850px
+	_, file_ext = os.path.splitext(form_file.filename or '')
+	file_ext = file_ext.lower() or '.png'
+	key = f"{COVER_PREFIX}/{_random_name(type, user_id, file_ext)}"
 	try:
-		with tempfile.NamedTemporaryFile(suffix=file_ext) as resized_image_file:
-			basewidth = 850
-			img = Image.open(form_file)
-			wpercent = (basewidth/float(img.size[0]))
-			hsize = int((float(img.size[1])*float(wpercent)))
-			img = img.resize((basewidth,hsize), Image.Resampling.LANCZOS)
-			img.save(resized_image_file.name)
-			s3 = boto3.client("s3")
-			s3.upload_file(resized_image_file.name, current_app.config["UPLOAD_BUCKET"], file_path)
-	except Exception as e: 
-		current_app.logger.error('Resize image on save_cover_image function failed: {}'.format(e))
+		img = Image.open(form_file)
+		img.load()
+		fmt = img.format or 'PNG'
+		basewidth = 850
+		if img.size[0] > basewidth:
+			hsize = int(img.size[1] * basewidth / img.size[0])
+			img = img.resize((basewidth, hsize), Image.Resampling.LANCZOS)
+		out = io.BytesIO()
+		img.save(out, format=fmt)
+		get_storage().put(key, out.getvalue(), content_type=Image.MIME.get(fmt))
+	except Exception as e:
+		current_app.logger.error('Saving an uploaded cover image failed: {}'.format(e))
+		return None
+	return key
 
-	return file_path
+
+def read_upload(form_file):
+	"""The uploaded file's bytes, leaving the stream at the start so it can still be saved."""
+	stream = form_file.stream
+	stream.seek(0)
+	data = stream.read()
+	stream.seek(0)
+	return data
+
+
+def store_generated_cover(data, filename, user_id, type, title, file_format, placeholder=True):
+	"""
+	Draw a cover for a product file (see covers.py) and store it. Returns
+	(key, kind, image, size in bytes, content type), or None when `placeholder` is False and
+	only a title card could be made. Storage errors are raised, so the job retries.
+	"""
+	from SIMS_Portal.portfolios.covers import encode_cover, render_cover
+	img, kind = render_cover(data or b'', filename or '', title, type, file_format)
+	if kind == 'placeholder' and not placeholder:
+		return None
+	payload, ext, content_type = encode_cover(img, kind)
+	key = f"{COVER_PREFIX}/{_random_name(type, user_id, ext)}"
+	get_storage().put(key, payload, content_type=content_type)
+	return key, kind, img, len(payload), content_type
+
+
+def product_assets(product_id, kind):
+	return db.session.query(ProductAsset).filter(ProductAsset.product_id == product_id, ProductAsset.kind == kind) \
+		.order_by(ProductAsset.id.desc())
+
+
+def original_asset(product):
+	if not getattr(product, 'id', None):
+		return None
+	return product_assets(product.id, 'original').first()
+
+
+def legacy_file_path(product):
+	"""Where an upload from before storage would be on this server's disk (may not exist)."""
+	if not getattr(product, 'local_file', None):
+		return None
+	return os.path.join(current_app.root_path, LEGACY_FILE_DIR, os.path.basename(product.local_file))
+
+
+def has_cover(image_file):
+	"""True for a stored cover (uploaded or generated), False for the old per-format icons."""
+	return bool(image_file) and ('/' in image_file or 'user' in image_file)
+
+
+def product_cover_url(product):
+	"""URL of a product's cover image, or None when it has none (the page draws a type tile)."""
+	image_file = getattr(product, 'image_file', None)
+	if not has_cover(image_file):
+		return None
+	storage = get_storage()
+	if storage.name == 'local':
+		try:
+			if storage.exists(image_file):
+				return url_for('portfolios.stored_cover', key=image_file)
+		except Exception:
+			pass
+	return url_for('main.download_file', name=image_file)
+
+
+def _human_size(size):
+	for unit in ('B', 'KB', 'MB', 'GB'):
+		if size < 1024 or unit == 'GB':
+			return f"{size:.0f} {unit}" if unit == 'B' else f"{size:.1f} {unit}"
+		size /= 1024
+
+
+def product_file_size(product):
+	"""Human size of the product file if the Portal holds it ('2.1 MB'), else None."""
+	asset = original_asset(product)
+	if asset is not None and asset.size_bytes is not None:
+		return _human_size(asset.size_bytes)
+	path = legacy_file_path(product)
+	if not path:
+		return None
+	try:
+		return _human_size(os.path.getsize(path))
+	except OSError:
+		return None
+
 
 def get_full_portfolio(id):
 	"""
@@ -180,7 +233,8 @@ def emergency_products_query(emergency_id):
 
 def is_public_product(product):
 	"""Approved for external visitors: shown on the public portfolio and to anyone."""
-	return product.product_status == 'Approved' and bool(product.external)
+	from SIMS_Portal.permissions import is_public_product as rule
+	return rule(product)
 
 
 # label shown on a product card: (text, Bootstrap badge classes, tooltip)
@@ -205,11 +259,9 @@ def product_visibility_label(product):
 
 
 def can_view_product(product, user):
-	if product.product_status == 'Removed':
-		return bool(user.is_authenticated and user.is_admin == 1)
-	if is_public_product(product):
-		return True
-	return bool(user.is_authenticated)
+	"""Kept for existing callers (note the argument order); the rule is permissions.can_view_product."""
+	from SIMS_Portal.permissions import can_view_product as rule
+	return rule(user, product)
 
 
 def deny_product_access():

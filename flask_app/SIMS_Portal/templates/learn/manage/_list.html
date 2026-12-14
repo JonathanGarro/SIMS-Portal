@@ -1,0 +1,53 @@
+{#- The article table on /learn/manage (also returned alone for htmx filter requests). -#}
+{% import "v2/components.html" as c %}
+{% import "learn/manage/_macros.html" as m with context %}
+<div id="lrn-results" class="lrn-results" aria-live="polite">
+	{%- if rows %}
+	{% call c.data_table(caption='Articles, ' ~ sorts[args.sort]|lower ~ ' first', stack=true) %}
+		<thead><tr>
+			<th scope="col">Article</th>
+			<th scope="col">Topic</th>
+			<th scope="col">Status</th>
+			<th scope="col" class="u-hide-phone">Visibility</th>
+			<th scope="col" class="u-hide-phone">Authors</th>
+			<th scope="col" class="u-hide-phone">Checks</th>
+			<th scope="col" class="is-num" aria-sort="{{ 'descending' if args.sort == 'updated' else 'none' }}">Updated</th>
+			<th scope="col"><span class="sr-only">Actions</span></th>
+		</tr></thead>
+		<tbody>
+		{%- for row in rows %}{% set a = row.article %}
+			<tr>
+				<td class="is-entity" data-label="Article"><div class="lrn-title">
+					<a href="{{ url_for('learn.edit', article_id=a.id) }}">{{ a.title }}</a>
+					<span><span class="lrn-type">{{ a.type_label }}</span> · <span class="lrn-slug u-ltr">/learn/{{ a.slug }}</span></span>
+				</div></td>
+				<td data-label="Topic">{{ a.category.name if a.category else '–' }}</td>
+				<td data-label="Status">{{ m.status(a, row.pending) }}</td>
+				<td data-label="Visibility" class="u-hide-phone">{{ m.visibility(a) }}</td>
+				<td data-label="Authors" class="u-hide-phone">{{ m.authors(a) }}</td>
+				<td data-label="Checks" class="u-hide-phone">{% if a.status == 'archived' %}<span class="u-muted">–</span>{% else %}{{ m.checks_summary(row.checks) }}{% endif %}</td>
+				<td data-label="Updated" class="is-num"><time datetime="{{ a.updated_at.isoformat() }}">{{ a.updated_at.strftime('%d %b %Y') }}</time></td>
+				<td class="is-end">
+					{% call c.menu(label='Actions for ' ~ a.title, variant='ghost', size='sm') %}
+						<a class="ui-menu__item" href="{{ url_for('learn.edit', article_id=a.id) }}">{{ c.icon('edit') }}Edit</a>
+						<a class="ui-menu__item" href="{{ url_for('learn.preview', article_id=a.id) }}">{{ c.icon('eye') }}Preview latest</a>
+						{%- if a.is_readable %}<a class="ui-menu__item" href="{{ url_for('learn.article', slug=a.slug) }}">{{ c.icon('external') }}Open live page</a>{% endif %}
+					{% endcall %}
+				</td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	{% endcall %}
+	<div class="lrn-pager">
+		<span>Showing {{ rows|length }} of {{ total }}</span>
+		{%- if more %}
+		<a class="ui-btn ui-btn--secondary ui-btn--sm" href="{{ url_for('learn.manage', tab=args.tab, q=args.q or none, topic=args.topic, type=args.type, sort=args.sort, page=args.page + 1) }}"
+			hx-get="{{ url_for('learn.manage', tab=args.tab, q=args.q or none, topic=args.topic, type=args.type, sort=args.sort, page=args.page + 1) }}" hx-target="#lrn-results" hx-swap="outerHTML">Load 25 more</a>
+		{%- endif %}
+	</div>
+	{%- else %}
+	{% call c.empty_state('No articles here yet.', body='Articles you write, and those you can edit or review, show here.' if not args.q else 'Nothing matches "' ~ args.q ~ '". Try fewer words.', icon_name='book') %}
+		{{ c.button('New article', href=url_for('learn.new'), icon_name='plus') }}
+	{% endcall %}
+	{%- endif %}
+</div>

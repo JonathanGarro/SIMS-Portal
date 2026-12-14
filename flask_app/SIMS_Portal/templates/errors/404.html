@@ -1,14 +1,5 @@
-{% extends "layout.html" %}
-{% block content %}
-<div class="container">
-	<div class='row mt-5'>
-		<div class='col col-md-3'>
-			<img src='/static/assets/img/vincent-vega.gif' class='img-fluid'>
-		</div>
-		<div class='col'>
-			<h2 class='text-danger Montserrat mb-2'>Something SIMS to be wrong here...</h2>
-			<p><span class='fw-bold'>Error 404:</span> the page you requested does not exist. Just because SIMS is good at geospatial analysis doesn't mean we don't misplace things from time to time. Please reach out to Jonathan Garro if you're having trouble accessing something.</p>
-		</div>
-	</div>
-</div>
-{% endblock content %}
+{% extends "main/_error.html" %}
+{% set error_code, error_label = 404, 'Page not found' %}
+{% block err_title %}Something SIMS to be wrong here…{% endblock %}
+{% block err_body %}<p class="u-m-0">The page you asked for doesn't exist or has moved. SIMS is good at geospatial analysis, but we still misplace things now and then. Check the address, or search for what you need.</p>
+<p>If a link in the portal brought you here, let one of the <a href="{{ url_for('main.portal_admins') }}">portal administrators</a> know.</p>{% endblock %}

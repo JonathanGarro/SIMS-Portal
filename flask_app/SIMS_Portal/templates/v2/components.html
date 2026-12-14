@@ -1,0 +1,359 @@
+{#- ==========================================================================
+    SIMS 2.0 component macros. Import in a page with:
+        {% import 'v2/components.html' as c %}
+    then e.g. {{ c.status_pill('Active') }} or
+        {% call c.card(title='Open requests') %} ... {% endcall %}
+    Signatures and examples: docs/v2/07-build-contract.md. Live examples:
+    /__preview/styleguide (templates/v2/styleguide.html).
+    Owned by the foundation: add macros, do not change existing signatures.
+    Extra HTML attributes (hx-*, x-*, @click, data-*) go in an `attrs` dict.
+    ========================================================================== -#}
+
+{%- macro _attrs(attrs) -%}{% if attrs %} {{ attrs|xmlattr }}{% endif %}{%- endmacro -%}
+
+{%- macro icon(name, label=none, size=none, cls='', directional=false) -%}
+<svg class="ui-icon{% if size %} ui-icon--{{ size }}{% endif %}{% if directional %} ui-icon--dir{% endif %}{% if cls %} {{ cls }}{% endif %}"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true" focusable="false"{% endif %}><use href="#i-{{ name }}"/></svg>
+{%- endmacro -%}
+
+{#- initials for avatars: "Ana María Ruiz" -> "AR" -#}
+{%- macro initials(name) -%}
+{%- set parts = (name or '?').split() -%}
+{%- if parts|length > 1 -%}{{ (parts[0][0] ~ parts[-1][0])|upper }}{%- else -%}{{ parts[0][:2]|upper }}{%- endif -%}
+{%- endmacro -%}
+
+{#- Button or link styled as a button. variant: primary | secondary | ghost | danger | link.
+    One primary per view. Icon-only buttons must pass label (it becomes aria-label). -#}
+{%- macro button(label, href=none, variant='secondary', size=none, icon_name=none, icon_only=false, type='button', cls='', attrs={}) -%}
+{%- set classes = 'ui-btn ui-btn--' ~ variant ~ (' ui-btn--' ~ size if size else '') ~ (' ui-btn--icon' if icon_only else '') ~ (' ' ~ cls if cls else '') -%}
+{%- if href -%}
+<a class="{{ classes }}" href="{{ href }}"{% if icon_only %} aria-label="{{ label }}" title="{{ label }}"{% endif %}{{ _attrs(attrs) }}>{% if icon_name %}{{ icon(icon_name) }}{% endif %}{% if not icon_only %}<span>{{ label }}</span>{% endif %}</a>
+{%- else -%}
+<button class="{{ classes }}" type="{{ type }}"{% if icon_only %} aria-label="{{ label }}" title="{{ label }}"{% endif %}{{ _attrs(attrs) }}>{% if icon_name %}{{ icon(icon_name) }}{% endif %}{% if not icon_only %}<span>{{ label }}</span>{% endif %}</button>
+{%- endif -%}
+{%- endmacro -%}
+
+{#- ---- badges and pills ---------------------------------------------------- -#}
+
+{#- Generic status badge. tone: neutral | success | warning | info | danger | active | alert | closed | removed -#}
+{%- macro badge(label, tone='neutral', icon_name=none, dot=false, pulse=false, size=none, title=none, cls='') -%}
+<span class="ui-badge ui-badge--{{ tone }}{% if size %} ui-badge--{{ size }}{% endif %}{% if cls %} {{ cls }}{% endif %}"{% if title %} title="{{ title }}"{% endif %}>
+{%- if dot %}<span class="ui-badge__dot{% if pulse %} ui-badge__dot--pulse{% endif %}" aria-hidden="true"></span>{% endif -%}
+{%- if icon_name %}{{ icon(icon_name) }}{% endif -%}
+<span class="ui-badge__label">{{ label }}</span></span>
+{%- endmacro -%}
+
+{#- Emergency status (Emergency.emergency_status): Active, Alert/Monitoring, Closed, Removed.
+    suffix is appended to the word, e.g. status_pill('Active', suffix='day 12'). -#}
+{%- macro status_pill(status, suffix=none, size=none, pulse=true) -%}
+{%- set s = (status or '')|lower -%}
+{%- if s == 'active' -%}{{ badge('Active' ~ (' · ' ~ suffix if suffix else ''), 'active', dot=true, pulse=pulse, size=size) }}
+{%- elif s in ('alert', 'monitoring') -%}{{ badge(status|capitalize ~ (' · ' ~ suffix if suffix else ''), 'alert', dot=true, size=size) }}
+{%- elif s == 'closed' -%}{{ badge('Closed' ~ (' · ' ~ suffix if suffix else ''), 'closed', icon_name='checkc', size=size) }}
+{%- elif s == 'removed' -%}{{ badge('Removed', 'removed', size=size) }}
+{%- else -%}{{ badge(status or 'Unknown', 'neutral', size=size) }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Product visibility: 'public' | 'pending' | 'members' (the keys of product_visibility(product)). -#}
+{%- macro visibility_pill(visibility, size=none) -%}
+{%- if visibility == 'public' -%}{{ badge('Public', 'success', icon_name='globe', size=size, title='Shared publicly: anyone can see this product.') }}
+{%- elif visibility == 'pending' -%}{{ badge('Awaiting review', 'warning', icon_name='clock', size=size, title='Public sharing requested: members only until a SIMS Remote Coordinator approves it.') }}
+{%- else -%}{{ badge('Members only', 'info', icon_name='lock', size=size, title='Only logged-in SIMS members can see this product.') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- Availability / deployment: 'available' | 'partial' | 'deployed' | 'none'. Shape + colour + word. -#}
+{%- macro availability_pill(state, label=none) -%}
+{%- set defs = {'available': ('success', 'Available'), 'partial': ('warning', 'Partly available'), 'deployed': ('info', 'Deployed'), 'none': ('neutral', 'Not reported')} -%}
+{%- set tone, word = defs.get(state, defs['none']) -%}
+<span class="ui-badge ui-badge--{{ tone }}"><span class="ui-shape ui-shape--{{ state if state in defs else 'none' }}" aria-hidden="true"></span><span class="ui-badge__label">{{ label or word }}</span></span>
+{%- endmacro -%}
+
+{%- macro tag(label, href=none) -%}
+{%- if href %}<a class="ui-tag" href="{{ href }}">{{ label }}</a>{% else %}<span class="ui-tag">{{ label }}</span>{% endif -%}
+{%- endmacro -%}
+
+{%- macro count(n, label=none) -%}
+<span class="ui-count"{% if label %} aria-label="{{ n }} {{ label }}"{% endif %}>{{ n }}</span>
+{%- endmacro -%}
+
+{#- Filter chip. As a link (href) it uses aria-current; as a button it toggles aria-pressed. -#}
+{%- macro chip(label, pressed=false, n=none, href=none, attrs={}) -%}
+{%- if href -%}
+<a class="ui-chip" href="{{ href }}"{% if pressed %} aria-current="true"{% endif %}{{ _attrs(attrs) }}>{{ label }}{% if n is not none %} {{ count(n) }}{% endif %}</a>
+{%- else -%}
+<button class="ui-chip" type="button" aria-pressed="{{ 'true' if pressed else 'false' }}"{{ _attrs(attrs) }}>{{ label }}{% if n is not none %} {{ count(n) }}{% endif %}</button>
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro kbd(key) -%}<kbd class="ui-kbd">{{ key }}</kbd>{%- endmacro -%}
+
+{#- ---- people ------------------------------------------------------------- -#}
+
+{#- Avatar with initials fallback. size: 20 | 24 | 32 | 40 | 56 | 96. If the photo fails to
+    load it is removed and the initials show. Never a red silhouette. -#}
+{%- macro avatar(name, src=none, size=32, cls='') -%}
+<span class="ui-avatar{% if size != 32 %} ui-avatar--{{ size }}{% endif %}{% if cls %} {{ cls }}{% endif %}" aria-hidden="true">{{ initials(name) }}{% if src %}<img src="{{ src }}" alt="" loading="lazy" decoding="async" width="{{ size }}" height="{{ size }}" onerror="this.remove()">{% endif %}</span>
+{%- endmacro -%}
+
+{#- Avatar + name (+ optional muted secondary line), e.g. in tables and team lists. -#}
+{%- macro person(name, href=none, src=none, size=24, sub=none) -%}
+<span class="ui-person">{{ avatar(name, src, size) }}<span class="u-stack u-stack--xs u-grow">{% if href %}<a href="{{ href }}" class="u-truncate">{{ name }}</a>{% else %}<span class="u-medium u-truncate">{{ name }}</span>{% endif %}{% if sub %}<span class="u-text-xs u-muted u-truncate">{{ sub }}</span>{% endif %}</span></span>
+{%- endmacro -%}
+
+{#- ---- page structure -------------------------------------------------------- -#}
+
+{#- Page header: eyebrow, h1 title (+ badge), lead, meta row, actions (caller), tabs.
+    meta: list of strings or (icon, text) pairs. tab_items: same items as tabs(). -#}
+{%- macro page_header(title, eyebrow=none, lead=none, meta=[], badge=none, tab_items=none, current_tab=none, tabs_label='Sections', hero=false, surface=false, cls='') -%}
+<header class="ui-page-header{% if hero %} ui-page-header--hero{% endif %}{% if surface %} ui-page-header--surface{% endif %}{% if tab_items %} ui-page-header--tabs{% endif %}{% if cls %} {{ cls }}{% endif %}">
+	{%- if eyebrow %}<p class="ui-page-header__eyebrow u-overline u-m-0">{{ eyebrow }}</p>{% endif %}
+	<div class="ui-page-header__row">
+		<div class="ui-page-header__main">
+			<h1 class="ui-page-header__title"><span>{{ title }}</span>{% if badge %}{{ badge }}{% endif %}</h1>
+			{%- if lead %}<p class="ui-page-header__lead">{{ lead }}</p>{% endif %}
+			{%- if meta %}
+			<ul class="ui-page-header__meta">
+				{%- for m in meta %}
+				{%- if m is string or m is not iterable %}<li>{{ m }}</li>{% else %}<li>{{ icon(m[0]) }}{{ m[1] }}</li>{% endif %}
+				{%- endfor %}
+			</ul>
+			{%- endif %}
+		</div>
+		{%- if caller is defined %}
+		<div class="ui-page-header__actions">{{ caller() }}</div>
+		{%- endif %}
+	</div>
+	{%- if tab_items %}{{ tabs(tab_items, current_tab, tabs_label) }}{% endif %}
+</header>
+{%- endmacro -%}
+
+{#- Section heading with an optional "View all" link at inline-end. -#}
+{%- macro section_head(title, href=none, link_label='View all', level=2, overline=false, id=none) -%}
+<div class="ui-section-head"><h{{ level }} class="ui-section-head__title{% if overline %} u-overline{% endif %}"{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h{{ level }}>{% if href %}<a class="ui-section-head__link" href="{{ href }}">{{ link_label }}{{ icon('arrow', size='sm', directional=true) }}</a>{% endif %}</div>
+{%- endmacro -%}
+
+{#- Underline tabs. items: list of dicts {key, label, href?, count?} or tuples (key, label, href, count).
+    Link tabs (href) mark the current one with aria-current="page".
+    Client tabs: pass alpine='tab' (an x-data property) and no hrefs; panels use x-show="tab === 'key'". -#}
+{%- macro tabs(items, current=none, label='Sections', alpine=none) -%}
+<nav class="ui-tabs" aria-label="{{ label }}"{% if alpine %} role="tablist"{% endif %}>
+	{%- for it in items %}
+	{%- if it is mapping %}{% set key, text, href, n = it.key, it.label, it.href, it.count %}{% else %}{% set key, text, href, n = it[0], it[1], (it[2] if it|length > 2 else none), (it[3] if it|length > 3 else none) %}{% endif %}
+	{%- if alpine %}
+	<button class="ui-tabs__tab" type="button" role="tab" id="tab-{{ key }}" x-on:click="{{ alpine }} = '{{ key }}'" x-bind:aria-selected="{{ alpine }} === '{{ key }}' ? 'true' : 'false'" aria-selected="{{ 'true' if key == current else 'false' }}" x-bind:tabindex="{{ alpine }} === '{{ key }}' ? '0' : '-1'"{% if current is not none %} tabindex="{{ '0' if key == current else '-1' }}"{% endif %}>{{ text }}{% if n is not none %} {{ count(n) }}{% endif %}</button>
+	{%- else %}
+	<a class="ui-tabs__tab" href="{{ href or '#' }}"{% if key == current %} aria-current="page"{% endif %}>{{ text }}{% if n is not none %} {{ count(n) }}{% endif %}</a>
+	{%- endif %}
+	{%- endfor %}
+</nav>
+{%- endmacro -%}
+
+{#- Breadcrumb trail. items: [(label, href), ..., (current_label, none)]. Put it in
+    {% block breadcrumbs %} so it renders in the top bar. -#}
+{%- macro breadcrumb(items) -%}
+<nav class="ui-crumbs" aria-label="Breadcrumb"><ol>
+	{%- for label, href in items %}
+	<li>{% if not loop.last and href %}<a href="{{ href }}">{{ label }}</a>{{ icon('chev', directional=true) }}{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>
+	{%- endfor %}
+</ol></nav>
+{%- endmacro -%}
+
+{#- ---- containers ------------------------------------------------------------ -#}
+
+{#- Card. With href the title becomes a stretched link (whole card clickable, one link for
+    screen readers). head_end: markup at the inline-end of the header (badge, link). -#}
+{%- macro card(title=none, href=none, eyebrow=none, head_end=none, accent=false, flush=false, attention=false, sunken=false, level=2, overline_title=false, id=none, cls='') -%}
+<section class="ui-card{% if href %} ui-card--link{% endif %}{% if accent %} ui-card--accent{% endif %}{% if flush %} ui-card--flush{% endif %}{% if attention %} ui-card--attention{% endif %}{% if sunken %} ui-card--sunken{% endif %}{% if cls %} {{ cls }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}{% if title and id %} aria-labelledby="{{ id }}-title"{% endif %}>
+	{%- if title or head_end or eyebrow %}
+	<div class="ui-card__head">
+		<div class="u-stack u-stack--xs u-grow">
+			{%- if eyebrow %}<span class="u-overline">{{ eyebrow }}</span>{% endif %}
+			{%- if title %}<h{{ level }} class="ui-card__title{% if overline_title %} u-overline{% endif %}"{% if id %} id="{{ id }}-title"{% endif %}>{% if href %}<a class="ui-stretched" href="{{ href }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</h{{ level }}>{% endif %}
+		</div>
+		{%- if head_end %}<div class="ui-above">{{ head_end }}</div>{% endif %}
+	</div>
+	{%- endif %}
+	{%- if caller is defined %}<div class="ui-card__body">{{ caller() }}</div>{% endif %}
+</section>
+{%- endmacro -%}
+
+{#- KPI / stat tile. delta_tone: none | 'up' | 'down'. spark: list of numbers (tiny line chart).
+    With href the whole tile links (e.g. to the matching tab). -#}
+{%- macro kpi(label, value, delta=none, delta_tone=none, href=none, spark=none) -%}
+{%- set tag = 'a' if href else 'div' -%}
+<{{ tag }} class="ui-card ui-kpi{% if href %} ui-card--link{% endif %}"{% if href %} href="{{ href }}"{% endif %}>
+	<span class="ui-kpi__label u-overline">{{ label }}</span>
+	<span class="ui-kpi__value"><span>{{ value }}</span>
+	{%- if spark and spark|length > 1 %}
+		{%- set lo, hi = spark|min, spark|max %}{% set rng = (hi - lo) or 1 %}{% set step = 64 / (spark|length - 1) %}
+		<svg class="ui-kpi__spark" viewBox="0 0 64 22" aria-hidden="true" focusable="false"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="{% for v in spark %}{{ '%.1f'|format(loop.index0 * step) }},{{ '%.1f'|format(20 - (v - lo) / rng * 18) }} {% endfor %}"/></svg>
+	{%- endif %}</span>
+	{%- if delta %}<span class="ui-kpi__delta{% if delta_tone %} ui-kpi__delta--{{ delta_tone }}{% endif %}">{% if delta_tone == 'up' %}{{ icon('arrow-up', size='sm') }}{% elif delta_tone == 'down' %}{{ icon('arrow-down', size='sm') }}{% endif %}{{ delta }}</span>{% endif %}
+</{{ tag }}>
+{%- endmacro -%}
+
+{#- Empty state. Small (in a card/table) by default; page=true for a whole-page empty state.
+    Actions go in the caller block. -#}
+{%- macro empty_state(title, body=none, icon_name='inbox', page=false) -%}
+<div class="ui-empty{% if page %} ui-empty--page{% endif %}">
+	{{ icon(icon_name, cls='ui-empty__icon') }}
+	<p class="ui-empty__title">{{ title }}</p>
+	{%- if body %}<p class="ui-empty__body">{{ body }}</p>{% endif %}
+	{%- if caller is defined %}<div class="ui-empty__actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Inline alert inside a page ("This emergency is closed."). tone: info | success | warning | danger | neutral.
+    Pass body, or use a call block for rich content. -#}
+{%- macro alert(body=none, title=none, tone='info', icon_name=none) -%}
+{%- set icons = {'info': 'info', 'success': 'checkc', 'warning': 'alert', 'danger': 'alert', 'neutral': 'info'} -%}
+<div class="ui-alert ui-alert--{{ tone }}" role="{{ 'alert' if tone == 'danger' else 'note' }}">
+	{{ icon(icon_name or icons.get(tone, 'info')) }}
+	<div class="ui-alert__body">{% if title %}<span class="ui-alert__title">{{ title }}</span> {% endif %}{% if caller is defined %}{{ caller() }}{% else %}{{ body }}{% endif %}</div>
+</div>
+{%- endmacro -%}
+
+{#- Table wrapper. Put <thead>/<tbody> in the call block. stack=true reflows rows into list
+    items below 768px (give each <td> a data-label; mark the entity cell class="is-entity"). -#}
+{%- macro data_table(caption=none, stack=false, flush=false, id=none, cls='') -%}
+<div class="ui-table-wrap{% if flush %} ui-table-wrap--flush{% endif %}">
+	<table class="ui-table{% if stack %} ui-table--stack{% endif %}{% if cls %} {{ cls }}{% endif %}"{% if id %} id="{{ id }}"{% endif %}>
+		{%- if caption %}<caption class="sr-only">{{ caption }}</caption>{% endif %}
+		{{ caller() }}
+	</table>
+</div>
+{%- endmacro -%}
+
+{#- Filter bar: a search field (GET form, works without JS) plus whatever the call block adds
+    (wrap chips in <div class="ui-filterbar__chips">, end controls in <div class="ui-filterbar__end">).
+    attrs go on the <form>, e.g. {'hx-get': url, 'hx-target': '#results', 'hx-trigger': 'input changed delay:250ms from:find input, change'}. -#}
+{%- macro filter_bar(action='', search_name='q', search_value='', placeholder='Search', search_label='Search', id='filters', attrs={}) -%}
+<form class="ui-filterbar" role="search" method="get" action="{{ action }}" id="{{ id }}"{{ _attrs(attrs) }}>
+	<div class="ui-search ui-filterbar__search">
+		{{ icon('search') }}
+		<label class="sr-only" for="{{ id }}-q">{{ search_label }}</label>
+		<input class="ui-input ui-input--sm" type="search" id="{{ id }}-q" name="{{ search_name }}" value="{{ search_value or '' }}" placeholder="{{ placeholder }}" autocomplete="off">
+	</div>
+	{%- if caller is defined %}{{ caller() }}{% endif %}
+</form>
+{%- endmacro -%}
+
+{#- Form field: label + control (call block) + help + error, wired with aria-describedby
+    on your control: aria-describedby="{{ id }}-help {{ id }}-error". -#}
+{%- macro field(label, id, help=none, error=none, required=false) -%}
+<div class="ui-field">
+	<label class="ui-label" for="{{ id }}">{{ label }}{% if required %} <span class="u-muted">(required)</span>{% endif %}</label>
+	{{ caller() }}
+	{%- if help %}<span class="ui-help" id="{{ id }}-help">{{ help }}</span>{% endif %}
+	{%- if error %}<span class="ui-error" id="{{ id }}-error">{{ icon('alert', size='sm') }}{{ error }}</span>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- ---- timeline -------------------------------------------------------------- -#}
+{%- macro timeline(label=none) -%}
+<ol class="ui-timeline"{% if label %} aria-label="{{ label }}"{% endif %}>{{ caller() }}</ol>
+{%- endmacro -%}
+
+{#- kind: note | status | product | deployment | alert (node colour). time: display text;
+    datetime: ISO value for the <time> element. Body in the call block. -#}
+{%- macro timeline_item(time=none, kind='note', datetime=none) -%}
+<li class="ui-timeline__item"><span class="ui-timeline__node ui-timeline__node--{{ kind }}" aria-hidden="true"></span>{% if time %}<time class="ui-timeline__time"{% if datetime %} datetime="{{ datetime }}"{% endif %}>{{ time }}</time>{% endif %}<div class="ui-timeline__body">{{ caller() }}</div></li>
+{%- endmacro -%}
+
+{%- macro timeline_divider(label='New since your last visit') -%}
+<li class="ui-timeline__divider">{{ label }}</li>
+{%- endmacro -%}
+
+{#- ---- overlays --------------------------------------------------------------- -#}
+
+{#- Drawer (side panel; bottom sheet on phones). Open it from anything with
+    data-drawer-open="ID" (works with hx-get too: hx-target="#ID-body"), or from Alpine with
+    $store.drawer.show('ID'). Esc, the backdrop and the close button close it; focus is
+    trapped inside and returned to the trigger. Body: call block (or load it with htmx). -#}
+{%- macro drawer(id, title, wide=false) -%}
+<div class="ui-drawer{% if wide %} ui-drawer--wide{% endif %}" id="{{ id }}" x-data x-cloak x-show="$store.drawer.current === '{{ id }}'" x-on:keydown.escape.window="$store.drawer.current === '{{ id }}' && $store.drawer.hide()" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-title">
+	<div class="ui-drawer__backdrop" x-show="$store.drawer.current === '{{ id }}'" x-transition:enter="ui-drawer-enter" x-transition:enter-start="ui-fade-from" x-transition:leave="ui-drawer-leave" x-transition:leave-end="ui-fade-from" x-on:click="$store.drawer.hide()"></div>
+	<div class="ui-drawer__panel" x-show="$store.drawer.current === '{{ id }}'" x-trap.noscroll="$store.drawer.current === '{{ id }}'" x-transition:enter="ui-drawer-enter" x-transition:enter-start="ui-drawer-from" x-transition:leave="ui-drawer-leave" x-transition:leave-end="ui-drawer-from">
+		<div class="ui-drawer__head">
+			<h2 class="ui-drawer__title" id="{{ id }}-title">{{ title }}</h2>
+			<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" aria-label="Close" x-on:click="$store.drawer.hide()">{{ icon('x') }}</button>
+		</div>
+		<div class="ui-drawer__body" id="{{ id }}-body">{% if caller is defined %}{{ caller() }}{% endif %}</div>
+	</div>
+</div>
+{%- endmacro -%}
+
+{#- Dropdown menu (Alpine). Items in the call block: <a class="ui-menu__item" href> or
+    <button class="ui-menu__item" type="button">; separators <div class="ui-menu__sep"></div>. -#}
+{%- macro menu(label='More actions', icon_name='more', icon_only=true, variant='secondary', align='end', up=false, size=none) -%}
+<div class="ui-menu" x-data="uiMenu">
+	<button class="ui-btn ui-btn--{{ variant }}{% if icon_only %} ui-btn--icon{% endif %}{% if size %} ui-btn--{{ size }}{% endif %}" type="button" aria-haspopup="true" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false" x-on:click="toggle()" x-ref="button"{% if icon_only %} aria-label="{{ label }}" title="{{ label }}"{% endif %}>{{ icon(icon_name) }}{% if not icon_only %}<span>{{ label }}</span>{{ icon('chev-down', size='sm') }}{% endif %}</button>
+	<div class="ui-menu__list{% if align == 'start' %} ui-menu__list--start{% endif %}{% if up %} ui-menu__list--up{% endif %}" x-cloak x-show="open" x-transition.opacity.duration.120ms x-on:click.outside="close()" x-on:keydown.escape.prevent.stop="close(true)" x-on:keydown.down.prevent="move(1)" x-on:keydown.up.prevent="move(-1)" x-ref="list">{{ caller() }}</div>
+</div>
+{%- endmacro -%}
+
+{#- Server-rendered toast (layout.html renders flashed messages with it; htmx responses can
+    trigger one with the HX-Trigger header {"toast": {"message": "...", "tone": "success"}};
+    JS: SIMS.toast('Saved', 'success')). tone: success | info | warning | danger.
+    success/info auto-dismiss after 6s; warning/danger stay until closed. -#}
+{%- macro toast(message, tone='success', action_label=none, action_href=none) -%}
+{%- set icons = {'success': 'checkc', 'info': 'info', 'warning': 'alert', 'danger': 'alert'} -%}
+<div class="ui-toast ui-toast--{{ tone }}" role="{{ 'alert' if tone in ('danger', 'warning') else 'status' }}" x-data="uiToast({{ 'false' if tone in ('danger', 'warning') else 'true' }})" x-show="shown" x-transition.opacity.duration.200ms x-on:mouseenter="pause()" x-on:mouseleave="resume()" x-on:focusin="pause()" x-on:focusout="resume()">
+	<span class="ui-toast__icon">{{ icon(icons.get(tone, 'info')) }}</span>
+	<span class="ui-toast__msg">{{ message }}</span>
+	{%- if action_label and action_href %}<a class="ui-btn ui-btn--ghost ui-btn--sm" href="{{ action_href }}">{{ action_label }}</a>{% endif %}
+	<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" aria-label="Dismiss" x-on:click="dismiss()">{{ icon('x') }}</button>
+</div>
+{%- endmacro -%}
+
+{#- ---- domain cards ------------------------------------------------------------ -#}
+
+{#- Product card. visibility: 'public' | 'pending' | 'members' | none (hide it, e.g. public pages).
+    thumb: image URL or none (then a type tile is shown, never a giant file icon).
+    author: name; date: display string ("3 days ago"); size: "PDF 2.1 MB". -#}
+{%- macro product_card(title, href, type=none, emergency=none, visibility=none, thumb=none, author=none, author_src=none, date=none, size=none, level=3) -%}
+{%- set type_icons = {'Map': 'map', 'Infographic': 'chart', 'Dashboard': 'dashboard', 'Mobile Data Collection': 'phone', 'Assessment': 'file', 'Internal Analysis': 'chart', 'External Report': 'book', 'Code Snippet': 'code'} -%}
+<article class="ui-card ui-card--link ui-product-card">
+	<div class="ui-product-card__thumb">
+		<div class="ui-product-card__type-tile">{{ icon(type_icons.get(type, 'file')) }}<span>{{ type or 'Product' }}</span></div>
+		{%- if thumb %}<img src="{{ thumb }}" alt="" loading="lazy" decoding="async" onerror="this.remove()">{% endif %}
+	</div>
+	<div class="ui-product-card__body">
+		{%- if type or emergency %}<span class="u-overline u-truncate">{{ type or '' }}{% if type and emergency %} · {% endif %}{{ emergency or '' }}</span>{% endif %}
+		<h{{ level }} class="ui-product-card__title"><a class="ui-stretched" href="{{ href }}">{{ title }}</a></h{{ level }}>
+		{%- if visibility or size %}
+		<div class="ui-product-card__meta">{% if visibility %}{{ visibility_pill(visibility) }}{% else %}<span></span>{% endif %}{% if size %}<span class="u-mono">{{ size }}</span>{% endif %}</div>
+		{%- endif %}
+		{%- if author or date %}
+		<div class="ui-product-card__meta ui-product-card__meta--start">{% if author %}{{ avatar(author, author_src, 20) }}<span class="u-truncate">{{ author }}</span>{% endif %}{% if author and date %}<span aria-hidden="true">·</span>{% endif %}{% if date %}<span class="u-nowrap">{{ date }}</span>{% endif %}</div>
+		{%- endif %}
+	</div>
+</article>
+{%- endmacro -%}
+
+{#- Emergency card. stats: list of (number, word) e.g. [(9, 'people'), (18, 'products')].
+    since: short text at inline-end of the header ("Day 12", "Mar to May 2026"). -#}
+{%- macro emergency_card(name, href, status='Active', type=none, place=none, go_id=none, stats=[], since=none, level=3) -%}
+<article class="ui-card ui-card--link{% if (status or '')|lower == 'active' %} ui-card--accent{% endif %}">
+	<div class="ui-card__head">{{ status_pill(status, pulse=false) }}{% if since or type %}<span class="u-text-xs u-subtle">{{ type }}{% if type and since %} · {% endif %}{{ since }}</span>{% endif %}</div>
+	<h{{ level }} class="ui-emergency-card__title"><a class="ui-stretched" href="{{ href }}">{{ name }}</a></h{{ level }}>
+	{%- if place or go_id %}<p class="ui-emergency-card__place">{{ place }}{% if place and go_id %} · {% endif %}{% if go_id %}GO <bdi class="u-mono" dir="ltr">{{ go_id }}</bdi>{% endif %}</p>{% endif %}
+	{%- if stats %}<ul class="ui-emergency-card__stats">{% for n, word in stats %}<li><strong>{{ n }}</strong> <span class="u-muted">{{ word }}</span></li>{% endfor %}</ul>{% endif %}
+</article>
+{%- endmacro -%}
+
+{#- Member card (directory grid). tags: up to 3 shown + "+n". availability: a state for availability_pill. -#}
+{%- macro member_card(name, href, src=none, role=none, org=none, tags=[], availability=none, languages=none, level=3) -%}
+<article class="ui-card ui-card--link ui-member-card">
+	{{ avatar(name, src, 56) }}
+	<div class="u-stack u-stack--sm u-grow">
+		<div>
+			<h{{ level }} class="ui-member-card__name"><a class="ui-stretched" href="{{ href }}">{{ name }}</a></h{{ level }}>
+			{%- if role or org %}<p class="ui-member-card__role">{{ role }}{% if role and org %} · {% endif %}{{ org }}</p>{% endif %}
+		</div>
+		{%- if tags %}<div class="u-cluster">{% for t in tags[:3] %}{{ tag(t) }}{% endfor %}{% if tags|length > 3 %}{{ tag('+' ~ (tags|length - 3)) }}{% endif %}</div>{% endif %}
+		{%- if availability or languages %}<div class="u-cluster u-text-xs">{% if availability %}{{ availability_pill(availability) }}{% endif %}{% if languages %}<span class="u-mono u-muted">{{ languages }}</span>{% endif %}</div>{% endif %}
+	</div>
+</article>
+{%- endmacro -%}

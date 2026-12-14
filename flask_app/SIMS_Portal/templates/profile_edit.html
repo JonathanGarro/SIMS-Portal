@@ -1,329 +1,150 @@
 {% extends "layout.html" %}
-{% block content %}
+{% import "v2/components.html" as c %}
+{% import "members/macros.html" as m with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}
+{%- if admin_edit -%}
+{{ c.breadcrumb([('Members', url_for('users.members_all')), (edit_user.firstname ~ ' ' ~ edit_user.lastname, url_for('users.view_profile', id=edit_user.id)), ('Edit', none)]) }}
+{%- else -%}
+{{ c.breadcrumb([('Your profile', url_for('users.profile')), ('Edit', none)]) }}
+{%- endif -%}
+{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/members.js') }}"></script>{% endblock %}
 
-<div class="container">
-	<div id="hideMe">
-		{% with messages = get_flashed_messages(with_categories=true) %}
-			   {% if messages %}
-				   {% for category, message in messages %}
-					   <div class="mt-4 alert alert-{{ category }}">
-						   {{ message }} 
-					   </div>
-				   {% endfor %}
-			   {% endif %}
-		{% endwith %}
-	</div>
+{#- One WTForms field with label, help and error, wired for screen readers. -#}
+{%- macro wf(f, help=none, wide=false, required=false, attrs={}) -%}
+{%- set described = ([f.id ~ '-help'] if help else []) + ([f.id ~ '-error'] if f.errors else []) -%}
+<div class="{{ 'pedit-grid__wide' if wide else '' }}">
+{% call c.field(f.label.text, f.id, help=help, error=f.errors|join(' ') if f.errors else none, required=required) %}
+	{%- set kw = {'class': 'ui-textarea' if f.type == 'TextAreaField' else ('ui-select' if f.type in ('QuerySelectField', 'SelectField') else 'ui-input')} -%}
+	{%- if described %}{% set _ = kw.update({'aria-describedby': described|join(' ')}) %}{% endif -%}
+	{%- if f.errors %}{% set _ = kw.update({'aria-invalid': 'true'}) %}{% endif -%}
+	{%- set _ = kw.update(attrs) -%}
+	{{ f(**kw) }}
+{% endcall %}
 </div>
-<div class="container">
-	<div class="row my-5">
-		<div class="col col-md-4 rounded rounded-3">
-			<div class="card border border-3 p-4 bg-light mb-3">
-				<div class="row">
-					<img src="{{ profile_picture }}" class="img-fluid mb-4">
+{%- endmacro -%}
+
+{% block content %}
+{%- set full_name = edit_user.firstname ~ ' ' ~ edit_user.lastname -%}
+<div class="ui-page">
+	{% call c.page_header('Edit ' ~ edit_user.firstname ~ "'s profile" if admin_edit else 'Edit your profile', eyebrow='Admin edit' if admin_edit else 'Profile', lead=('Changes are saved to ' ~ full_name ~ "'s account. Skills and languages you tick are added; existing ones are kept.") if admin_edit else 'Coordinators use this to find people for operations. The more you fill in, the easier you are to find.') %}
+		{{ c.button('Cancel', href=url_for('users.view_profile', id=edit_user.id) if admin_edit else url_for('users.profile')) }}
+	{% endcall %}
+
+	<div class="pedit">
+		<nav class="pedit-nav" aria-label="Form sections">
+			<a href="#sec-basics">Basics</a>
+			<a href="#sec-contact">Contact</a>
+			<a href="#sec-about">About</a>
+			<a href="#sec-skills">Skills and languages</a>
+			<a href="#sec-photo">Photo</a>
+			{%- if not admin_edit %}<a href="#sec-privacy">Privacy</a>{% endif %}
+			{%- if not admin_edit %}<a href="{{ url_for('users.change_password') }}">Change password {{ c.icon('arrow', size='sm', directional=true) }}</a>{% endif %}
+			{%- if not admin_edit %}<a href="{{ url_for('api_tokens.manage') }}">API tokens {{ c.icon('arrow', size='sm', directional=true) }}</a>{% endif %}
+		</nav>
+
+		<form class="pedit-form" action="" method="POST" enctype="multipart/form-data" novalidate x-data="peditForm" x-on:input="dirty = true" x-on:change="dirty = true" x-on:submit="dirty = false">
+			{{ form.hidden_tag() }}
+
+			{%- if form.errors %}
+			{{ c.alert('Fix the fields marked below, then save again.', title='Your changes were not saved.', tone='danger') }}
+			{%- endif %}
+
+			{% call c.card('Basics', id='sec-basics', cls='pedit-sec') %}
+				<p class="pedit-sec__lead">Your name and organisation as other members see them.</p>
+				<div class="pedit-grid">
+					{{ wf(form.firstname, required=true, attrs={'autocomplete': 'given-name'}) }}
+					{{ wf(form.lastname, required=true, attrs={'autocomplete': 'family-name'}) }}
+					{{ wf(form.job_title, help='For example "GIS Officer" or "IM Coordinator".', attrs={'autocomplete': 'organization-title'}) }}
+					{%- if not admin_edit %}{{ wf(form.unit, help='The team you belong to within your National Society or organisation.') }}{% endif %}
+					{{ wf(form.ns_id, wide=true, help='The National Society (or IFRC office) you work or volunteer for.') }}
 				</div>
-				<div class="row">
-					<h3 class="text-danger Montserrat">{{ current_user.firstname }} {{ current_user.lastname }}</h3>
+			{% endcall %}
+
+			{% call c.card('Contact', id='sec-contact', cls='pedit-sec') %}
+				<p class="pedit-sec__lead">Your email and Slack ID are only shown to signed-in SIMS members.</p>
+				<div class="pedit-grid">
+					{{ wf(form.email, required=true, attrs={'type': 'email', 'autocomplete': 'email', 'inputmode': 'email'}) }}
+					{{ wf(form.slack_id, help='In Slack: your avatar › Profile › ⋯ › Copy member ID. It starts with U.', attrs={'autocomplete': 'off', 'spellcheck': 'false'}) }}
+					{{ wf(form.github, help='Members with a username are invited to the SIMS GitHub organisation.', attrs={'autocomplete': 'off', 'spellcheck': 'false'}) }}
+					{{ wf(form.linked_in, help='The part after linkedin.com/in/', attrs={'autocomplete': 'off', 'spellcheck': 'false'}) }}
+					{%- if not admin_edit %}
+					<div class="pedit-grid__wide">
+						<span class="ui-label" id="pedit-phone-label">Messaging number</span>
+						<div class="pedit-phone" role="group" aria-labelledby="pedit-phone-label">
+							{{ wf(form.messaging_number_country_code, attrs={'inputmode': 'numeric', 'placeholder': '+'}) }}
+							{{ wf(form.messaging_number, attrs={'inputmode': 'numeric', 'autocomplete': 'tel-national'}) }}
+						</div>
+					</div>
+					{%- endif %}
 				</div>
-				<div class="row">
-					<h5 class="text-secondary mt-4">Role</h5>
-					<h4 class='Montserrat'>{{ current_user.job_title }}</h4>
+			{% endcall %}
+
+			{% call c.card('About', id='sec-about', cls='pedit-sec') %}
+				<p class="pedit-sec__lead">A few lines on your background and the kind of support you like to give. Shown at the top of your profile.</p>
+				{{ wf(form.bio, help='Markdown is supported: **bold**, _italic_, [links](https://…) and lists.', attrs={'rows': 8}) }}
+			{% endcall %}
+
+			{% call c.card('Skills and languages', id='sec-skills', cls='pedit-sec') %}
+				<p class="pedit-sec__lead">Pick the skills and languages you are confident enough in to help other members. They power the member directory search.</p>
+				<div class="u-stack u-stack--lg" x-data="peditPicker" x-on:change="recount()">
+					<div class="pedit-picker__head">
+						<div class="ui-search">{{ c.icon('search') }}<label class="sr-only" for="pedit-filter">Filter skills and languages</label><input class="ui-input ui-input--sm" id="pedit-filter" type="search" placeholder="Filter skills and languages" x-model="q" autocomplete="off"></div>
+						<span class="u-text-sm u-muted" aria-live="polite"><span x-text="count">{{ selected_skill_names|length + selected_language_names|length }}</span> selected</span>
+					</div>
+					{%- for category, names in skill_groups %}
+					<fieldset class="pedit-group" x-show="groupVisible($el)">
+						<legend>{{ category }}</legend>
+						<div class="pedit-chips">
+							{%- for skill in names %}
+							<label class="pedit-chip" data-name="{{ skill|lower }}" x-show="matches($el.dataset.name)"><input type="checkbox" name="skills" value="{{ skill }}"{% if skill in selected_skill_names %} checked{% endif %}><span>{{ skill }}</span></label>
+							{%- endfor %}
+						</div>
+					</fieldset>
+					{%- endfor %}
+					<fieldset class="pedit-group" x-show="groupVisible($el)">
+						<legend>Languages</legend>
+						<div class="pedit-chips">
+							{%- for language in form.languages.choices %}
+							<label class="pedit-chip" data-name="{{ language|lower }}" x-show="matches($el.dataset.name)"><input type="checkbox" name="languages" value="{{ language }}"{% if language in selected_language_names %} checked{% endif %}><span>{{ language }}</span></label>
+							{%- endfor %}
+						</div>
+					</fieldset>
 				</div>
-				<div class="row">
-					<h5 class="text-secondary mt-4">National Society</h5>
-					<h4 class='Montserrat'>{{ ns_association }}</h4>
+			{% endcall %}
+
+			{% call c.card('Photo', id='sec-photo', cls='pedit-sec') %}
+				<div class="pedit-photo">
+					{{ c.avatar(full_name, profile_picture, 96) }}
+					<div class="pedit-file">
+						<label class="ui-label" for="{{ form.picture.id }}">Upload a new photo</label>
+						{{ form.picture(accept='image/png,image/jpeg', **{'aria-describedby': form.picture.id ~ '-help' ~ (' ' ~ form.picture.id ~ '-error' if form.picture.errors else '')}) }}
+						<span class="ui-help" id="{{ form.picture.id }}-help">PNG or JPEG, at most 1000 px wide or high. {% if not admin_edit %}You can also use your Slack photo from the menu on your profile.{% endif %}</span>
+						{%- if form.picture.errors %}<span class="ui-error" id="{{ form.picture.id }}-error">{{ c.icon('alert', size='sm') }}{{ form.picture.errors|join(' ') }}</span>{% endif %}
+					</div>
 				</div>
-				<a href="{{ url_for('users.change_password') }}"><button class='btn btn-outline-secondary mt-5 w-100'>Change Password</button></a>
+			{% endcall %}
+
+			{%- if not admin_edit %}
+			{% call c.card('Privacy', id='sec-privacy', cls='pedit-sec') %}
+				<label class="pedit-switch" for="{{ form.private_profile.id }}">
+					{{ form.private_profile(**{'aria-describedby': 'pedit-private-help'}) }}
+					<span class="u-stack u-stack--xs">
+						<span class="u-medium">Make my profile private</span>
+						<span class="ui-help" id="pedit-private-help">Only signed-in SIMS members can see it. It is hidden from the public member list and search engines are asked not to index it.</span>
+					</span>
+				</label>
+			{% endcall %}
+			{%- endif %}
+
+			<div class="pedit-actions">
+				<span class="pedit-actions__note" x-show="dirty" x-cloak>{{ c.icon('info', size='sm') }} You have unsaved changes</span>
+				{{ c.button('Cancel', href=url_for('users.view_profile', id=edit_user.id) if admin_edit else url_for('users.profile'), variant='ghost') }}
+				<button class="ui-btn ui-btn--primary" type="submit" name="submit" value="Update Profile">{{ c.icon('check') }}<span>Save profile</span></button>
 			</div>
-
-		</div>
-		<div class="col mx-4">
-			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light rounded-3 border border-3" novalidate>
-				{{ form.hidden_tag() }}
-				<div class="row">
-					<h4 class="text-danger pb-3 Montserrat">Required Fields</h4>
-					  <div class="col-md-6">
-						<div class="pb-4">
-							{{ form.firstname.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.firstname.errors %}
-								{{ form.firstname(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.firstname.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.firstname(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					  </div>
-					<div class="col">
-						<div class="pb-4">
-							{{ form.lastname.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.lastname.errors %}
-								{{ form.lastname(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.lastname.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.lastname(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-md-6">
-						<div class="pb-4">
-							{{ form.email.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.email.errors %}
-								{{ form.email(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.email.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.email(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-					<div class="col">
-						<div class="pb-4">
-							{{ form.ns_id.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.ns_id.errors %}
-								{{ form.ns_id(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.ns_id.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.ns_id(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-				</div>
-				<div class='row'>
-					<div class='col'>
-						<div class="pb-4">
-							{{ form.slack_id.label(class="form-control-label pb-2 text-danger") }} <span class='text-secondary' tabindex="0" data-bs-toggle="tooltip" title="Get your Slack ID by opening the Slack desktop app, clicking on your avatar at the very top right of the window, click 'Profile', then the three dots and click 'Copy Member ID'">ⓘ</span>
-							
-							{% if form.slack_id.errors %}
-								{{ form.slack_id(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.slack_id.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.slack_id(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-				<div class='col'>
-				</div>
-				</div>
-				
-				<hr class="bg-danger border-3 border-top border-danger" />
-				
-				<div class="row">
-					<h4 class="text-secondary Montserrat py-3">Optional Fields</h4>
-					<div class="col-md-6">
-						<div class="pb-4">
-							{{ form.job_title.label(class="form-control-label pb-2 text-secondary") }}
-							
-							{% if form.job_title.errors %}
-								{{ form.job_title(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.job_title.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.job_title(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-					<div class="col">
-						<div class="pb-4">
-						{{ form.unit.label(class="form-control-label pb-2 text-secondary") }} <span class='text-secondary' tabindex="0" data-bs-toggle="tooltip" title="The team you belong to within your NS or organization.">ⓘ</span>
-						
-						{% if form.unit.errors %}
-							{{ form.unit(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in form.unit.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ form.unit(class="form-control form-control-lg") }}
-						{% endif %}
-						</div>
-					</div>
-				</div>
-				
-				<div class="row">
-					<div class="pb-4">
-						{{ form.linked_in.label(class="form-control-label pb-2 text-secondary") }} <span class='text-secondary' tabindex="0" data-bs-toggle="tooltip" title="Get your ID by going to your profile on LinkedIn and take everything after 'linkedin.com/in/'. For example, 'linkedin.com/in/YOUR-ID-HERE'">ⓘ</span>
-						
-						{% if form.linked_in.errors %}
-							{{ form.linked_in(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in form.linked_in.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ form.linked_in(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="col">
-						<div class="pb-4">
-							{{ form.github.label(class="form-control-label pb-2 text-secondary") }}
-							
-							{% if form.github.errors %}
-								{{ form.github(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.github.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.github(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-				</div>
-				
-				<div class="row">
-					<div class="col-md-3">
-						<div class="pb-4">
-							{{ form.messaging_number_country_code.label(class="form-control-label pb-2 text-secondary") }}
-							
-							{% if form.messaging_number_country_code.errors %}
-								{{ form.messaging_number_country_code(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.messaging_number_country_code.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.messaging_number_country_code(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-					<div class="col">
-						<div class="pb-4">
-							{{ form.messaging_number.label(class="form-control-label pb-2 text-secondary") }}
-							
-							{% if form.messaging_number.errors %}
-								{{ form.messaging_number(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.messaging_number.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.messaging_number(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-				</div>
-				
-				<div class="row">
-
-						<div class="pb-4">
-							{{ form.bio.label(class="form-control-label pb-2 text-secondary" ) }}
-							
-							{% if form.bio.errors %}
-								{{ form.bio(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.bio.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.bio(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					
-				</div>
-				
-				<hr class="bg-danger border-3 border-top border-danger" />
-				
-				<div class="row mt-2">
-					<h4 class='text-secondary Montserrat py-3'>Skills and Languages</h4>
-					<div class="alert alert-light border mt-1 mb-4" role="alert">Select the skills and languages that you feel confident enough with to be a resource for other SIMS members who may be in need of assistance.</div>
-					
-					<div class="col-md-6">
-						<div class="">
-							<label class="form-label fw-bold text-dark">Skills</label>
-							{% for skill in form.skills.choices %}
-							<div class="form-check">
-								<input type="checkbox" class="form-check-input" id="skill-{{ skill }}" name="skills" value="{{ skill }}" {% if skill in selected_skill_names %}checked{% endif %}>
-								<label class="form-check-label text-dark" for="skill-{{ skill }}">{{ skill }}</label>
-							</div>
-							{% endfor %}
-						</div>
-					</div>
-
-					<div class="col-md-6">
-						<div class="">
-							<label class="form-label fw-bold text-dark">Languages</label>
-							{% for language in form.languages.choices %}
-							<div class="form-check">
-								<input type="checkbox" class="form-check-input" id="language-{{ language }}" name="languages" value="{{ language }}" {% if language in selected_language_names %}checked{% endif %}>
-								<label class="form-check-label text-dark" for="language-{{ language }}">{{ language }}</label>
-							</div>
-							{% endfor %}
-						</div>
-					</div>
-				</div>
-				
-				
-				<div class='row'>
-				{{form.profiles}}	
-					
-				{% for profile in profile_types %}
-				<p class='text-dark'>{{profile.name}}</p>
-				{% endfor %}
-				</div>
-				
-				<hr class="bg-danger border-3 border-top border-danger" />
-				
-				<h4 class='text-secondary Montserrat py-3'>Profile Photo</h4>
-				
-				<div class="alert alert-light border mt-1 mb-4" role="alert">Files must be in PNG or JPEG format, and cannot have dimensions that exceed 1000px in height or width.</div>
-				
-				<div class="row">
-
-					<div>
-					  {{ form.picture.label(class="form-control-label pb-2 text-secondary") }}
-					  <input class="form-control" id="{{ form.picture }}" type="file">
-					</div>
-				</div>
-				
-				<hr class="bg-danger border-3 border-top border-danger" />
-				
-				<h4 class='text-secondary Montserrat py-3'>Profile Visibility</h4>
-				<div class="alert alert-light border mt-1 mb-4" role="alert">Checking this box hides your profile to public viewers, prevents search engines from indexing your information, and only allows logged-in members to see your information.</div>
-				<div class="row">
-				
-					<div class="pb-2">
-						{{ form.private_profile(class="form-check-input") }}
-						{{ form.private_profile.label(class="form-check-label text-secondary") }}
-					</div>
-				</div>
-				<br>
-				<hr>
-				{{ form.submit(class="btn btn-danger") }}
-			</form>
-		</div>
+		</form>
 	</div>
 </div>
 {% endblock content %}

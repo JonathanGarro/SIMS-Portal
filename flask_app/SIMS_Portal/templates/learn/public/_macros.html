@@ -1,0 +1,108 @@
+{#- Reader macros (learn/public.py pages). Import with context:
+    {% import "learn/public/_macros.html" as r with context %}  -#}
+{% import "v2/components.html" as c %}
+
+{#- Topic icon tile in the topic's hue (decorative: the topic name is always next to it). -#}
+{%- macro topic_ic(category, small=false) -%}
+<span class="learn-topic-ic{% if small %} learn-topic-ic--sm{% endif %}" data-hue="{{ topic_hue(category) }}" aria-hidden="true">{{ c.icon(topic_icon(category)) }}</span>
+{%- endmacro -%}
+
+{#- Visitors' breadcrumb trail (members have it in the top bar). items: [(label, href)] -#}
+{%- macro crumbs(items) -%}
+{%- if not current_user.is_authenticated %}
+<nav aria-label="Breadcrumb"><ol class="learn-crumbs">
+	{%- for label, href in items %}
+	<li>{% if href %}<a href="{{ href }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>
+	{%- endfor %}
+</ol></nav>
+{%- endif %}
+{%- endmacro -%}
+
+{#- One row in an article list ("Recently updated", topic and tag pages). -#}
+{%- macro list_row(article, note=none, badge=true, show_topic=true) -%}
+<li data-read-slug="{{ article.slug }}">
+	{{ topic_ic(article.category, small=true) }}
+	<a class="t ui-stretched" href="{{ url_for('learn.article', slug=article.slug) }}">{{ article.title }}</a>
+	<span class="sub">
+		{%- if show_topic and article.category %}<span>{{ article.category.name }}</span>{% endif %}
+		<span>{{ article.type_label }}</span>
+		{%- if article.authors %}<span>{{ short_names(article) }}</span>{% endif %}
+		<span>{{ article.reading_minutes }} min read</span>
+		{%- if article.visibility == 'members' %}<span>{{ c.icon('lock', size='sm') }} Members</span>{% endif %}
+		{%- if note %}<span>{{ note }}</span>{% endif %}
+	</span>
+	{%- if article.last_published_at %}
+	<time datetime="{{ iso_date(article.last_published_at) }}">{{ short_day(article.last_published_at) }}
+		{%- if badge %}{% if is_new(article) %}{{ c.badge('New', tone='info') }}{% else %}{{ c.badge('Updated') }}{% endif %}{% endif %}</time>
+	{%- endif %}
+</li>
+{%- endmacro -%}
+
+{#- A learning path card. p: public.path_view(...) -#}
+{%- macro path_card(p, level=3) -%}
+<article class="ui-card ui-card--link learn-path" data-path-slugs="{{ p['items']|map(attribute='article.slug')|join(' ') }}">
+	{{ topic_ic(p.category) }}
+	<h{{ level }}><a class="ui-stretched" href="{{ p.href }}">{{ p.path.title }}</a></h{{ level }}>
+	{%- if p.path.summary %}<p>{{ p.path.summary }}</p>{% endif %}
+	<div class="bar" role="img" aria-label="Guides read on this device: 0 of {{ p.count }}" data-path-bar hidden>
+		{%- for item in p['items'] %}<span data-slug="{{ item.article.slug }}"></span>{% endfor %}
+	</div>
+	<div class="foot"><span>{{ plural(p.count, 'guide') }} · about {{ minutes_label(p.minutes) }}</span><span data-path-status></span></div>
+</article>
+{%- endmacro -%}
+
+{#- A topic card for the home page: two recent articles stay separately focusable. -#}
+{%- macro topic_card(t, level=3) -%}
+<article class="ui-card ui-card--link learn-topic">
+	{{ topic_ic(t.category) }}
+	<h{{ level }}><a class="ui-stretched" href="{{ url_for('learn.topic', slug=t.category.slug) }}">{{ t.category.name }}</a> {{ c.count(t.count) }}</h{{ level }}>
+	{%- if t.category.description %}<p>{{ t.category.description }}</p>{% endif %}
+	{%- if t.top %}
+	<ul>{% for a in t.top %}<li><a href="{{ url_for('learn.article', slug=a.slug) }}">{{ a.title }}</a></li>{% endfor %}</ul>
+	{%- endif %}
+</article>
+{%- endmacro -%}
+
+{#- A related-guide card with its reason ("Also about QGIS", "Same topic"). -#}
+{%- macro article_card(article, reason=none, level=3) -%}
+<article class="ui-card ui-card--link learn-card">
+	<div class="u-cluster">{{ topic_ic(article.category, small=true) }}<span class="u-overline">{{ reason or article.type_label }}</span></div>
+	<h{{ level }}><a class="ui-stretched" href="{{ url_for('learn.article', slug=article.slug) }}">{{ article.title }}</a></h{{ level }}>
+	{%- if article.summary %}<p>{{ article.summary }}</p>{% endif %}
+	<div class="meta"><span>{{ article.reading_minutes }} min read</span>{% if article.last_published_at %}<span>Updated {{ article.last_published_at.strftime('%b %Y') }}</span>{% endif %}</div>
+</article>
+{%- endmacro -%}
+
+{#- A product card (portfolio look) with what it was made with. info: public.product_card_info(...) -#}
+{%- macro product(info, made_with=none) -%}
+{%- set p = info.product -%}
+<article class="ui-card ui-card--link learn-pcard">
+	<div class="learn-pcard__thumb">
+		<span class="learn-pcard__tile">{{ c.icon('image') }}<span>{{ p.type or 'Product' }}</span></span>
+		{%- if info.thumb %}<img src="{{ info.thumb }}" alt="" loading="lazy" decoding="async" onerror="this.remove()">{% endif %}
+	</div>
+	<div class="learn-pcard__body">
+		<span class="u-overline u-truncate">{{ p.type or 'Product' }}{% if info.emergency %} · {{ info.emergency.emergency_name }}{% endif %}</span>
+		<h3><a class="ui-stretched" href="{{ info.href }}">{{ p.title }}</a></h3>
+		{%- if made_with %}<span class="learn-pcard__meta">{{ c.icon('book', size='sm') }}Made with: {{ made_with.title }}</span>{% endif %}
+	</div>
+</article>
+{%- endmacro -%}
+
+{#- Sort and type filters for a list page: plain links (work without JS, shareable). -#}
+{%- macro list_filters(endpoint, slug, sort, sorts, article_type, types, total) -%}
+<div class="learn-filters">
+	<div class="u-cluster" role="group" aria-label="Filter by type">
+		{{ c.chip('All types', pressed=not article_type, n=total, href=url_for(endpoint, slug=slug, sort=sort if sort != 'updated' else none)) }}
+		{%- for key, label in type_labels.items() if types.get(key) %}
+		{{ c.chip(label, pressed=article_type == key, n=types[key], href=url_for(endpoint, slug=slug, type=key, sort=sort if sort != 'updated' else none)) }}
+		{%- endfor %}
+	</div>
+	<div class="u-cluster learn-sort" role="group" aria-label="Sort">
+		<span class="u-text-sm u-muted">Sort:</span>
+		{%- for key, label in sorts.items() %}
+		<a class="learn-sort__link" href="{{ url_for(endpoint, slug=slug, type=article_type, sort=key if key != 'updated' else none) }}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>
+		{%- endfor %}
+	</div>
+</div>
+{%- endmacro -%}

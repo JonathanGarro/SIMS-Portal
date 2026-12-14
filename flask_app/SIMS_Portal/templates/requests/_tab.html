@@ -1,0 +1,8 @@
+{#- The operations room's Requests tab: the board (swapped by htmx) and the drawer a request
+    opens in (kept outside the board so a refresh never closes it).
+    Needs: emergency, request_board (work_requests.service.board_context). -#}
+{% import 'v2/components.html' as c %}
+{% with oob=false %}{% set ctx = request_board %}{% include 'requests/_board.html' %}{% endwith %}
+{% call c.drawer('rq-drawer', 'Request', wide=true) %}
+<p class="u-muted u-text-sm"><span class="ui-spinner" aria-hidden="true"></span> Loading the request…</p>
+{% endcall %}

@@ -1,0 +1,68 @@
+{#- The gallery: filters (a GET form, live with htmx) and the results. Shared by the public
+    portfolio and the members' portfolio. Context from routes._render_gallery. -#}
+{% import "v2/components.html" as c %}
+{%- set n_selects = [filters.emergency, filters.year, filters.visibility, filters.sort != 'new']|select|list|length %}
+<div class="pf-gallery" x-data="{ more: false }">
+	<form class="pf-filters" role="search" method="get" action="{{ url_for(gallery_endpoint) }}" id="pf-filters"
+	      hx-get="{{ url_for(gallery_endpoint) }}" hx-target="#pf-results" hx-swap="outerHTML" hx-push-url="true"
+	      hx-trigger="input changed delay:300ms from:#pf-filters-q, change" hx-indicator="#pf-busy">
+		<div class="pf-filters__top">
+			<div class="ui-search pf-filters__search">
+				{{ c.icon('search') }}
+				<label class="sr-only" for="pf-filters-q">Search products</label>
+				<input class="ui-input ui-input--sm" type="search" id="pf-filters-q" name="q" value="{{ filters.q }}"
+				       placeholder="{{ 'Search products and emergencies' if public else 'Search products, emergencies, people' }}" autocomplete="off">
+			</div>
+			<div class="pf-filters__end">
+				<span class="ui-spinner ui-indicator" id="pf-busy" aria-hidden="true"></span>
+				<button class="ui-btn ui-btn--secondary ui-btn--sm u-phone-only pf-more-btn" type="button" aria-controls="pf-selects" x-bind:aria-expanded="more ? 'true' : 'false'" aria-expanded="false" x-on:click="more = !more">{{ c.icon('filter') }}<span>Filters</span>{% if n_selects %}{{ c.count(n_selects) }}{% endif %}</button>
+				<fieldset class="pf-seg-field">
+					<legend class="sr-only">Layout</legend>
+					<div class="ui-seg pf-seg">
+						<label><input class="sr-only" type="radio" name="view" value="grid" id="pf-view-grid"{% if filters.view == 'grid' %} checked{% endif %}>{{ c.icon('grid') }}<span>Grid</span></label>
+						<label><input class="sr-only" type="radio" name="view" value="list" id="pf-view-list"{% if filters.view == 'list' %} checked{% endif %}>{{ c.icon('list') }}<span>List</span></label>
+					</div>
+				</fieldset>
+			</div>
+		</div>
+
+		{% include "portfolio/_chips.html" %}
+
+		<div class="pf-selects" id="pf-selects" x-bind:class="more && 'is-open'">
+			<label class="pf-select">
+				<span class="sr-only">Emergency</span>
+				<select class="ui-select ui-select--sm" name="emergency" id="pf-emergency">
+					<option value="">All emergencies</option>
+					{%- for e in emergencies %}
+					<option value="{{ e.id }}"{% if filters.emergency == e.id %} selected{% endif %}>{{ e.emergency_name }}</option>
+					{%- endfor %}
+				</select>
+			</label>
+			<label class="pf-select pf-select--narrow">
+				<span class="sr-only">Year</span>
+				<select class="ui-select ui-select--sm" name="year" id="pf-year">
+					<option value="">Any year</option>
+					{%- for y in years %}<option value="{{ y }}"{% if filters.year == y %} selected{% endif %}>{{ y }}</option>{% endfor %}
+				</select>
+			</label>
+			{%- if not public %}
+			<label class="pf-select pf-select--narrow">
+				<span class="sr-only">Visibility</span>
+				<select class="ui-select ui-select--sm" name="visibility" id="pf-visibility">
+					<option value="">Any visibility</option>
+					{%- for key, label in visibilities.items() %}<option value="{{ key }}"{% if filters.visibility == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+				</select>
+			</label>
+			{%- endif %}
+			<label class="pf-select pf-select--narrow pf-select--end">
+				<span class="u-muted u-text-sm">Sort</span>
+				<select class="ui-select ui-select--sm" name="sort" id="pf-sort">
+					{%- for key, (label, _) in sorts.items() %}<option value="{{ key }}"{% if filters.sort == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+				</select>
+			</label>
+			<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Apply filters</button></noscript>
+		</div>
+	</form>
+
+	{% include "portfolio/_results.html" %}
+</div>

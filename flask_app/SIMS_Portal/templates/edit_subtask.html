@@ -1,32 +1,25 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Admin', url_for('portal_admin.admin_inbox')), ('Checklists', url_for('checklists.manage_checklist')), ('Edit sub-task', none)]) }}{% endblock %}
+
 {% block content %}
-<div class="container mt-5">
-    <h2>Edit Sub-Task</h2>
-    <form method="POST">
-        {{ form.hidden_tag() }}
-        <div class="mb-3">
-            {{ form.name.label(class="form-label") }}
-            {{ form.name(class="form-control") }}
-            {% for error in form.name.errors %}
-                <div class="text-danger small">{{ error }}</div>
-            {% endfor %}
-        </div>
-        <div class="mb-3">
-            {{ form.description.label(class="form-label") }}
-            {{ form.description(class="form-control") }}
-            {% for error in form.description.errors %}
-                <div class="text-danger small">{{ error }}</div>
-            {% endfor %}
-        </div>
-        <div class="mb-3">
-            {{ form.task_url.label(class="form-label") }}
-            {{ form.task_url(class="form-control") }}
-            {% for error in form.task_url.errors %}
-                <div class="text-danger small">{{ error }}</div>
-            {% endfor %}
-        </div>
-        {{ form.submit(class="btn btn-primary") }}
-        <a href="{{ url_for('checklists.manage_checklist') }}" class="btn btn-secondary">Cancel</a>
-    </form>
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Edit sub-task', eyebrow='Checklists') %}{% endcall %}
+	{% call c.card() %}
+	<form method="POST" class="adm-form" novalidate>
+		{{ form.hidden_tag() }}
+		{{ adm.wtf_field(form.name, required=true) }}
+		{{ adm.wtf_field(form.description) }}
+		{{ adm.wtf_field(form.task_url, help='A link to guidance for this task, if there is one.') }}
+		<div class="u-cluster">
+			{{ form.submit(class='ui-btn ui-btn--primary') }}
+			{{ c.button('Cancel', href=url_for('checklists.manage_checklist'), variant='ghost') }}
+		</div>
+	</form>
+	{% endcall %}
 </div>
-{% endblock content %}
+{% endblock %}

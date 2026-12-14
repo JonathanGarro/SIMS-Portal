@@ -3,7 +3,9 @@ from flask import current_app
 from itsdangerous import URLSafeTimedSerializer as Serializer
 from datetime import datetime
 from flask_login import UserMixin
+from sqlalchemy import event
 from sqlalchemy.sql import func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.hybrid import hybrid_property
 import requests
 
@@ -87,6 +89,175 @@ class JobRun(db.Model):
 
 	def __repr__(self):
 		return f"JobRun({self.job_id}, {self.trigger}, {self.status})"
+
+class Job(db.Model):
+	"""A background job in the Postgres-backed queue (see SIMS_Portal/jobs). Workers claim
+	rows with SELECT ... FOR UPDATE SKIP LOCKED, so several can run side by side."""
+	__tablename__ = 'job'
+	__table_args__ = (
+		db.Index('ix_job_claim', 'queue', 'status', 'run_at'),
+		db.UniqueConstraint('idempotency_key', name='uq_job_idempotency_key'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	name = db.Column(db.String(100), nullable=False)  # registered task name
+	queue = db.Column(db.String(50), nullable=False, server_default='default')
+	payload = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"))  # keyword arguments
+	status = db.Column(db.String(20), nullable=False, server_default='queued')  # queued, running, succeeded, failed, cancelled
+	attempts = db.Column(db.Integer, nullable=False, server_default='0')
+	max_attempts = db.Column(db.Integer, nullable=False, server_default='5')
+	run_at = db.Column(db.DateTime, nullable=False)  # UTC; not before this
+	idempotency_key = db.Column(db.String(200))  # a second enqueue with the same key returns this job
+	locked_at = db.Column(db.DateTime)  # UTC; when a worker claimed it
+	locked_by = db.Column(db.String(100))  # worker id (host:pid)
+	last_error = db.Column(db.Text)
+	result = db.Column(JSONB)  # what the task returned, if JSON-friendly (counts, ids)
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	finished_at = db.Column(db.DateTime)  # UTC
+
+	def __repr__(self):
+		return f"Job({self.id}, {self.name}, {self.status}, attempt {self.attempts}/{self.max_attempts})"
+
+
+class ProductAsset(db.Model):
+	"""A file the Portal stores for a product (the original upload, its cover), by storage key."""
+	__tablename__ = 'product_asset'
+	__table_args__ = (db.Index('ix_product_asset_product_id_kind', 'product_id', 'kind'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False)
+	kind = db.Column(db.String(20), nullable=False)  # 'original' or 'cover'
+	storage_key = db.Column(db.String(500), nullable=False)  # key in the storage backend (S3 key or local path)
+	filename = db.Column(db.String(300))  # the name the member uploaded it under
+	content_type = db.Column(db.String(150))
+	size_bytes = db.Column(db.BigInteger)
+	width = db.Column(db.Integer)
+	height = db.Column(db.Integer)
+	source = db.Column(db.String(20))  # covers: 'uploaded' by the member or 'generated'
+	# the version this file belongs to ('original' and 'source' files); empty means version 1
+	# of a product that has never had a second version (see library/versions.py)
+	version_id = db.Column(db.Integer, db.ForeignKey('product_version.id', ondelete='CASCADE'), index=True)
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductAsset({self.product_id}, {self.kind}, {self.storage_key})"
+
+
+class ProductReviewEvent(db.Model):
+	"""
+	One step in a product's public-sharing review (SIMS_Portal/portfolios/reviews.py):
+	the member asking again after changes, or a reviewer's decision with its reason.
+	"""
+	__tablename__ = 'product_review_event'
+	__table_args__ = (db.Index('ix_product_review_event_product_id_created_at', 'product_id', 'created_at'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False)
+	action = db.Column(db.String(20), nullable=False)  # 'requested', 'resubmitted', 'approved' or 'rejected'
+	actor_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))  # reviewer or member
+	reason = db.Column(db.String(50))  # rejections: a key of reviews.REJECT_REASONS
+	note = db.Column(db.Text)  # the reviewer's explanation, or the member's note on what changed
+	waited_seconds = db.Column(db.Integer)  # decisions: how long the request waited for it
+	via = db.Column(db.String(20), nullable=False, server_default='web')  # 'web' or 'slack'
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductReviewEvent({self.product_id}, {self.action}, {self.actor_id})"
+
+
+class ProductVersion(db.Model):
+	"""
+	One version of a product's file. Products start with none (their file is version 1);
+	the first "upload new version" records version 1 from what is there, then version 2.
+	The product keeps its id and URL; downloads serve the newest version's file.
+	"""
+	__tablename__ = 'product_version'
+	__table_args__ = (db.UniqueConstraint('product_id', 'number', name='uq_product_version_number'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False)
+	number = db.Column(db.Integer, nullable=False)
+	note = db.Column(db.Text)  # the changelog entry ("fixed the legend")
+	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductVersion({self.product_id}, v{self.number})"
+
+
+class ProductTemplate(db.Model):
+	"""
+	A product offered for reuse in the template library: a map layout, a QGIS or ArcGIS
+	project, a report or infographic template, a dashboard, a script. Its files are the
+	product's ('original' and 'source' assets, by version). Members-only unless an admin
+	makes it public (for openly licensed templates).
+	"""
+	__tablename__ = 'product_template'
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False, unique=True)
+	software = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	hazards = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	regions = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	languages = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	tags = db.Column(JSONB, nullable=False, default=list, server_default=db.text("'[]'::jsonb"))
+	license = db.Column(db.String(100))
+	usage_notes = db.Column(db.Text)
+	public = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	updated_at = db.Column(db.DateTime, onupdate=func.now())
+
+	def __repr__(self):
+		return f"ProductTemplate({self.product_id})"
+
+
+class ProductLineage(db.Model):
+	"""`product_id` was made from `source_id` (a template or an earlier product)."""
+	__tablename__ = 'product_lineage'
+	__table_args__ = (
+		db.UniqueConstraint('product_id', 'source_id', name='uq_product_lineage_pair'),
+		db.CheckConstraint('product_id <> source_id', name='ck_product_lineage_not_self'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	product_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False, index=True)
+	source_id = db.Column(db.Integer, db.ForeignKey('portfolio.id', ondelete='CASCADE'), nullable=False, index=True)
+	created_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"ProductLineage({self.product_id} <- {self.source_id})"
+
+
+class NotificationLog(db.Model):
+	"""One notification sent (or skipped) through SIMS_Portal/notifications."""
+	__tablename__ = 'notification_log'
+	__table_args__ = (db.Index('ix_notification_log_user_id_created_at', 'user_id', 'created_at'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+	kind = db.Column(db.String(50), nullable=False)
+	channel = db.Column(db.String(20), nullable=False)  # 'slack', 'email' or 'none'
+	status = db.Column(db.String(20), nullable=False)  # 'sent', 'skipped' or 'failed'
+	error = db.Column(db.Text)  # why it was skipped or failed
+	job_id = db.Column(db.Integer)  # the queue job that delivered it (no FK: jobs are pruned)
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"NotificationLog({self.user_id}, {self.kind}, {self.channel}, {self.status})"
+
+
+class NotificationPreference(db.Model):
+	"""How a member wants to hear about one kind of notification ('*' = every kind)."""
+	__tablename__ = 'notification_preference'
+	__table_args__ = (db.UniqueConstraint('user_id', 'kind', name='uq_notification_preference_user_kind'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
+	kind = db.Column(db.String(50), nullable=False, server_default='*')
+	channel = db.Column(db.String(20), nullable=False)  # 'auto', 'slack', 'email' or 'none'
+
 
 class Log(db.Model):
 	__tablename__ = 'log'
@@ -236,6 +407,8 @@ class User(db.Model, UserMixin):
 	# (set on registration, reset, change, or logging in with a long-enough one).
 	# Existing accounts start False and are sent to change it; see password_policy.py.
 	password_compliant = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+	# 'v1' (classic) or 'v2' (2.0) Portal, from the switch in either UI; NULL = the site default
+	ui_version = db.Column(db.String(2))
 
 	ns_id = db.Column(db.Integer, db.ForeignKey('nationalsociety.ns_go_id'))
 
@@ -371,6 +544,9 @@ class Emergency(db.Model):
 	dropbox_url = db.Column(db.String)
 	trello_url = db.Column(db.String)
 	github_repo = db.Column(db.String)
+	# when it was last closed out (set whenever the status becomes 'Closed', cleared if it
+	# reopens); coordinator rights end a set time after it (see permissions.py)
+	closed_at = db.Column(db.DateTime)
 
 	emergency_type_id = db.Column(db.Integer, db.ForeignKey('emergencytype.id'))
 
@@ -402,6 +578,13 @@ class Emergency(db.Model):
 	def __repr__(self):
 		return f"Emergency('{self.emergency_name}','{self.emergency_glide}','{self.emergency_go_id}','{self.emergency_location_id}','{self.emergency_type_id}','{self.emergency_review_id}','{self.activation_details}','{self.emergency_type_id}')"
 
+@event.listens_for(Emergency.emergency_status, 'set')
+def _record_closeout(emergency, value, oldvalue, initiator):
+	if value == 'Closed' and oldvalue != 'Closed':
+		emergency.closed_at = datetime.utcnow()
+	elif value != 'Closed':
+		emergency.closed_at = None
+
 class EmergencyType(db.Model):
 	__tablename__ = 'emergencytype'
 
@@ -430,6 +613,9 @@ class Portfolio(db.Model):
 	collaborator_ids = db.Column(db.String(200))
 	approver_id = db.Column(db.Integer)
 	approver_message = db.Column(db.Text)
+	# when public sharing was last asked for (a resubmission after changes); empty means
+	# at upload, so the review wait runs from created_at
+	review_requested_at = db.Column(db.DateTime)
 	km_article_id = db.Column(db.Integer) # this has been retired as we moved away from int for documentation ID
 	learning_site_url = db.Column(db.String(1000)) # this has replaced the km_article_id
 
@@ -561,3 +747,124 @@ class AssignmentSubTask(db.Model):
     created_at = db.Column(db.DateTime, server_default=func.now())
     updated_at = db.Column(db.DateTime, onupdate=func.now())
 
+
+
+class ApiToken(db.Model):
+	"""A member's personal API token for /api/v1 (see SIMS_Portal/api/tokens.py).
+
+	Only a SHA-256 hash of the token is stored; the token itself is shown once, when
+	it is created. `scopes` is a space-separated list (read, contacts, write)."""
+	__tablename__ = 'api_token'
+	__table_args__ = (
+		db.Index('ix_api_token_token_hash', 'token_hash', unique=True),
+		db.Index('ix_api_token_user_id', 'user_id'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+	name = db.Column(db.String(100), nullable=False)
+	token_prefix = db.Column(db.String(20), nullable=False)  # first characters, to recognise it in lists
+	token_hash = db.Column(db.String(64), nullable=False)
+	scopes = db.Column(db.String(200), nullable=False)
+	created_at = db.Column(db.DateTime, server_default=func.now())
+	expires_at = db.Column(db.DateTime, nullable=False)  # UTC
+	last_used_at = db.Column(db.DateTime)  # UTC
+	revoked_at = db.Column(db.DateTime)  # UTC
+
+	owner = db.relationship('User', backref=db.backref('api_tokens', lazy='dynamic'))
+
+	@property
+	def scope_list(self):
+		return [s for s in (self.scopes or '').split() if s]
+
+	def __repr__(self):
+		return f"ApiToken({self.id}, user {self.user_id}, {self.token_prefix})"
+
+
+class SlackMessage(db.Model):
+	"""An interactive Slack message the Portal sent (see SIMS_Portal/slack), so a decision taken
+	from one copy (a coordinator approving a product) can update every copy in place.
+
+	`ref` names what the buttons act on ('product_review:42', 'member_approval:17'); every
+	coordinator's copy of the same request shares it. `resolved_text` is the outcome shown once
+	someone has acted ("Approved by K. Example"), so a later click can say it is already done."""
+	__tablename__ = 'slack_message'
+	__table_args__ = (
+		db.UniqueConstraint('channel', 'ts', name='uq_slack_message_channel_ts'),
+		db.Index('ix_slack_message_ref', 'ref'),
+	)
+
+	id = db.Column(db.Integer, primary_key=True)
+	ref = db.Column(db.String(100), nullable=False)
+	user_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='CASCADE'))  # the recipient
+	channel = db.Column(db.String(40), nullable=False)  # the DM (D...) or channel id Slack answered with
+	ts = db.Column(db.String(40), nullable=False)  # Slack's message timestamp: its id within the channel
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	resolved_at = db.Column(db.DateTime)  # UTC
+	resolved_by_id = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	resolved_text = db.Column(db.Text)
+
+	def __repr__(self):
+		return f"SlackMessage({self.ref}, {self.channel}, {self.ts})"
+
+
+class GoEventCache(db.Model):
+	"""A cached snapshot of one IFRC GO event, kept fresh by the GO sync job (SIMS_Portal/go).
+
+	Pages read this table only; they never call GO. `event` is the normalised event
+	(name, countries, appeals, key figures, field report count), `documents` the GO
+	documents for it (featured documents, appeal documents, situation reports).
+	`etag` / `last_modified` make the next fetch conditional; `failures` and
+	`next_attempt_at` back the sync off while GO is failing for this event."""
+	__tablename__ = 'go_event_cache'
+
+	id = db.Column(db.Integer, primary_key=True)
+	go_event_id = db.Column(db.Integer, nullable=False, unique=True)
+	event = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"))
+	documents = db.Column(JSONB, nullable=False, server_default=db.text("'[]'::jsonb"))
+	etag = db.Column(db.String(200))
+	last_modified = db.Column(db.String(100))
+	fetched_at = db.Column(db.DateTime)  # UTC; last time GO sent data (200)
+	checked_at = db.Column(db.DateTime)  # UTC; last successful check (200 or 304)
+	last_error = db.Column(db.Text)
+	failures = db.Column(db.Integer, nullable=False, server_default='0')  # consecutive failed syncs
+	next_attempt_at = db.Column(db.DateTime)  # UTC; no sync before this while backing off
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+
+	def __repr__(self):
+		return f"GoEventCache({self.go_event_id}, fetched {self.fetched_at})"
+
+
+class EmergencySetupStep(db.Model):
+	"""One setup step of an emergency started from the activation wizard (Slack channel,
+	GitHub repo, Dropbox folder, checklist). Each runs as a job; a failed one can be
+	retried without touching the emergency. See SIMS_Portal/activation."""
+	__tablename__ = 'emergency_setup_step'
+	__table_args__ = (db.UniqueConstraint('emergency_id', 'step', name='uq_emergency_setup_step'),)
+
+	id = db.Column(db.Integer, primary_key=True)
+	emergency_id = db.Column(db.Integer, db.ForeignKey('emergency.id', ondelete='CASCADE'), nullable=False)
+	step = db.Column(db.String(20), nullable=False)  # slack, github, dropbox, checklist
+	status = db.Column(db.String(20), nullable=False, server_default='queued')  # queued, running, retrying, done, failed, skipped
+	options = db.Column(JSONB, nullable=False, server_default=db.text("'{}'::jsonb"))  # e.g. channel name, checklist ids
+	detail = db.Column(db.Text)  # what happened, in words (shown on the setup panel)
+	result_url = db.Column(db.String(500))  # link to what was made
+	job_id = db.Column(db.Integer)  # the last job that ran it
+	started_by = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'))
+	created_at = db.Column(db.DateTime, nullable=False, server_default=func.now())
+	updated_at = db.Column(db.DateTime, onupdate=func.now())
+
+	def __repr__(self):
+		return f"EmergencySetupStep({self.emergency_id}, {self.step}, {self.status})"
+
+
+# requests (docs/v2/11-requests.md): their own module, registered here with the rest
+from SIMS_Portal.work_requests.models import (  # noqa: E402,F401
+	RequestIntakeLink, WorkRequest, WorkRequestAssignee, WorkRequestEvent, work_request_product,
+)
+
+# Learn articles (docs/v2/learn/): their own module, registered here with the rest
+from SIMS_Portal.learn.models import (  # noqa: E402,F401
+	LearnArticle, LearnArticleAuthor, LearnCategory, LearnEditor, LearnMedia, LearnPath, LearnPathItem,
+	LearnRedirect, LearnReviewEvent, LearnRevision, LearnTag, learn_article_tag,
+)

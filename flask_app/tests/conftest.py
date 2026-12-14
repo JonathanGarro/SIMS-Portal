@@ -12,7 +12,9 @@ Safety rails (all set up before the app package is imported):
     Slack, hitting GO/Molnix, etc.
 """
 import os
+import shutil
 import socket
+import tempfile
 from urllib.parse import urlparse
 
 import pytest
@@ -71,7 +73,6 @@ from tests.seed import seed_database, ADMIN_ID, MEMBER_ID  # noqa: E402
 
 class TestConfig(Config):
 	TESTING = True
-	UPLOAD_IMAGE_REDIRECTS = False  # tests stub boto3.resource; test_upload_links turns it on
 	DEBUG = False
 	SECRET_KEY = 'test-secret-key'
 	SQLALCHEMY_DATABASE_URI = TEST_DATABASE_URL
@@ -84,6 +85,20 @@ class TestConfig(Config):
 	# the test client talks plain http, which never carries Secure cookies
 	SESSION_COOKIE_SECURE = False
 	REMEMBER_COOKIE_SECURE = False
+	# the suite tests the 2.0 pages; test_ui_version.py covers the classic (v1) ones
+	UI_DEFAULT_VERSION = 'v2'
+	# jobs run inline; files go to a throwaway folder; no Slack or email is configured
+	JOBS_EAGER = True
+	STORAGE_BACKEND = 'local'
+	STORAGE_LOCAL_ROOT = tempfile.mkdtemp(prefix='sims-test-storage-')
+	SIMS_PORTAL_SLACK_BOT = None
+	# no Slack app: no Sign in with Slack, no buttons (tests turn these on with monkeypatch)
+	SLACK_TEAM_ID = None
+	SLACK_CLIENT_ID = None
+	SLACK_CLIENT_SECRET = None
+	SLACK_SIGNING_SECRET = None
+	MAIL_SERVER = None
+	SCHEDULER_IN_WORKER = False
 
 
 @pytest.fixture(scope='session')
@@ -106,6 +121,7 @@ def app():
 	with app.app_context():
 		db.session.remove()
 		db.drop_all()
+	shutil.rmtree(TestConfig.STORAGE_LOCAL_ROOT, ignore_errors=True)
 
 
 class _BoundSession(orm.Session):

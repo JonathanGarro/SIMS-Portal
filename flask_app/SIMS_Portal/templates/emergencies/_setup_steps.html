@@ -1,0 +1,36 @@
+{#- The setup steps list (htmx fragment). Polls itself every 3 s while a step is pending.
+    Needs: emergency, setup (activation.steps.setup_summary() or none), labels. -#}
+{% import 'v2/components.html' as c %}
+{%- set tones = {'queued': 'pending', 'running': 'info', 'retrying': 'warning', 'done': 'success', 'failed': 'danger', 'skipped': 'neutral'} -%}
+{%- set words = {'queued': 'Waiting', 'running': 'Working', 'retrying': 'Retrying', 'done': 'Done', 'failed': 'Failed', 'skipped': 'Skipped'} -%}
+{%- set icons = {'queued': 'clock', 'running': 'refresh', 'retrying': 'refresh', 'done': 'checkc', 'failed': 'alert', 'skipped': 'x'} -%}
+<section class="ui-card act-setup" id="act-setup" aria-labelledby="act-setup-h"
+	{%- if setup and setup.pending %} hx-get="{{ url_for('activation.setup_status', id=emergency.id) }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+	<div class="ui-card__head"><h2 class="ui-card__title" id="act-setup-h">Workspace setup</h2>{% if setup and setup.pending %}<span class="ui-spinner" aria-hidden="true"></span>{% endif %}</div>
+	<div class="ui-card__body" aria-live="polite">
+		{%- if not setup %}
+		<p class="u-text-sm u-muted u-m-0">This emergency was not started from the activation wizard, so it has no setup steps. Run one now:</p>
+		{%- endif %}
+		<ul class="act-setup__list">
+			{%- for key, label in labels.items() %}
+			{%- set row = (setup.steps|selectattr('step', 'equalto', key)|first) if setup else none %}
+			{%- set status = row.status if row else 'skipped' %}
+			<li class="act-setup__item is-{{ status }}">
+				<span class="act-setup__label u-medium">{{ label }}</span>
+				{{ c.badge(words[status], tone=tones[status], icon_name=icons[status]) }}
+				<span class="act-setup__detail u-text-sm u-muted">
+					{%- if row and row.detail %}{{ row.detail }}{% elif status == 'queued' %}Queued.{% elif status == 'running' %}Working on it…{% elif not row %}Not set up.{% endif %}
+					{%- if row and row.result_url %} <a href="{{ row.result_url }}" target="_blank" rel="noopener">Open{{ c.icon('external', size='sm') }}<span class="sr-only"> {{ label }} (new tab)</span></a>{% endif %}
+				</span>
+				{%- if status in ('failed', 'skipped', 'retrying') %}
+				<form class="act-setup__action" method="POST" action="{{ url_for('activation.run_step', id=emergency.id, step=key) }}"
+					hx-post="{{ url_for('activation.run_step', id=emergency.id, step=key) }}" hx-target="#act-setup" hx-swap="outerHTML">
+					<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">{{ c.icon('refresh') }}{{ 'Try again' if status != 'skipped' else 'Run now' }}<span class="sr-only">: {{ label }}</span></button>
+				</form>
+				{%- endif %}
+			</li>
+			{%- endfor %}
+		</ul>
+	</div>
+</section>

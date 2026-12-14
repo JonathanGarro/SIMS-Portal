@@ -1,0 +1,67 @@
+{#- Search results (full page include and htmx fragment). kind narrows to one group. -#}
+{%- import "v2/components.html" as c -%}
+{%- set per_group = 5 -%}
+{%- macro hl(text) -%}{{ highlight(text, q) }}{%- endmacro -%}
+<div class="search-results" id="search-results" aria-live="polite">
+{%- if not q %}
+	{{ c.empty_state('Search the portal.', body=('Find emergencies, products, members and acronyms by name.' if current_user.is_authenticated else 'Find public products and acronyms. Log in to search emergencies and members too.'), icon_name='search', page=true) }}
+{%- elif q|length < 2 %}
+	{{ c.empty_state('Type at least two characters.', icon_name='search', page=true) }}
+{%- elif total == 0 %}
+	{% call c.empty_state('No results for “' ~ q ~ '”.', body='Check the spelling, or try a shorter or more general word.', icon_name='search', page=true) %}
+		{%- if not current_user.is_authenticated %}{{ c.button('Log in to search more', href=url_for('users.login', next=request.full_path), size='sm') }}{% endif %}
+	{% endcall %}
+{%- else %}
+	<p class="sr-only">{{ total }} result{{ 's' if total != 1 }} for {{ q }}</p>
+	<nav class="search-chips" aria-label="Filter results">
+		{{ c.chip('All', href=url_for('main.search', q=q), n=total, pressed=not kind) }}
+		{%- for key, label in [('emergencies', 'Emergencies'), ('products', 'Products'), ('members', 'Members'), ('acronyms', 'Acronyms')] %}
+		{%- if results[key] %}{{ c.chip(label, href=url_for('main.search', q=q, type=key), n=results[key]|length, pressed=(kind == key)) }}{% endif %}
+		{%- endfor %}
+	</nav>
+
+	{%- if results.emergencies and kind in (none, 'emergencies') %}
+	<section class="search-group" aria-labelledby="sr-em">
+		{{ c.section_head('Emergencies', level=2, id='sr-em', href=url_for('main.search', q=q, type='emergencies') if not kind and results.emergencies|length > per_group else none, link_label='All ' ~ results.emergencies|length) }}
+		<ul class="ui-list">
+			{%- for e, ns in (results.emergencies if kind else results.emergencies[:per_group]) %}
+			<li><span class="search-row__icon">{{ c.icon('siren') }}</span><span class="search-row__main"><a class="search-row__title" href="{{ url_for('emergencies.view_emergency', id=e.id) }}">{{ hl(e.emergency_name) }}</a><span class="search-row__sub">{{ ns.country_name if ns }}{% if e.emergency_glide %} · <bdi class="u-mono">{{ e.emergency_glide }}</bdi>{% endif %}</span></span><span class="ui-list__end">{{ c.status_pill(e.emergency_status, pulse=false, size='sm') }}</span></li>
+			{%- endfor %}
+		</ul>
+	</section>
+	{%- endif %}
+
+	{%- if results.products and kind in (none, 'products') %}
+	<section class="search-group" aria-labelledby="sr-pr">
+		{{ c.section_head('Products', level=2, id='sr-pr', href=url_for('main.search', q=q, type='products') if not kind and results.products|length > per_group else none, link_label='All ' ~ results.products|length) }}
+		<ul class="ui-list">
+			{%- for p, e in (results.products if kind else results.products[:per_group]) %}
+			<li><span class="search-row__icon">{{ c.icon({'Map': 'map', 'Infographic': 'chart', 'Dashboard': 'dashboard', 'Mobile Data Collection': 'phone'}.get(p.type, 'file')) }}</span><span class="search-row__main"><a class="search-row__title" href="{{ url_for('portfolios.view_portfolio', id=p.id) }}">{{ hl(p.title) }}</a><span class="search-row__sub">{{ p.type }}{% if e %} · {{ e.emergency_name }}{% endif %}{% if p.created_at %} · {{ p.created_at.strftime('%b %Y') }}{% endif %}</span></span>{% if current_user.is_authenticated %}<span class="ui-list__end u-hide-phone">{{ c.visibility_pill(product_visibility(p), size='sm') }}</span>{% endif %}</li>
+			{%- endfor %}
+		</ul>
+	</section>
+	{%- endif %}
+
+	{%- if results.members and kind in (none, 'members') %}
+	<section class="search-group" aria-labelledby="sr-me">
+		{{ c.section_head('Members', level=2, id='sr-me', href=url_for('main.search', q=q, type='members') if not kind and results.members|length > per_group else none, link_label='All ' ~ results.members|length) }}
+		<ul class="ui-list">
+			{%- for u, ns in (results.members if kind else results.members[:per_group]) %}
+			<li>{{ c.person(u.firstname ~ ' ' ~ u.lastname, href=url_for('users.view_profile', id=u.id), src=('/uploads/' ~ u.image_file) if u.image_file and u.image_file != 'default.png' else none, size=32, sub=(u.job_title or '') ~ (' · ' if u.job_title and ns else '') ~ (ns.ns_name if ns else '')) }}</li>
+			{%- endfor %}
+		</ul>
+	</section>
+	{%- endif %}
+
+	{%- if results.acronyms and kind in (none, 'acronyms') %}
+	<section class="search-group" aria-labelledby="sr-ac">
+		{{ c.section_head('Acronyms', level=2, id='sr-ac', href=url_for('main.search', q=q, type='acronyms') if not kind and results.acronyms|length > per_group else none, link_label='All ' ~ results.acronyms|length) }}
+		<ul class="ui-list">
+			{%- for a in (results.acronyms if kind else results.acronyms[:per_group]) %}
+			<li><span class="search-row__icon">{{ c.icon('book') }}</span><span class="search-row__main"><a class="search-row__title" href="{{ url_for('acronym.view_acronym', id=a.id) }}">{{ hl(a.acronym_eng or a.acronym_fra or a.acronym_esp) }}</a><span class="search-row__sub">{{ a.def_eng or a.def_fra or a.def_esp }}</span></span></li>
+			{%- endfor %}
+		</ul>
+	</section>
+	{%- endif %}
+{%- endif %}
+</div>

@@ -1,0 +1,79 @@
+{% extends "layout.html" %}
+{#- Notification settings: a default channel, then each kind on or off and by which channel. -#}
+{% import "v2/components.html" as c %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Your profile', url_for('users.profile')), ('Notifications', none)]) }}{% endblock %}
+
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Notifications', eyebrow='Profile', lead='Choose how the SIMS Portal tells you about things: by Slack direct message, by email, or not at all.') %}{% endcall %}
+
+	{%- if not has_slack and not email_ready %}
+	{{ c.alert("Your profile has no Slack member ID and email isn't set up on the Portal yet, so notifications can't reach you. Add your Slack ID on your profile.", title='Nothing can reach you.', tone='warning') }}
+	{%- elif not email_ready %}
+	{{ c.alert("Email isn't set up on the Portal yet. Until it is, “Email only” means you won't get those messages.", tone='info') }}
+	{%- elif not has_slack %}
+	{{ c.alert("Your profile has no Slack member ID, so messages come by email.", tone='info') }}
+	{%- endif %}
+
+	<form method="POST" action="{{ url_for('notification_settings.save') }}" class="u-stack u-stack--lg">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+		<section class="ui-section">
+			{% call c.card('Default', id='default') %}
+				{%- set current = prefs.get('*', 'auto') %}
+				{% call c.field('For every kind of notification', 'pref-default', help='Each kind below follows this unless you change it.', error=errors.get('*')) %}
+					<select class="ui-select" id="pref-default" name="pref-*" aria-describedby="pref-default-help{{ ' pref-default-error' if errors.get('*') }}"{% if errors.get('*') %} aria-invalid="true"{% endif %}>
+						{%- for value, label in choices.items() %}<option value="{{ value }}"{% if current == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+					</select>
+				{% endcall %}
+			{% endcall %}
+		</section>
+
+		<section class="ui-section">
+			{{ c.section_head('By kind', id='by-kind') }}
+			{% call c.data_table(caption='Notification settings by kind', stack=true) %}
+				<thead><tr><th scope="col">Notification</th><th scope="col">How to tell you</th></tr></thead>
+				<tbody>
+					{%- for kind, label, description in kinds %}
+					{%- set current = prefs.get(kind, follow_default) %}
+					<tr>
+						<td class="is-entity" data-label="Notification">
+							<span class="u-stack u-stack--xs"><label class="u-medium" for="pref-{{ kind }}">{{ label }}</label>{% if description %}<span class="u-text-sm u-muted" id="pref-{{ kind }}-help">{{ description }}</span>{% endif %}</span>
+						</td>
+						<td data-label="How to tell you">
+							<select class="ui-select" id="pref-{{ kind }}" name="pref-{{ kind }}"{% if description %} aria-describedby="pref-{{ kind }}-help"{% endif %}{% if errors.get(kind) %} aria-invalid="true"{% endif %}>
+								<option value="{{ follow_default }}"{% if current == follow_default %} selected{% endif %}>Same as default ({{ choices[prefs.get('*', 'auto')]|lower }})</option>
+								{%- for value, choice in choices.items() %}<option value="{{ value }}"{% if current == value %} selected{% endif %}>{{ choice }}</option>{% endfor %}
+							</select>
+							{%- if errors.get(kind) %}<span class="ui-error">{{ c.icon('alert', size='sm') }}{{ errors.get(kind) }}</span>{% endif %}
+						</td>
+					</tr>
+					{%- endfor %}
+				</tbody>
+			{% endcall %}
+		</section>
+
+		<div class="u-cluster">{{ c.button('Save settings', type='submit', variant='primary', icon_name='check') }}</div>
+	</form>
+
+	<section class="ui-section">
+		{{ c.section_head('Recent notifications', id='recent') }}
+		{%- if recent %}
+		<ul class="ui-list">
+			{%- for n in recent %}
+			<li>
+				<span class="u-stack u-stack--xs">
+					<span class="u-medium">{{ kind_labels.get(n.kind, n.kind) }}</span>
+					<span class="u-text-sm u-muted">{% if n.status == 'sent' %}Sent by {{ 'Slack' if n.channel == 'slack' else 'email' }}{% elif n.status == 'skipped' %}Not sent: {{ n.error or 'no channel could reach you' }}{% else %}Failed{% endif %}</span>
+				</span>
+				<span class="ui-list__end u-text-sm u-muted u-nowrap">{{ n.created_at.strftime('%-d %b %Y') }}</span>
+			</li>
+			{%- endfor %}
+		</ul>
+		{%- else %}
+		{{ c.empty_state('No notifications yet.', body='Messages the Portal sends you are listed here.', icon_name='bell') }}
+		{%- endif %}
+	</section>
+</div>
+{% endblock %}

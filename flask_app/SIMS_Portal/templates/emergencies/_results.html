@@ -1,0 +1,63 @@
+{#- Results of the emergencies list (emergencies_all.html), also returned alone to htmx when
+    a filter changes. The status counts are swapped out of band so the chips stay current. -#}
+{% import 'v2/components.html' as c %}
+{% import 'emergencies/macros.html' as em %}
+<p class="sr-only" role="status">{{ total }} {{ 'emergency' if total == 1 else 'emergencies' }} found.</p>
+{%- if is_htmx is not defined or is_htmx %}
+{%- for key in ['', 'Active', 'Closed'] %}
+<span class="ui-count" id="em-n-{{ key or 'all' }}" hx-swap-oob="true">{{ status_counts.get(key, 0) }}</span>
+{%- endfor %}
+{%- endif %}
+
+{%- if active %}
+<section class="ui-section" aria-labelledby="em-active-h">
+	{{ c.section_head('Active responses', level=2, id='em-active-h') }}
+	<div class="ui-grid ui-grid--cards">
+		{%- for r in active %}
+		{%- set e = r.Emergency %}
+		{{ c.emergency_card(e.emergency_name, url_for('emergencies.view_emergency', id=e.id), status=e.emergency_status,
+			type=r.EmergencyType.emergency_type_name if r.EmergencyType else none,
+			place=r.NationalSociety.country_name if r.NationalSociety else none, go_id=e.emergency_go_id,
+			stats=[(r.people or 0, 'people'), (r.products or 0, 'products')],
+			since=('Day ' ~ ((today - e.created_at).days + 1)) if e.created_at else none) }}
+		{%- endfor %}
+	</div>
+</section>
+{%- endif %}
+
+{%- if others %}
+<section class="ui-section" aria-labelledby="em-past-h">
+	{{ c.section_head('Past responses' if not status or status == 'Closed' else 'Emergencies', level=2, id='em-past-h') }}
+	{% call c.data_table(caption='Past emergency responses, newest first', stack=true) %}
+		<thead><tr>
+			<th scope="col">Emergency</th>
+			<th scope="col">Status</th>
+			<th scope="col">Type</th>
+			<th scope="col">GLIDE</th>
+			<th scope="col" class="is-num">Activated</th>
+			<th scope="col" class="is-num">People</th>
+			<th scope="col" class="is-num">Products</th>
+		</tr></thead>
+		<tbody>
+			{%- for r in others %}
+			{%- set e = r.Emergency %}
+			<tr>
+				<td class="is-entity" data-label="Emergency"><span class="u-stack u-stack--xs"><a href="{{ url_for('emergencies.view_emergency', id=e.id) }}">{{ e.emergency_name }}</a><span class="u-text-xs u-muted">{{ r.NationalSociety.country_name if r.NationalSociety else '' }}</span></span></td>
+				<td data-label="Status">{{ c.status_pill(e.emergency_status, pulse=false) }}</td>
+				<td data-label="Type">{{ r.EmergencyType.emergency_type_name if r.EmergencyType else '' }}</td>
+				<td data-label="GLIDE">{% if e.emergency_glide %}<bdi class="u-mono u-text-xs" dir="ltr">{{ e.emergency_glide }}</bdi>{% endif %}</td>
+				<td class="is-num" data-label="Activated">{% if e.created_at %}<time datetime="{{ e.created_at.date() }}">{{ em.date(e.created_at) }}</time>{% endif %}</td>
+				<td class="is-num" data-label="People">{{ r.people or 0 }}</td>
+				<td class="is-num" data-label="Products">{{ r.products or 0 }}</td>
+			</tr>
+			{%- endfor %}
+		</tbody>
+	{% endcall %}
+</section>
+{%- endif %}
+
+{%- if not active and not others %}
+{% call c.empty_state('No emergencies match.', body='Try a different search, or clear the filters to see every response.', icon_name='search', page=true) %}
+	{{ c.button('Clear filters', href=url_for('emergencies.view_all_emergencies')) }}
+{% endcall %}
+{%- endif %}

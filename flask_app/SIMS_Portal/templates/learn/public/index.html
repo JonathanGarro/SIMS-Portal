@@ -1,0 +1,99 @@
+{% extends "learn/public/_base.html" %}
+{#- Learn home (docs/v2/mockups/learn-index.html): hero with search, learning paths, topics,
+    recently updated, ways in, and guides behind recent products. With ?q= (or while typing,
+    via htmx) the results region replaces the browse sections. -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set noindex = q %}
+{% set description = 'Step-by-step guides, checklists and standards for information management in emergencies, written by SIMS members from real responses.' %}
+{% block reader_head %}
+<script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'WebSite', 'name': site_name, 'url': canonical, 'potentialAction': {'@type': 'SearchAction', 'target': absolute(url_for('learn.search')) ~ '?q={q}', 'query-input': 'required name=q'}}|tojson }}</script>
+{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', none)]) }}{% endblock %}
+{% block learn_content %}
+<div class="learn-home{% if q %} is-searching{% endif %}" data-learn-home data-home-url="{{ url_for('learn.index') }}">
+	<header class="learn-hero">
+		<p class="u-overline">SIMS Learn</p>
+		<h1>Guides for information management in emergencies</h1>
+		<p class="lead">Step-by-step guides, checklists and standards written by SIMS members from real responses. Free to read, print and share.</p>
+		{% include "learn/public/_search_form.html" %}
+		<div class="learn-quick"><span>Popular:</span>
+			{%- for term in popular %}
+			<a class="ui-chip" href="{{ url_for('learn.search', q=term) }}" data-q="{{ term }}">{{ term }}</a>
+			{%- endfor %}
+		</div>
+		<p class="learn-stats">
+			{%- for stat in stats %}
+			<span><b>{{ stat[0] }}</b> {{ stat[1] if stat|length > 2 else (stat[1] if stat[0] == 1 else stat[1] ~ 's') }}</span>
+			{%- endfor %}
+		</p>
+	</header>
+
+	<section class="learn-results" id="learn-results" aria-labelledby="learn-results-h" aria-live="polite">
+		{% include "learn/public/_results.html" %}
+	</section>
+
+	<div class="learn-browse">
+		{%- if paths %}
+		<section class="learn-sec" aria-labelledby="paths-h">
+			{{ c.section_head('Learning paths', href=url_for('learn.paths'), link_label='All paths', id='paths-h') }}
+			<div class="learn-paths">
+				{%- for p in paths %}{{ r.path_card(p) }}{% endfor %}
+			</div>
+		</section>
+		{%- endif %}
+
+		<section class="learn-sec" aria-labelledby="topics-h">
+			{{ c.section_head('Browse by topic', id='topics-h') }}
+			{%- if topics %}
+			<div class="learn-topics">
+				{%- for t in topics %}{{ r.topic_card(t) }}{% endfor %}
+			</div>
+			{%- else %}
+			{{ c.empty_state('No guides yet.', body='Published guides and tutorials appear here, grouped by topic.', icon_name='book') }}
+			{%- endif %}
+		</section>
+
+		<div class="learn-sec learn-cols">
+			<section aria-labelledby="recent-h">
+				{{ c.section_head('Recently updated', id='recent-h') }}
+				{%- if recent %}
+				<ul class="learn-list">
+					{%- for a in recent %}{{ r.list_row(a, note=notes.get(a.id)) }}{% endfor %}
+				</ul>
+				{%- else %}
+				{{ c.empty_state('Nothing published yet.', icon_name='book') }}
+				{%- endif %}
+			</section>
+			<aside class="learn-side" aria-label="More ways in">
+				<section class="ui-card" aria-labelledby="side-roles">
+					<h2 id="side-roles">Find guides for your role</h2>
+					<p>Each SIMS role profile lists the skills it needs and the guides that teach them.</p>
+					<ul>
+						{%- for key, label, icon_name in role_profiles %}
+						<li><a href="{{ url_for('main.view_role_profile', type=key) }}">{{ c.icon(icon_name, cls='u-muted') }}{{ label }}</a></li>
+						{%- endfor %}
+					</ul>
+				</section>
+				<section class="ui-card" aria-labelledby="side-write">
+					<h2 id="side-write">Share what you know</h2>
+					{%- if current_user.is_authenticated %}
+					<p>Solved something on a response that others will hit too? Turn it into a guide; a reviewer will help you shape it.</p>
+					{%- if new_url %}<div class="learn-side__action">{{ c.button('Start a guide', href=new_url, size='sm', icon_name='edit') }}</div>{% endif %}
+					{%- else %}
+					<p>Guides are written by SIMS members. <a href="{{ url_for('users.login', next=request.path) }}">Log in</a> to suggest a topic or write one.</p>
+					{%- endif %}
+				</section>
+			</aside>
+		</div>
+
+		{%- if made_with %}
+		<section class="learn-sec" aria-labelledby="made-h">
+			{{ c.section_head('Guides behind recent products', href=url_for('portfolios.portfolio'), link_label='Portfolio', id='made-h') }}
+			<div class="learn-products">
+				{%- for info in made_with %}{{ r.product(info, made_with=info.article) }}{% endfor %}
+			</div>
+		</section>
+		{%- endif %}
+	</div>
+</div>
+{% endblock %}

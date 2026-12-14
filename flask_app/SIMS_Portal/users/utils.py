@@ -239,29 +239,58 @@ def send_slack_dm(message, user):
 	db.session.add(new_log)
 	db.session.commit()
 	
-	slack_token = current_app.config['SIMS_PORTAL_SLACK_BOT']
-	data = {
-			'token': slack_token,
-			'channel': user,
-			'as_user': True,
-			'text': message
-	}
 	try:
-		response = requests.post(url='https://slack.com/api/chat.postMessage', data=data, timeout=10)
-		response_data = response.json()
-		if not response_data.get('ok'):
-			log_message = f"[ERROR] send_slack_dm() failed: {response_data.get('error')}"
-			new_log = Log(message=log_message, user_id=63) # save message as Clara Barton
-			db.session.add(new_log)
-			db.session.commit()
-			return False
+		post_slack_dm(message, user)
 		return True
 	except Exception as e:
-		log_message = f"[ERROR] send_slack_dm() failed: {e}."
+		error = e.error if isinstance(e, SlackSendError) else f"{e}."
+		log_message = f"[ERROR] send_slack_dm() failed: {error}"
 		new_log = Log(message=log_message, user_id=63) # save message as Clara Barton
 		db.session.add(new_log)
 		db.session.commit()
 		return False
+
+
+# Slack errors that retrying won't fix (https://api.slack.com/methods/chat.postMessage#errors)
+SLACK_PERMANENT_ERRORS = {
+	'not_configured', 'channel_not_found', 'user_not_found', 'account_inactive', 'user_disabled', 'is_archived',
+	'cannot_dm_bot', 'not_authed', 'invalid_auth', 'token_revoked', 'msg_too_long', 'no_text', 'restricted_action',
+}
+
+
+class SlackSendError(Exception):
+	def __init__(self, error, permanent=False):
+		super().__init__(error)
+		self.error = error
+		self.permanent = permanent
+
+
+def post_slack_dm(message, slack_id, blocks=None):
+	"""
+	Post `message` to a Slack user (or channel) ID as the SIMS Portal bot. Raises
+	SlackSendError on a Slack error (`.permanent` when retrying won't help) and requests'
+	exceptions on network trouble. send_slack_dm() is the forgiving wrapper; the
+	notification service (SIMS_Portal/notifications) calls this to retry and fall back.
+	`blocks` (Block Kit, a list) is shown instead of `message`, which stays as the
+	notification text. Returns Slack's answer, whose `channel` and `ts` identify the message.
+	"""
+	slack_token = current_app.config['SIMS_PORTAL_SLACK_BOT']
+	if not slack_token:
+		raise SlackSendError('not_configured', permanent=True)
+	data = {
+			'token': slack_token,
+			'channel': slack_id,
+			'as_user': True,
+			'text': message
+	}
+	if blocks:
+		data['blocks'] = json.dumps(blocks)
+	response = requests.post(url='https://slack.com/api/chat.postMessage', data=data, timeout=10)
+	response_data = response.json()
+	if not response_data.get('ok'):
+		error = response_data.get('error') or f'HTTP {response.status_code}'
+		raise SlackSendError(error, permanent=error in SLACK_PERMANENT_ERRORS)
+	return response_data
 
 
 @cache.cached(timeout=120)

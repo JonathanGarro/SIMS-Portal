@@ -1,83 +1,58 @@
 {% extends "layout.html" %}
-{% block head %}
-<!-- Random image picker for login page -->
-<script type="text/javascript">
-	ImageArray = new Array();
-	ImageArray[0] = 'login-afg-assess.jpg';
-	ImageArray[1] = 'login-afg-vol.jpg';
-	ImageArray[2] = 'login-bha-truck.jpg';
-	ImageArray[3] = 'login-ukr-vol.jpg';
-	ImageArray[4] = 'login-vct-vest.jpg';
+{% import "v2/components.html" as c %}
+{% import "main/macros.html" as f %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/auth.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
 
-function getRandomImage() {
-	var num = Math.floor( Math.random() * 5);
-	var img = ImageArray[num];
-	document.getElementById("randImage").innerHTML = ('<img src="' + 'static/assets/img/' + img + '" class="img-fluid rounded ">')
-}
-</script>
-{% endblock %}
 {% block content %}
-<div class="container mt-4">
-	<div id="hideMe">
-	{% with messages = get_flashed_messages(with_categories=true) %}
-		   {% if messages %}
-			   {% for category, message in messages %}
-				   <div class="py-3 alert alert-{{ category }}">
-					   {{ message }} 
-				   </div>
-			   {% endfor %}
-		   {% endif %}
-	   {% endwith %}
-	</div>
-	<div class="row">
-		<div class="col">
-			<div id="randImage"></div>
+{%- set photos = ['login-afg-assess.jpg', 'login-afg-vol.jpg', 'login-bha-truck.jpg', 'login-ukr-vol.jpg', 'login-vct-vest.jpg'] %}
+<div class="ui-page auth">
+	<div class="auth-panel">
+		<div class="auth-panel__photo" aria-hidden="true">
+			{#- one photo per visit, picked in the browser so the page stays cacheable -#}
+			<img id="auth-photo" src="{{ url_for('static', filename='assets/img/' ~ photos[0]) }}" alt="" data-photos="{{ photos|join(',') }}" data-base="{{ url_for('static', filename='assets/img/') }}">
+			<div class="auth-panel__caption">
+				<p class="u-overline">SIMS Portal</p>
+				<p class="auth-panel__quote">Assignments, availability and products for the SIMS network, in one place.</p>
+			</div>
 		</div>
-		<div class="col-md-4">
-			
-			<form action="" method="POST" class="mx-auto p-4 bg-light border border-3 text-light rounded-3" novalidate>
+
+		<div class="auth-panel__form">
+			<h1 class="auth-title">Log in</h1>
+			<p class="auth-lead">Welcome back. Use the email address you registered with.</p>
+			<form action="" method="POST" class="auth-form" novalidate>
 				{{ form.hidden_tag() }}
-			<h2 class="text-danger pb-4 Montserrat">Member Login</h2>
-			<div class="pb-4">
-				{{ form.email.label(class="form-control-label pb-2 text-danger") }}
-				
-				{% if form.email.errors %}
-					{{ form.email(class="form-control form-control-lg is-invalid") }}
-						<div class="invalid-feedback">
-							{% for error in form.email.errors %}
-								<span>{{ error }}</span>
-							{% endfor %}
-						</div>
-				{% else %}
-					{{ form.email(class="form-control form-control-lg") }}
-				{% endif %}
-			</div>
-			<div class="pb-4">
-				{{ form.password.label(class="form-control-label pb-2 text-danger") }}
-				
-				{% if form.password.errors %}
-					{{ form.password(class="form-control form-control-lg is-invalid") }}
-						<div class="invalid-feedback">
-							{% for error in form.password.errors %}
-								<span>{{ error }}</span>
-							{% endfor %}
-						</div>
-				{% else %}
-					{{ form.password(class="form-control form-control-lg") }}
-				{% endif %}
-			</div>
-			{{ form.submit(class="btn btn-danger") }}
-			<small class="text-muted"><a href="{{url_for('users.reset_request')}}" class="link-danger"> &nbsp; Forgot Password?</a></small>
+				{{ f.form_field(form.email, required=true, type='email', autocomplete='email', autofocus=not form.email.data) }}
+				<div class="u-stack u-stack--xs">
+					{{ f.form_field(form.password, required=true, autocomplete='current-password') }}
+					<a class="auth-aside-link" href="{{ url_for('users.reset_request') }}">Forgot your password?</a>
+				</div>
+				{{ f.checkbox(form.remember) }}
+				{{ form.submit(class='ui-btn ui-btn--primary ui-btn--lg auth-submit', value='Log in') }}
 			</form>
-			
-			<div class="mx-auto mt-3 mb-5 p-4 bg-light border border-3 rounded-3">
-				<h2 class="text-danger pb-4 Montserrat">New Users</h2>
-			  <p class="" style="color: #666666">Already a member of SIMS, but not yet registered for this site? Create a new account.</p><br>
-			  <a class="btn btn-danger" href="register" role="button" style="color: white">Register</a>
+			{% if slack_signin_enabled() %}
+			<div class="auth-or" role="separator"><span>or</span></div>
+			<a class="ui-btn ui-btn--secondary ui-btn--lg auth-slack" href="{{ url_for('slack.signin_start', next=request.args.get('next')) }}">
+				<svg class="auth-slack__logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#E01E5A" d="M5.04 15.17a2.52 2.52 0 1 1-2.52-2.52h2.52zm1.27 0a2.52 2.52 0 0 1 5.04 0v6.31a2.52 2.52 0 1 1-5.04 0z"/><path fill="#36C5F0" d="M8.83 5.04a2.52 2.52 0 1 1 2.52-2.52v2.52zm0 1.27a2.52 2.52 0 0 1 0 5.04H2.52a2.52 2.52 0 1 1 0-5.04z"/><path fill="#2EB67D" d="M18.96 8.83a2.52 2.52 0 1 1 2.52 2.52h-2.52zm-1.27 0a2.52 2.52 0 0 1-5.04 0V2.52a2.52 2.52 0 1 1 5.04 0z"/><path fill="#ECB22E" d="M15.17 18.96a2.52 2.52 0 1 1-2.52 2.52v-2.52zm0-1.27a2.52 2.52 0 0 1 0-5.04h6.31a2.52 2.52 0 1 1 0 5.04z"/></svg>
+				Sign in with Slack
+			</a>
+			<p class="auth-fine auth-slack__note">Uses your SIMS Slack account. Only members who already have a Portal account are signed in; anyone else is taken to registration.</p>
+			{% endif %}
+			<div class="auth-alt">
+				<p class="u-m-0"><span class="u-medium">New to the portal?</span> If you're already a SIMS member on Slack, <a href="{{ url_for('users.register') }}">create an account</a>.</p>
 			</div>
 		</div>
-		
 	</div>
 </div>
+{% endblock %}
 
-{% endblock content %}
+{% block scripts %}
+<script>
+(function () {
+	var img = document.getElementById('auth-photo');
+	if (!img) { return; }
+	var list = img.getAttribute('data-photos').split(',');
+	img.src = img.getAttribute('data-base') + list[Math.floor(Math.random() * list.length)];
+})();
+</script>
+{% endblock %}

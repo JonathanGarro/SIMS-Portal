@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{#- An unknown or revoked intake link, or one for a response that has closed: all look the same. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/requests.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('This link no longer works', eyebrow='SIMS support') %}{% endcall %}
+	<div class="ui-card">
+		{% call c.empty_state('The request link was turned off, or the response it was for has ended.', body='Ask the SIMS coordinator who shared it for a new link, or contact your IFRC information management focal point.', icon_name='link', page=true) %}{% endcall %}
+	</div>
+</div>
+{% endblock %}

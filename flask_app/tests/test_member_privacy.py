@@ -153,3 +153,67 @@ def test_erase_member_wipes_personal_details_and_keeps_the_records(app, monkeypa
 def test_erase_member_unknown_id(app):
 	result = app.test_cli_runner().invoke(args=['erase-member', '999999', '--yes'])
 	assert result.exit_code != 0 and 'No user' in result.output
+
+
+# --- erasing from the profile (2.0) ------------------------------------------------------
+
+def _erase(client, user_id, confirm='erase'):
+	from flask import g
+	g.pop('csrf_token', None)
+	return client.post(f'/user/erase/{user_id}', data={'confirm': confirm})
+
+
+def test_members_can_erase_themselves(client, app, monkeypatch):
+	monkeypatch.setitem(app.config, 'WTF_CSRF_ENABLED', False)
+	_rich_member()
+	_login(client, MEMBER_ID)
+	response = _erase(client, MEMBER_ID)
+	assert response.status_code == 302 and '/logout' in response.headers['Location']
+	db.session.expire_all()
+	user = db.session.get(User, MEMBER_ID)
+	assert (user.firstname, user.lastname, user.status, user.bio) == ('Former', 'member', 'Removed', None)
+
+
+def test_erase_needs_the_typed_confirmation(client, app, monkeypatch):
+	monkeypatch.setitem(app.config, 'WTF_CSRF_ENABLED', False)
+	_rich_member()
+	_login(client, MEMBER_ID)
+	_erase(client, MEMBER_ID, confirm='yes')
+	db.session.expire_all()
+	assert db.session.get(User, MEMBER_ID).bio == 'Bio text'
+
+
+def test_admins_can_erase_others_but_members_cannot(client, app, monkeypatch):
+	monkeypatch.setitem(app.config, 'WTF_CSRF_ENABLED', False)
+	_rich_member()
+	_login(client, ADMIN_ID)
+	db.session.get(User, ADMIN_ID).is_admin = False  # a plain member first
+	db.session.commit()
+	assert _erase(client, MEMBER_ID).status_code == 403
+	db.session.expire_all()
+	assert db.session.get(User, MEMBER_ID).bio == 'Bio text'
+	db.session.get(User, ADMIN_ID).is_admin = True
+	db.session.commit()
+	assert _erase(client, MEMBER_ID).status_code == 302
+	db.session.expire_all()
+	assert db.session.get(User, MEMBER_ID).lastname == 'member'
+
+
+def test_erase_actions_appear_on_the_right_profiles(client):
+	_member()
+	_login(client, MEMBER_ID)
+	own = client.get(f'/profile/view/{MEMBER_ID}').get_data(as_text=True)
+	assert 'Delete and erase my details' in own and f'/user/erase/{MEMBER_ID}' in own
+	_login(client, ADMIN_ID)
+	other = client.get(f'/profile/view/{MEMBER_ID}').get_data(as_text=True)
+	assert 'Erase member permanently' in other and f'/user/erase/{MEMBER_ID}' in other
+
+
+def test_profile_leaves_out_special_edition_badges(member_client):
+	user = db.session.get(User, MEMBER_ID)
+	db.session.add_all([Badge(id=81, name='Everyday Badge'), Badge(id=82, name='Special Badge', limited_edition=True)])
+	db.session.flush()
+	user.badges = [db.session.get(Badge, 81), db.session.get(Badge, 82)]
+	db.session.commit()
+	html = member_client.get(f'/profile/view/{MEMBER_ID}').get_data(as_text=True)
+	assert 'Everyday Badge' in html and 'Special Badge' not in html

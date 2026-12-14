@@ -1,110 +1,38 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Resources', none)]) }}{% endblock %}
+
+{% set areas = [
+	('data-transformation-and-analysis', 'km_banner_data_transformation.png', 'Data transformation and analysis', 'Find, clean, transform and make sense of complex datasets.'),
+	('web-visualization', 'km_banner_web_viz.png', 'Web visualization', 'Build fit-for-purpose dashboards that give stakeholders vital information at a glance.'),
+	('geospatial', 'km_banner_geo.png', 'Geospatial', 'Make maps that tell the story of the emergency and of our response to it.'),
+	('information-design', 'km_banner_info_des.png', 'Information design', "Synthesise complex information to support planning and tell a coherent story of the operation's impact."),
+	('data-collection-and-survey-design', 'km_banner_mobdata.png', 'Data collection and survey design', 'Build surveys and data pipelines that produce rich primary datasets.'),
+	('sims-remote-coordination', 'km_banner_simsco.png', 'SIMS remote coordination', 'Manage our global network of remote supporters as we respond to activations together.'),
+	('resources-and-standards', 'km_banner_sops.png', 'Standard operating procedures', 'Checklists and guides that keep SIMS predictable, repeatable and efficient.'),
+	('style-guidance', 'km_banner_style.png', 'Style guidance', 'How to use the standard colours, fonts, logos and other visual assets in products.'),
+	('portal-documentation', 'km_banner_portal.png', 'SIMS Portal documentation', 'How the Portal works, how to troubleshoot it and how to get help.'),
+] %}
+
 {% block content %}
-<div class="container">
-	<div class="row my-5">
-	  <div class="col">
-		  <div class="row row-cols-1 row-cols-md-5 g-4">
-			<div class="col">
-				<a href='https://learn-sims.org/category/data-transformation-and-analysis/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_data_transformation.png" class="card-img-top" alt="Data Transformation">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Data Transformation & Analysis</h5>
-				  <p class="card-text text-dark">Find, clean, transform, and make sense of complex datasets.</p>
-				</div>
-			  </div>
-				</a>
+<div class="ui-page">
+	{% call c.page_header('Learning resources', eyebrow='Resources', lead='Guides from SIMS Learn, by area of work. Each opens that topic in Learn.') %}
+		{{ c.button('Documentation', href='/documentation', icon_name='book', cls='ui-btn--keep') }}
+	{% endcall %}
+
+	<ul class="res-areas" role="list">
+		{% for slug, image, title, body in areas %}
+		<li class="ui-card res-area">
+			<img class="res-area__img" src="{{ url_for('static', filename='assets/img/' ~ image) }}" alt="" loading="lazy" decoding="async">
+			<div class="res-area__body">
+				<h2 class="res-area__title"><a class="ui-stretched" href="{{ learn_href('https://learn-sims.org/category/' ~ slug ~ '/') }}">{{ title }}</a>{{ c.icon('arrow', size='sm', cls='u-subtle', directional=true) }}</h2>
+				<p class="u-m-0 u-text-sm u-muted">{{ body }}</p>
 			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/web-visualization/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_web_viz.png" class="card-img-top" alt="Web Viz">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Web Visualization</h5>
-				  <p class="card-text text-dark">Build fit-for-purpose dashboards that help stakeholders get vital information at a glance.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/geospatial/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_geo.png" class="card-img-top" alt="Geo">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Geospatial</h5>
-				  <p class="card-text text-dark">Create maps that tell a story about the impact of the emergency and our response to it.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/information-design/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_info_des.png" class="card-img-top" alt="Information Design">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Information Design</h5>
-				  <p class="card-text text-dark">Synthesize complex information to support planning and tell a cohesive story of the operation's impact.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/data-collection-and-survey-design/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_mobdata.png" class="card-img-top" alt="Information Design">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Data Collection & Survey Design</h5>
-				  <p class="card-text text-dark">Build surveys and data pipelines to generate rich primary datasets.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/sims-remote-coordination/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_simsco.png" class="card-img-top" alt="Information Design">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">SIMS Remote Coordination</h5>
-				  <p class="card-text text-dark">Effectively manage our global network of remote supporters as we collectively respond to activations.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/resources-and-standards/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_sops.png" class="card-img-top" alt="Information Design">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Standard Operating Procedures</h5>
-				  <p class="card-text text-dark">Checklists and guides to help SIMS function in a predictable, repeatable, and efficient manner.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/style-guidance/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_style.png" class="card-img-top" alt="Information Design">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">Style Guidance</h5>
-				  <p class="card-text text-dark">How to properly use standard colors, fonts, logos, and other visual elements and assets in products.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-			<div class="col">
-				<a href='https://learn-sims.org/category/portal-documentation/' target=”_blank”>
-			  <div class="card h-100 border-0">
-				<img src="/static/assets/img/km_banner_portal.png" class="card-img-top" alt="Information Design">
-				<div class="card-body">
-				  <h5 class="card-title Montserrat text-danger">SIMS Portal Documentation</h5>
-				  <p class="card-text text-dark">Learn about how the SIMS Portal functions, how to troubleshoot issues, and how to get help.</p>
-				</div>
-			  </div>
-				</a>
-			</div>
-		  </div>
-	  </div>
-	  </div>
+		</li>
+		{% endfor %}
+	</ul>
 </div>
-{% endblock content %}
+{% endblock %}

@@ -1,15 +1,17 @@
+import csv
+import io
 import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from flask import (
 	abort, request, render_template, url_for, flash, redirect,
-	Blueprint, current_app
+	Blueprint, Response, current_app
 )
 from flask_login import (
 	current_user, login_required
 )
-from sqlalchemy import desc, text
+from sqlalchemy import desc, func, or_, text
 
 from SIMS_Portal.users.utils import assign_profile
 from SIMS_Portal.badges.utils import award_badge
@@ -40,19 +42,24 @@ from SIMS_Portal.availability.utils import (
 )
 
 from SIMS_Portal.tasks.utils import refresh_all_active_githubs
+from SIMS_Portal.permissions import require_admin
 from SIMS_Portal.scheduler import JOBS as SCHEDULED_JOBS, JOB_DESCRIPTIONS, next_run_time, run_and_record
 
 portal_admin = Blueprint('portal_admin', __name__)
+
+# every page here is an admin tool: visitors are sent to sign in, members get a 403.
+# (/admin/process_acronyms and the GET side of several forms used to have no check.)
+portal_admin.before_request(require_admin)
 
 
 @portal_admin.route('/admin/send_slack_message', methods=['GET', 'POST'])
 @login_required
 def send_manual_slack_message():
 	message_form = ManualSlackMessage()
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		return render_template('admin_send_slack_message.html', message_form=message_form)
 
-	if request.method == 'POST' and current_user.is_admin == 1:
+	if request.method == 'POST':
 		if message_form.validate_on_submit():
 			message = message_form.message.data
 			selected_user = message_form.user_slack.data
@@ -73,12 +80,12 @@ def send_manual_slack_message():
 @login_required
 def admin_manage_profiles():
 	profile_form = AssignProfileTypesForm()
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		all_assigned_profiles = db.session.execute(text('SELECT user_id, firstname || \' \' || lastname as user_name, profile_id, max(tier) as max_tier, name FROM user_profile JOIN profile ON profile.id = user_profile.profile_id JOIN "user" ON "user".id = user_profile.user_id WHERE "user".status = \'Active\' GROUP BY user_id, profile_id, firstname, lastname, name ORDER BY user_name'))
 		return render_template('admin_profiles.html', profile_form=profile_form, all_assigned_profiles=all_assigned_profiles)
 
 	# assign profile to user
-	elif request.method == 'POST' and profile_form.user_name.data and current_user.is_admin == 1:
+	elif request.method == 'POST' and profile_form.user_name.data:
 
 		user_id = profile_form.user_name.data.id
 		try:
@@ -116,23 +123,20 @@ def admin_manage_profiles():
 				send_error_message(log_message)
 				flash('There was an error assigning the profile.', 'danger')
 			return redirect(url_for('portal_admin.admin_manage_profiles'))
-	else:
-		list_of_admins = db.session.query(User).filter(User.is_admin==True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
+	flash('Choose a member.', 'danger')
+	return redirect(url_for('portal_admin.admin_manage_profiles'))
 
 
 @portal_admin.route('/admin/assign_badge', methods=['GET', 'POST'])
 @login_required
 def admin_assign_badge():
-	if current_user.is_admin != 1:
-		abort(403)
 	badge_form = BadgeAssignmentForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		assigned_badges = db.session.execute(text('SELECT u.id, u.firstname, u.lastname, string_agg(b.name, \', \') as badges FROM "user" u JOIN user_badge ub ON ub.user_id = u.id JOIN badge b ON b.id = ub.badge_id WHERE u.status = \'Active\' GROUP BY u.id ORDER BY u.firstname'))
 		return render_template('admin_assign_badge.html', assigned_badges=assigned_badges, badge_form=badge_form)
 
-	if request.method == 'POST' and badge_form.submit_badge.data and current_user.is_admin == True:
+	if request.method == 'POST' and badge_form.submit_badge.data:
 		if not badge_form.validate_on_submit():
 			flash('Please fill out all badge assignment fields.', 'danger')
 			return redirect(url_for('portal_admin.admin_assign_badge'))
@@ -146,19 +150,18 @@ def admin_assign_badge():
 			flash('Cannot add badge - user already has it.', 'danger')
 			current_app.logger.warning('The system raised an error when trying to assign a badge. Badge-{} was assigned to User-{}, but was given an error that they already have it.'.format(badge_id, user_id))
 			return redirect(url_for('portal_admin.admin_assign_badge'))
+	return redirect(url_for('portal_admin.admin_assign_badge'))
 
 
 @portal_admin.route('/admin/upload_badges', methods=['GET', 'POST'])
 @login_required
 def admin_upload_badges():
-	if current_user.is_admin != 1:
-		abort(403)
 	badge_upload_form = NewBadgeUploadForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		return render_template('admin_upload_badge.html', badge_upload_form=badge_upload_form)
 
-	elif request.method == 'POST' and badge_upload_form.name.data and current_user.is_admin == 1:
+	elif request.method == 'POST' and badge_upload_form.name.data:
 		if badge_upload_form.limited_edition.data == True:
 			is_limited_edition = 1
 		else:
@@ -175,13 +178,13 @@ def admin_upload_badges():
 		current_app.logger.info('A new badge called {} has been added to the Portal by User-{}.'.format(badge.name, current_user.id))
 		flash('New badge successfully created!', 'success')
 		return redirect(url_for('portal_admin.admin_upload_badges'))
+	flash('A badge needs a name.', 'danger')
+	return redirect(url_for('portal_admin.admin_upload_badges'))
 
 
 @portal_admin.route('/admin/approve_members', methods=['GET', 'POST'])
 @login_required
 def admin_approve_members():
-	if current_user.is_admin != 1:
-		abort(403)
 	pending_users = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.status=='Pending').all()
 
 	return render_template('admin_approve_members.html', pending_users=pending_users)
@@ -190,9 +193,7 @@ def admin_approve_members():
 @portal_admin.route('/admin/process_reviews')
 @login_required
 def admin_process_reviews():
-	if current_user.is_admin != 1:
-		abort(403)
-	open_reviews = db.session.query(Review, Emergency).join(Emergency, Emergency.id == Review.emergency_id).filter(Review.status == 'Open').all()
+	open_reviews = db.session.query(Review, Emergency).join(Emergency, Emergency.id == Review.emergency_id).filter(Review.status == 'Open').order_by(Review.created_at, Review.id).all()
 
 	return render_template('admin_process_reviews.html', open_reviews=open_reviews)
 
@@ -200,15 +201,13 @@ def admin_process_reviews():
 @portal_admin.route('/admin/edit_skills', methods=['GET', 'POST'])
 @login_required
 def admin_edit_skills():
-	if current_user.is_admin != 1:
-		abort(403)
 	skill_form = SkillCreatorForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		all_skills = db.session.query(Skill.name, Skill.category).order_by(Skill.category, Skill.name).all()
 		return render_template('admin_edit_skills.html', skill_form=skill_form, all_skills=all_skills)
 
-	if request.method == 'POST' and skill_form.submit_skill.data and current_user.is_admin == 1:
+	if request.method == 'POST' and skill_form.submit_skill.data:
 		new_skill = Skill(
 			name = skill_form.name.data,
 			category = skill_form.category.data
@@ -223,6 +222,7 @@ def admin_edit_skills():
 
 		flash("New Skill Created.", "success")
 		return redirect(url_for('portal_admin.admin_edit_skills'))
+	return redirect(url_for('portal_admin.admin_edit_skills'))
 
 
 @portal_admin.route('/admin/process_acronyms', methods=['GET', 'POST'])
@@ -236,26 +236,137 @@ def admin_process_acronyms():
 	return render_template('admin_process_acronyms.html', pending_acronyms=pending_acronyms)
 
 
-@portal_admin.route('/admin/view_logs', methods=['GET', 'POST'])
+LOG_PAGE_SIZE = 100
+LOG_SEVERITIES = ('ERROR', 'WARNING', 'INFO')
+LOG_WINDOWS = {'1': 1, '7': 7, '30': 30, '365': 365, 'all': None}
+LOG_SYSTEM_USER_IDS = (0, 63)  # system processes and the Clara Barton bot account
+
+
+def _log_filters(args):
+	"""The activity log filters from the query string, with anything unknown dropped."""
+	severity = (args.get('severity') or '').upper()
+	days = args.get('days') or '30'
+	who = args.get('who') or ''
+	try:
+		page = max(1, int(args.get('page') or 1))
+	except ValueError:
+		page = 1
+	return {
+		'q': (args.get('q') or '').strip()[:200],
+		'severity': severity if severity in LOG_SEVERITIES else '',
+		'days': days if days in LOG_WINDOWS else '30',
+		'who': who if who in ('system', 'members') else '',
+		'page': page,
+	}
+
+
+def _log_severity():
+	"""A log's severity: the type the database trigger stored, or else the message's [TAG]."""
+	return func.upper(func.coalesce(Log.log_type, func.substring(Log.message, r'\[(\w+)\]')))
+
+
+def _log_query(filters, with_severity=True):
+	query = db.session.query(Log, User).outerjoin(User, User.id == Log.user_id)
+	window = LOG_WINDOWS[filters['days']]
+	if window:
+		query = query.filter(Log.timestamp >= datetime.utcnow() - timedelta(days=window))
+	if filters['q']:
+		like = '%' + filters['q'].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+		query = query.filter(or_(Log.message.ilike(like), (User.firstname + ' ' + User.lastname).ilike(like)))
+	if filters['who'] == 'system':
+		query = query.filter(or_(Log.user_id.is_(None), Log.user_id.in_(LOG_SYSTEM_USER_IDS)))
+	elif filters['who'] == 'members':
+		query = query.filter(Log.user_id.isnot(None), Log.user_id.notin_(LOG_SYSTEM_USER_IDS))
+	if with_severity and filters['severity']:
+		query = query.filter(_log_severity() == filters['severity'])
+	return query
+
+
+@portal_admin.route('/admin/view_logs', methods=['GET'])
 @login_required
 def view_logs():
-	if current_user.is_admin == 1:
-		logs = db.session.query(Log, User).outerjoin(User, User.id == Log.user_id).order_by(desc(Log.timestamp)).limit(1000).all()
 
-		# split a leading "[ERROR]"-style tag out of each message for display, without
-		# modifying the Log objects themselves (they're attached to the session)
-		rows = []
-		for log, user in logs:
-			message = log.message or ''
-			match = re.search(r'\[(\w+)\]', message)
-			severity = match.group(1) if match else ''
-			if match:
-				message = message.replace(match.group(0), '')
-			rows.append({'log': log, 'user': user, 'message': message, 'severity': severity})
+	filters = _log_filters(request.args)
+	query = _log_query(filters)
+	if request.args.get('format') == 'csv':
+		return _logs_csv(query)
+	total = query.order_by(None).count()
+	offset = (filters['page'] - 1) * LOG_PAGE_SIZE
+	logs = query.order_by(desc(Log.timestamp), desc(Log.id)).offset(offset).limit(LOG_PAGE_SIZE).all()
 
-		return render_template('admin_logs.html', logs=rows)
-	else:
-		abort(403)
+	# split a leading "[ERROR]"-style tag out of each message for display, without
+	# modifying the Log objects themselves (they're attached to the session)
+	rows = []
+	for log, user in logs:
+		message = log.message or ''
+		match = re.search(r'\[(\w+)\]', message)
+		severity = (log.log_type or (match.group(1) if match else '')).upper()
+		if match:
+			message = message.replace(match.group(0), '', 1).strip()
+		system = user is None or user.id in LOG_SYSTEM_USER_IDS
+		rows.append({'log': log, 'user': None if system else user, 'message': message, 'severity': severity})
+
+	# counts for the severity chips, within the other filters
+	severity_counts = dict(
+		_log_query(filters, with_severity=False)
+		.with_entities(_log_severity(), func.count(Log.id))
+		.group_by(_log_severity()).all()
+	)
+
+	context = dict(
+		logs=rows, filters=filters, total=total, severity_counts=severity_counts,
+		next_page=filters['page'] + 1 if offset + len(rows) < total else None,
+		shown=offset + len(rows), page_size=LOG_PAGE_SIZE,
+	)
+	if request.headers.get('HX-Request'):
+		# "Show more" asks for just the next rows; a filter change asks for the whole results block
+		template = 'admin/_log_rows.html' if request.args.get('fragment') == 'rows' else 'admin/_log_results.html'
+		return render_template(template, **context)
+	return render_template('admin_logs.html', title='Activity logs', **context)
+
+
+LOG_CSV_LIMIT = 10000
+
+
+def _logs_csv(query):
+	"""The filtered log as CSV (newest first, at most LOG_CSV_LIMIT rows)."""
+	out = io.StringIO()
+	writer = csv.writer(out)
+	writer.writerow(['timestamp', 'severity', 'message', 'user_id', 'user'])
+	for log, user in query.order_by(desc(Log.timestamp), desc(Log.id)).limit(LOG_CSV_LIMIT):
+		message = log.message or ''
+		match = re.search(r'\[(\w+)\]', message)
+		severity = (log.log_type or (match.group(1) if match else '')).upper()
+		if match:
+			message = message.replace(match.group(0), '', 1).strip()
+		# a leading =, +, - or @ would run as a formula when the file is opened in a spreadsheet
+		if message[:1] in ('=', '+', '-', '@'):
+			message = "'" + message
+		writer.writerow([log.timestamp.isoformat(sep=' ', timespec='seconds') if log.timestamp else '', severity, message,
+		                 log.user_id if log.user_id is not None else '', user.fullname if user else ''])
+	return Response(out.getvalue(), mimetype='text/csv',
+	                headers={'Content-Disposition': 'attachment; filename=sims-portal-activity-log.csv'})
+
+
+def _admin_inbox_context():
+	from SIMS_Portal.portal_admin.inbox import admin_inbox, admin_inbox_count, wait_in_words
+	queues = admin_inbox()
+	return {'queues': queues, 'waiting': admin_inbox_count(queues), 'checked_at': datetime.now(EASTERN),
+	        'wait_in_words': wait_in_words}
+
+
+@portal_admin.route('/admin/inbox')
+@login_required
+def admin_inbox():
+	"""Everything waiting on an admin, in one place."""
+	return render_template('admin/inbox.html', title='Admin inbox', **_admin_inbox_context())
+
+
+@portal_admin.route('/admin/inbox/_queues')
+@login_required
+def admin_inbox_queues():
+	"""The inbox cards alone, for htmx refreshes."""
+	return render_template('admin/_inbox_queues.html', **_admin_inbox_context())
 
 
 @portal_admin.route('/admin/assign_regional_focal_point', methods=['GET', 'POST'])
@@ -263,12 +374,12 @@ def view_logs():
 def assign_regional_focal_point():
 	form = RegionalFocalPointForm()
 
-	if request.method == 'GET' and current_user.is_admin == 1:
+	if request.method == 'GET':
 		current_focal_points = db.session.query(RegionalFocalPoint, User, Region).join(User, User.id == RegionalFocalPoint.focal_point_id).join(Region, Region.id == RegionalFocalPoint.regional_id).all()
 
 		return render_template('admin_assign_regional_focal_point.html', form=form, current_focal_points=current_focal_points)
 
-	if request.method == 'POST' and current_user.is_admin == 1:
+	if request.method == 'POST':
 		if form.validate_on_submit():
 			existing_record = db.session.query(RegionalFocalPoint).filter_by(regional_id=form.region.data.id).first()
 
@@ -372,9 +483,6 @@ MANUAL_REFRESH_TITLES = {name: title for name, title, _, _ in MANUAL_REFRESH_BAD
 @portal_admin.route('/manual_refresh')
 @login_required
 def manual_refresh_landing():
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 	return render_template(
 		'admin_manual_refresh.html',
 		task_groups=[
@@ -389,9 +497,6 @@ def manual_refresh_landing():
 @portal_admin.route('/manual_refresh/<func>', methods=['POST'])
 @login_required
 def manual_refresh(func):
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 	job = MANUAL_REFRESH_JOBS.get(func)
 	if job is None:
 		abort(404)
@@ -443,9 +548,6 @@ def _run_view(run, titles, names):
 @portal_admin.route('/admin/scheduled_jobs')
 @login_required
 def scheduled_jobs():
-	if current_user.is_admin != 1:
-		list_of_admins = db.session.query(User).filter(User.is_admin == True).all()
-		return render_template('errors/403.html', list_of_admins=list_of_admins), 403
 
 	recent = db.session.query(JobRun).order_by(JobRun.started_at.desc()).limit(50).all()
 	user_ids = {run.user_id for run in recent if run.user_id}

@@ -1,0 +1,60 @@
+{#- IFRC GO panels on the ops room: situational data (key figures, appeals) and GO documents.
+    Read from go_event_cache only (go_panel()); GO is never called while the page renders.
+    Needs: emergency. -#}
+{% import 'v2/components.html' as c %}
+{%- set go = go_panel(emergency) -%}
+{%- if go.state != 'none' %}
+<section class="ui-section em-go-data" aria-labelledby="em-go-figures-h">
+	<div class="ui-section-head">
+		<h2 class="ui-section-head__title" id="em-go-figures-h">Situational data</h2>
+		<a class="ui-section-head__link" href="https://go.ifrc.org/emergencies/{{ go.go_id }}" target="_blank" rel="noopener">On IFRC GO{{ c.icon('external', size='sm') }}<span class="sr-only"> (opens in a new tab)</span></a>
+	</div>
+	{%- if go.state == 'disabled' %}
+	<p class="u-text-sm u-muted u-m-0">IFRC GO is not connected on this Portal, so GO figures and documents are not shown.</p>
+	{%- elif go.state == 'pending' %}
+	<p class="u-text-sm u-muted u-m-0">{% if go.error %}GO data could not be fetched yet ({{ go.error }}). The Portal keeps trying.{% else %}GO data has not been fetched yet. It appears within the hour.{% endif %}</p>
+	{%- else %}
+	<div class="u-stack">
+	{%- if go.error %}{{ c.alert('The last refresh from GO failed, so these figures may be out of date.', tone='warning') }}{% endif %}
+	<div class="ui-kpis">
+		{%- for f in go.figures[:8] %}
+		{{ c.kpi(f.label, f.value, delta=f.source or none) }}
+		{%- endfor %}
+	</div>
+	{%- if go.appeals %}
+	{% call c.data_table(caption='Appeals and DREFs on GO', stack=true) %}
+		<thead><tr><th scope="col">Code</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col" class="is-num">Requested (CHF)</th><th scope="col" class="is-num">Funded</th></tr></thead>
+		<tbody>
+			{%- for a in go.appeals %}
+			<tr>
+				<td class="is-entity" data-label="Code"><bdi class="u-mono" dir="ltr">{{ a.code or '-' }}</bdi></td>
+				<td data-label="Type">{{ a.type or '-' }}</td>
+				<td data-label="Status">{{ a.status or '-' }}</td>
+				<td class="is-num" data-label="Requested (CHF)">{{ a.requested_label or '-' }}</td>
+				<td class="is-num" data-label="Funded">{% if a.coverage is not none %}{{ a.coverage }}%{% else %}-{% endif %}</td>
+			</tr>
+			{%- endfor %}
+		</tbody>
+	{% endcall %}
+	{%- endif %}
+	<p class="u-text-xs u-muted u-m-0">From IFRC GO{% if go.checked_at %}, checked {{ go.checked_at.strftime('%d %b %Y %H:%M') }} UTC{% endif %}{% if go.stale %} (more than six hours ago){% endif %}.</p>
+	</div>
+	{%- endif %}
+</section>
+
+{%- if go.state == 'ok' %}
+<section class="ui-section em-go-docs" aria-labelledby="em-go-docs-h">
+	<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-go-docs-h">GO documents {{ c.count(go.documents|length) }}</h2></div>
+	{%- if go.documents %}
+	<ul class="ui-list">
+		{%- for d in go.documents[:8] %}
+		<li><a href="{{ d.url }}" target="_blank" rel="noopener">{{ c.icon('file', size='sm') }} {{ d.title }}<span class="sr-only"> (opens in a new tab)</span></a> <span class="u-text-xs u-muted">{{ d.type }}{% if d.date %} · <bdi dir="ltr">{{ d.date }}</bdi>{% endif %}</span></li>
+		{%- endfor %}
+	</ul>
+	{%- if go.documents|length > 8 %}<a class="u-text-sm" href="https://go.ifrc.org/emergencies/{{ go.go_id }}/reports" target="_blank" rel="noopener">More documents on GO<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+	{%- else %}
+	<p class="u-text-sm u-muted u-m-0">GO has no appeal documents or situation reports for this event yet.</p>
+	{%- endif %}
+</section>
+{%- endif %}
+{%- endif %}

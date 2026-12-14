@@ -1,0 +1,14 @@
+{#- Guides behind an emergency's products, for its Learning tab (htmx, members only). -#}
+{%- import "v2/components.html" as c -%}
+<section class="ui-section" aria-labelledby="em-guides-h">
+	<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-guides-h">Guides for this response {{ c.count(guides|length) }}</h2><a class="ui-section-head__link" href="{{ url_for('learn.index') }}">SIMS Learn{{ c.icon('arrow', size='sm', directional=true) }}</a></div>
+	{%- if guides %}
+	<ul class="ui-list">
+		{%- for article, products in guides %}
+		<li><a href="{{ url_for('learn.article', slug=article.slug) }}">{{ c.icon('book', cls='u-muted') }}{{ article.title }}</a> <span class="u-text-sm u-muted">· {{ article.reading_minutes }} min read · used for {{ plural(products|length, 'product') }}</span></li>
+		{%- endfor %}
+	</ul>
+	{%- else %}
+	<p class="u-text-sm u-muted">None of this response's products link to a Learn guide yet. Products name their guide in the Walkthrough field.</p>
+	{%- endif %}
+</section>

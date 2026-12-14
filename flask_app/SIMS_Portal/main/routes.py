@@ -1,5 +1,4 @@
 import io
-from datetime import datetime, timedelta
 
 from flask import (
 	abort, render_template, jsonify, Blueprint, current_app, send_file, request
@@ -12,11 +11,9 @@ import boto3
 import botocore
 
 from SIMS_Portal import cache, db
-from SIMS_Portal.main import map_data
+from SIMS_Portal.main import home, map_data
 from SIMS_Portal.models import (
-	Assignment, User, Emergency, Alert, Portfolio,
-	NationalSociety, Story,
-	EmergencyType, RegionalFocalPoint, Region
+	User, Emergency, NationalSociety
 )
 from SIMS_Portal.main.utils import (
 	fetch_slack_channels, user_info_by_ns
@@ -27,30 +24,31 @@ main = Blueprint('main', __name__)
 
 @main.route('/')
 def index():
-	latest_stories = db.session.query(Story, Emergency).join(Emergency, Emergency.id == Story.emergency_id).order_by(Story.id.desc()).limit(3).all()
-	return render_template('index.html', latest_stories=latest_stories)
+	return render_template('index.html', product_thumb=home.product_thumb, **home.landing_context())
 
 @main.route('/about')
 def about():
-	count_activations = db.session.query(Emergency).count()
-	all_activations = db.session.query(Emergency).all()
-	lateset_activation = db.session.query(Emergency).order_by(Emergency.created_at.desc()).filter(Emergency.emergency_status != 'Removed').first()
+	visible = Emergency.emergency_status != 'Removed'
+	all_activations = db.session.query(Emergency).filter(visible).order_by(Emergency.created_at.desc()).all()
+	latest_activation = all_activations[0] if all_activations else None
 	count_members = db.session.query(User).filter(User.status == 'Active').count()
-	return render_template('about.html', count_activations=count_activations, latest_activation=lateset_activation, count_members=count_members, all_activations=all_activations)
+	count_countries = len({e.emergency_location_id for e in all_activations if e.emergency_location_id})
+	return render_template('about.html', title='About SIMS', count_activations=len(all_activations), latest_activation=latest_activation, count_members=count_members, count_countries=count_countries, all_activations=all_activations)
 
 @main.route('/portal_admins')
 def portal_admins():
-	list_admins = db.session.query(User, NationalSociety).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.is_admin == True).all()
+	# active admins only; the template shows their email and Slack only to members
+	list_admins = db.session.query(User, NationalSociety).outerjoin(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(User.is_admin == True, User.status == 'Active').order_by(User.firstname, User.lastname).all()  # noqa: E712
 	return render_template('portal_admins.html', title='Portal Admins', list_admins=list_admins)
 
 @main.route('/get_slack_id')
 def get_slack_id():
-	return render_template('slack-id-how-to.html')
+	return render_template('slack-id-how-to.html', title='Find your Slack ID')
 
 
 @main.route('/privacy')
 def privacy_policy():
-	return render_template('privacy_policy.html')
+	return render_template('privacy_policy.html', title='Privacy policy')
 
 @main.route('/resources')
 def resources():
@@ -62,58 +60,36 @@ def resources_slack_channels():
 	output = fetch_slack_channels()
 	return render_template('resources/slack_channels.html', output=output)
 
+@main.route('/search/palette.json')
+@login_required
+def palette_data():
+	"""Lookup data for the 2.0 command palette (Ctrl/Cmd+K): emergencies, active members
+	and national societies. Members only; removed emergencies only for admins."""
+	from flask_login import current_user
+	from SIMS_Portal.v2_shell import palette_data_for
+	return jsonify(palette_data_for(current_user))
+
+@main.route('/search')
+def search():
+	"""Site search over emergencies, products, members and acronyms (see home.site_search
+	for who sees what). htmx requests get just the results fragment."""
+	from flask_login import current_user
+	q = (request.args.get('q') or '').strip()[:100]
+	kind = request.args.get('type') if request.args.get('type') in home.SEARCH_TYPES else None
+	results = home.site_search(q, current_user)
+	template = 'main/_search_results.html' if request.headers.get('HX-Request') else 'search.html'
+	return render_template(template, title=f'Search: {q}' if q else 'Search', q=q, kind=kind, results=results,
+		total=sum(len(v) for v in results.values()), highlight=home.highlight)
+
 @main.route('/dashboard')
 @login_required
 def dashboard():
-	active_emergencies = db.session.query(Emergency, NationalSociety, EmergencyType).join(NationalSociety, NationalSociety.ns_go_id == Emergency.emergency_location_id).join(EmergencyType, EmergencyType.emergency_type_go_id == Emergency.emergency_type_id).filter(Emergency.emergency_status == 'Active').all()
-
-	count_active_emergencies = db.session.query(Emergency, NationalSociety, EmergencyType).join(NationalSociety, NationalSociety.ns_go_id == Emergency.emergency_location_id).join(EmergencyType, EmergencyType.emergency_type_go_id == Emergency.emergency_type_id).filter(Emergency.emergency_status == 'Active').count()
-
-	regional_im_leads = db.session.query(RegionalFocalPoint, Region, User).join(Region, Region.id == RegionalFocalPoint.regional_id).join(User, User.id == RegionalFocalPoint.focal_point_id).all()
-
-	todays_date = datetime.today()
-
-	assignments_by_emergency = db.session.query(Emergency.emergency_name, func.count()).\
-	join(Assignment, Assignment.emergency_id == Emergency.id).\
-	filter(Assignment.assignment_status != 'Removed').\
-	group_by(Emergency.emergency_name).all()
-
-	data_dict_assignments = [{'emergency_name': name, 'count_assignments': count} for name, count in assignments_by_emergency]
-	labels_for_assignment = [row['emergency_name'] for row in data_dict_assignments]
-	values_for_assignment = [row['count_assignments'] for row in data_dict_assignments]
-
-	pending_user_check = db.session.query(User).filter(User.status == 'Pending').all()
-
-	products_by_emergency = db.session.query(Emergency.emergency_name, func.count()).\
-		join(Portfolio, Portfolio.emergency_id == Emergency.id).\
-		filter(Portfolio.product_status != 'Removed').\
-		group_by(Emergency.emergency_name).all()
-
-	data_dict_products = [{'emergency_name': name, 'count_products': count} for name, count in products_by_emergency]
-	labels_for_product = [row['emergency_name'] for row in data_dict_products]
-	values_for_product = [row['count_products'] for row in data_dict_products]
-
-	count_active_assignments = db.session.query(Assignment, User, Emergency).join(User, User.id==Assignment.user_id).join(Emergency, Emergency.id==Assignment.emergency_id).filter(Assignment.assignment_status=='Active', Assignment.end_date>todays_date).count()
-
-	active_assignments = db.session.query(Assignment, User, Emergency, NationalSociety).join(User, User.id==Assignment.user_id).join(Emergency, Emergency.id==Assignment.emergency_id).join(NationalSociety, NationalSociety.ns_go_id == User.ns_id).filter(Assignment.assignment_status=='Active', Assignment.role != 'Remote IM Support', Assignment.end_date>todays_date).order_by(Emergency.emergency_name, Assignment.end_date).all()
-
-	count_active_remote_supporters = db.session.query(func.count()).select_from(Emergency).join(Assignment).filter(
-		Emergency.emergency_status == 'Active',
-		Assignment.assignment_status != 'Removed'
-	).scalar()
-
-	# every open surge alert from the last 90 days; the dashboard counts and shows
-	# Information Management ones by default, with a switch to show them all
-	ninety_days_ago = datetime.now() - timedelta(days=90)
-	open_alerts = db.session.query(Alert).filter(
-		Alert.alert_status == 'Open',
-		Alert.alert_record_created_at >= ninety_days_ago,
-		Alert.end_time.isnot(None)
-	).order_by(Alert.start.desc()).all()
-	count_open_alerts = len(open_alerts)
-	count_open_IM_alerts = sum(1 for alert in open_alerts if alert.im_filter)
-
-	return render_template('dashboard.html', title='Dashboard', active_assignments=active_assignments, count_active_assignments=count_active_assignments, labels_for_assignment=labels_for_assignment, values_for_assignment=values_for_assignment, labels_for_product=labels_for_product, values_for_product=values_for_product, pending_user_check=pending_user_check, active_emergencies=active_emergencies, count_active_emergencies=count_active_emergencies,regional_im_leads=regional_im_leads, count_active_remote_supporters=count_active_remote_supporters, open_alerts=open_alerts, count_open_alerts=count_open_alerts, count_open_IM_alerts=count_open_IM_alerts)
+	from flask_login import current_user
+	week = home.your_week(current_user)
+	network = home.network_now(current_user)
+	hello, local_now = home.greeting(current_user)
+	return render_template('dashboard.html', title='Home', week=week, network=network, hello=hello, local_now=local_now,
+		product_thumb=home.product_thumb, relative_day=home.relative_day)
 
 # role profile slugs used in URLs; each has a matching role_profile_<slug>.html
 # template and a Profile row whose `image` column is the capitalized slug
@@ -229,15 +205,28 @@ def get_active_emergencies():
 
 @main.route('/uploads/<path:name>')
 def download_file(name):
-    # photos of removed members, and of private ones for signed-out visitors, are 404
-    from SIMS_Portal.member_privacy import photo_is_hidden
-    if photo_is_hidden(name):
+    # product files live in the same bucket but are only handed out by
+    # portfolios.download_portfolio, after its permission check
+    if name.startswith('products/'):
         abort(404)
-    # images: straight from S3 through a short-lived link the browser may reuse (upload_links.py)
-    from SIMS_Portal.upload_links import upload_image_redirect
-    image_redirect = upload_image_redirect(name)
-    if image_redirect is not None:
-        return image_redirect
+    # badge art, story headers and the avatars and covers of public profiles and products
+    # are public; anything else needs a login (see permissions.upload_visibility)
+    from flask_login import current_user
+    from SIMS_Portal import login_manager
+    from SIMS_Portal.permissions import can_view_upload, is_signed_in
+    if not can_view_upload(current_user, name):
+        if not is_signed_in(current_user):
+            return login_manager.unauthorized()
+        abort(404)
+    # images: straight from S3 through a short-lived link the browser may reuse (storage.py)
+    from SIMS_Portal.storage import get_storage, upload_image_redirect
+    try:
+        response = upload_image_redirect(get_storage(), current_app.config['UPLOAD_BUCKET'], name)
+    except (botocore.exceptions.BotoCoreError, botocore.exceptions.ClientError) as e:
+        current_app.logger.warning('could not presign %s, streaming it instead: %s', name, e)
+        response = None
+    if response is not None:
+        return response
     s3 = boto3.resource('s3')
     file_stream = io.BytesIO()
     s3_object = s3.Object(current_app.config['UPLOAD_BUCKET'], name)
@@ -251,6 +240,8 @@ def download_file(name):
         abort(404)
     file_stream.seek(0)
 
+    # static_assets.py marks this no-store; only the image redirects above are cacheable,
+    # and only by the browser (private): what a viewer may see is per-person
     return send_file(file_stream, mimetype=content_type)
 
 

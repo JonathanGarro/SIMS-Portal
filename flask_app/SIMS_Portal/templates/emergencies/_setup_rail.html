@@ -1,0 +1,9 @@
+{#- Ops room rail: workspace setup still pending or failed (activation wizard). Needs: emergency. -#}
+{% import 'v2/components.html' as c %}
+{%- set setup_state = emergency_setup_rail(emergency) -%}
+{%- if setup_state %}
+{% call c.card('Workspace setup', overline_title=true, attention=setup_state.failed|length > 0, cls='em-setup') %}
+	<p class="u-text-sm u-m-0">{% if setup_state.failed %}{{ setup_state.failed|length }} step{{ '' if setup_state.failed|length == 1 else 's' }} failed.{% else %}Still setting up.{% endif %}</p>
+	{{ c.button('See setup', href=url_for('activation.setup', id=emergency.id), size='sm', icon_name='settings') }}
+{% endcall %}
+{%- endif %}

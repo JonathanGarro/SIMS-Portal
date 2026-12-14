@@ -1,0 +1,54 @@
+{% extends "learn/manage/_base.html" %}
+{#- Admins: who has the learn-editor role (review and publish), for every topic or one. -#}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Manage', url_for('learn.manage')), ('Learn editors', none)]) }}{% endblock %}
+{% block manage_content %}
+<div class="lrn-narrow">
+{% call c.page_header('Learn editors', eyebrow='Learn · Admin', lead='Learn editors review and publish articles, for every topic or one topic. Admins can always publish. An editor cannot publish changes they wrote while another editor could review them.') %}
+	{{ c.button('All articles', href=url_for('learn.manage'), icon_name='list') }}
+{% endcall %}
+
+{% call c.card('Add an editor', level=2) %}
+<form class="lrn-inlineform" method="post" action="{{ url_for('learn.editors') }}">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	{% call c.field('Member', 'e-user', required=true) %}
+		<select class="ui-select" id="e-user" name="user_id" required>
+			<option value="">Choose a member…</option>
+			{%- for u in members %}<option value="{{ u.id }}">{{ name_of(u) }}</option>{% endfor %}
+		</select>
+	{% endcall %}
+	{% call c.field('Topic', 'e-topic') %}
+		<select class="ui-select" id="e-topic" name="category_id">
+			<option value="">Every topic</option>
+			{%- for cat in categories %}<option value="{{ cat.id }}">{{ cat.name }}</option>{% endfor %}
+		</select>
+	{% endcall %}
+	{{ c.button('Make editor', type='submit', variant='primary') }}
+</form>
+{% endcall %}
+
+<section class="ui-section" aria-labelledby="ed-list-h">
+	{{ c.section_head('Current editors', id='ed-list-h') }}
+	{%- if rows %}
+	{% call c.data_table(caption='Learn editors', stack=true) %}
+		<thead><tr><th scope="col">Member</th><th scope="col">Topic</th><th scope="col" class="is-num">Since</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+		<tbody>
+		{%- for row in rows %}
+			<tr>
+				<td class="is-entity" data-label="Member">{{ c.person(name_of(row.user), href=url_for('users.view_profile', id=row.user_id), sub=('Removed' if row.user.status == 'Removed' else none)) }}</td>
+				<td data-label="Topic">{{ row.category.name if row.category else 'Every topic' }}</td>
+				<td data-label="Since" class="is-num">{{ row.created_at.strftime('%d %b %Y') if row.created_at else '' }}</td>
+				<td class="is-end"><form method="post" action="{{ url_for('learn.revoke_editor', editor_id=row.id) }}">
+					<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+					<button class="ui-btn ui-btn--ghost ui-btn--sm" type="submit">Remove<span class="sr-only"> {{ name_of(row.user) }} as editor for {{ row.category.name if row.category else 'every topic' }}</span></button>
+				</form></td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	{% endcall %}
+	{%- else %}
+	{{ c.empty_state('No Learn editors yet.', body='Until you add some, only admins can publish articles.', icon_name='users') }}
+	{%- endif %}
+	<p class="u-text-sm u-muted">Admins ({{ admins|length }}) can review and publish everything: {% for u in admins %}{{ name_of(u) }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+</section>
+</div>
+{% endblock %}

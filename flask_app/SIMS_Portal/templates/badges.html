@@ -1,60 +1,51 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "members/macros.html" as m with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Members', url_for('users.members_all') if current_user.is_authenticated else url_for('users.members')), ('Badges', none)]) }}{% endblock %}
 {% block content %}
-<div class="container mb-5">
-	
-	<div class="row my-5">
-		<div class="col-md-10">
-			<h1 class="" style="font-family: 'Montserrat'; color: #540C06">SIMS Badges</h1>
-			<p class='lead'>Badges are manually assigned by SIMS Remote Coordinators or SIMS Portal Administrators to recognize special achievements and contributions made by members of the network. This page automatically calculates how common each badge is by dividing the number of badge assignments by the total active SIMS members. </p>
-			<p class='lead'>There are regular badges that are always available for assignment, and badges that are only available for certain periods of time or under special circumstances. Scroll to the "Limited Edition" badges for more information.</p>
-		</div>
-		  <div class="col">
-			<img src='/static/assets/img/badges/SIMS-Badge.png' class='img-fluid mt-3'>
-		  </div>
-	</div>
+<div class="ui-page">
+	{% call c.page_header('Badges', eyebrow='SIMS network', lead='SIMS Remote Coordinators and portal administrators award badges to recognise achievements and contributions. Rarity is the share of active members who hold each badge.') %}
+		{%- if current_user.is_authenticated %}{{ c.button('Your badges', href=url_for('users.view_all_user_badges', user_id=current_user.id), icon_name='award') }}{% endif %}
+	{% endcall %}
 
-	<h2 class='Montserrat'>Regular Badges</h2>
-	<a href='/badges#special-edition'>↓ Jump to Limited Edition Badges</a>
-	
-	{% for badge in list_assigned_badges %}
-	<div class="row my-5" id={{badge.id}}>
-		<div class="col-md-2">
-			<img src='/uploads/{{ badge.badge_url }}' class='img-fluid'>
-		</div>
-		<div class="col ps-4">
-			<h3 class='text-danger Montserrat mb-2'>{{badge.name}}</h3>
-			{% if ((badge['count'] / count_active_members) * 100)|int >= 50%}
-				<button class='btn btn-sm badge-common'>Common</button> &nbsp <span class='fw-bold text-secondary'>{{ ((badge['count'] / count_active_members) * 100)|int }}% of SIMS members have this badge</span>
-			{% elif ((badge['count'] / count_active_members) * 100)|int < 50 and ((badge['count'] / count_active_members) * 100)|int >= 25%}
-				<button class='btn btn-sm badge-unusual'>Unusual</button> &nbsp <span class='fw-bold text-secondary'>{{ ((badge['count'] / count_active_members) * 100)|int }}% of SIMS members have this badge</span>
-			{% elif ((badge['count'] / count_active_members) * 100)|int < 25 and ((badge['count'] / count_active_members) * 100)|int >= 10%}
-				<button class='btn btn-sm badge-rare'>Rare</button> &nbsp <span class='fw-bold text-secondary'>{{ ((badge['count'] / count_active_members) * 100)|int }}% of SIMS members have this badge</span>
-			{% elif ((badge['count'] / count_active_members) * 100)|int <=9%}
-				<button class='btn btn-sm badge-exrare'>Extremely Rare</button> &nbsp <span class='fw-bold text-secondary'>{{ ((badge['count'] / count_active_members) * 100)|int }}% of SIMS members have this badge</span>
+	<section class="ui-section" aria-labelledby="bdg-regular">
+		{{ c.section_head('Regular badges', href='#special-edition', link_label='Limited edition', id='bdg-regular') }}
+		<ul class="bdg-list">
+			{%- for badge in list_assigned_badges %}
+			{%- set pct = ((badge['count'] / count_active_members) * 100)|int if count_active_members else 0 %}
+			{%- if pct >= 50 %}{% set rarity = ('common', 'Common') %}{% elif pct >= 25 %}{% set rarity = ('unusual', 'Unusual') %}{% elif pct >= 10 %}{% set rarity = ('rare', 'Rare') %}{% else %}{% set rarity = ('exrare', 'Extremely rare') %}{% endif %}
+			<li class="bdg-item" id="{{ badge.id }}">
+				{{ m.medal(badge.name, badge.badge_url) }}
+				<div class="bdg-item__body">
+					<h3 class="bdg-item__title">{{ badge.name }}</h3>
+					<div class="bdg-item__stat"><span class="bdg-rarity bdg-rarity--{{ rarity[0] }}">{{ rarity[1] }}</span><span><strong class="u-num">{{ pct }}%</strong> of active members</span></div>
+					<div class="ui-progress" role="progressbar" aria-label="{{ badge.name }}: share of members" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}"><span class="bdg-w-{{ [((pct + 2) // 5) * 5, 100]|min }}"></span></div>
+					{%- if badge.description %}<p class="bdg-item__desc">{{ badge.description }}</p>{% endif %}
+				</div>
+			</li>
+			{%- endfor %}
+		</ul>
+	</section>
 
-			{% endif %}
-	
-			<div class="progress  my-3" style="height: 30px;">
-				<div class="progress-bar bg-secondary" role="progressbar" style="width: {{ ((badge['count'] / count_active_members) * 100)|int }}%;" aria-valuenow="{{ ((badge['count'] / count_active_members) * 100)|int }}" aria-valuemin="0" aria-valuemax="100">{{ ((badge['count'] / count_active_members) * 100)|int }}%</div>
-			</div>
-			<p>{{badge.description}}</p>
-		</div>
-	</div>
-	{% endfor %}
-	
-	<div class='row mt-5' id='special-edition'>
-		<h2 class='Montserrat'>Limited Edition Badges</h2>
-		{% for badge in all_limited_edition_badges %}
-		<div class="row mt-5" id={{badge.id}}>
-			<div class="col-md-2">
-				<img src='/uploads/{{ badge.badge_url }}' class='img-fluid'>
-			</div>
-			<div class="col ps-4">
-				<h3 class='text-danger Montserrat mb-2'>{{badge.name}}</h3>
-				<p>{{badge.description}}</p>
-			</div>
-		</div>
-		{% endfor %}
-	</div>
+	<section class="ui-section" id="special-edition" aria-labelledby="bdg-limited">
+		{{ c.section_head('Limited edition badges', id='bdg-limited') }}
+		<p class="u-text-sm u-muted u-measure u-mt-0">Only available for a set period or under special circumstances.</p>
+		<ul class="bdg-list">
+			{%- for badge in all_limited_edition_badges %}
+			<li class="bdg-item" id="{{ badge.id }}">
+				{{ m.medal(badge.name, badge.badge_url) }}
+				<div class="bdg-item__body">
+					<h3 class="bdg-item__title">{{ badge.name }}</h3>
+					{{ c.badge('Limited edition', 'info', icon_name='clock') }}
+					{%- if badge.description %}<p class="bdg-item__desc">{{ badge.description }}</p>{% endif %}
+				</div>
+			</li>
+			{%- else %}
+			<li>{{ c.empty_state('No limited edition badges right now.', icon_name='award') }}</li>
+			{%- endfor %}
+		</ul>
+	</section>
 </div>
 {% endblock content %}

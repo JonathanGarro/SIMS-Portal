@@ -1,47 +1,41 @@
 {% extends "layout.html" %}
+{#- Every SIMS emergency: active responses as cards, past ones in a table. Filters are a GET
+    form (they live in the URL); htmx swaps just the results while you type. -#}
+{% import "v2/components.html" as c %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/emergencies.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div class='row my-5'>
-		<table class="table table-sm table-borderless">
-  		<tbody>
-			<tr>
-	  		<td scope="row">
-		  		<h3 class="Montserrat sims-blue">All SIMS Emergencies</h3>
-		  		
-	  		</td>
-	  		<td class="float-end">		
-		  		{% if current_user.is_admin == 1 %}
-		  		<a href='/emergency/new'><button class='btn btn-danger btn-lg'>New Emergency</button></a>
-		  		{% endif %}
-	  		</td>
-			</tr>
-  		</tbody>
-		</table>
-		
-		<table class="table table-striped mt-5" id='emergencyDatatable'>
-  		<thead class="">
-			<tr>
-	  			<th><h4>Emergency</h4></th>
-	  			<th><h4>Status</h4></th>
-	  			<th><h4>Type</h4></th>
-	  			<th><h4>Location</h4></th>
-	  			<th><h4>GLIDE</h4></th>
-				<th><h4>Record Created</h4></th>
-			</tr>
-  		</thead>
-  		<tbody>
-	  		{% for emergency in emergencies %}
-	  		<tr>
-				<td class="align-middle fw-bold Montserrat"><a href="/emergency/{{emergency.Emergency.id}}" class="link-danger"><h5>{{emergency.Emergency.emergency_name}}</h5></a></td>
-				<td class="align-middle"><h5>{{emergency.Emergency.emergency_status}}</h5></td>
-				<td class="align-middle"><h5>{{emergency.EmergencyType.emergency_type_name}}</h5></td>  
-				<td class="align-middle"><h5>{{emergency.NationalSociety.country_name}}</h5></td> 
-				<td class="align-middle"><h5>{{emergency.Emergency.emergency_glide}}</h5></td>
-				<td class="align-middle"><h5>{{emergency.Emergency.created_at}}</h5></td>
-	  		</tr>
-	  		{% endfor %}
-  		</tbody>
-		</table>
+<div class="ui-page">
+	{% call c.page_header('Emergencies', lead='Every response SIMS has supported, newest first. Open one to see its team, products and learning.') %}
+		{%- if can_activate_emergency(current_user) %}{{ c.button('Start a response', href=url_for('activation.activate'), variant='primary', icon_name='plus') }}{% endif %}
+	{% endcall %}
+
+	{% call c.filter_bar(action=url_for('emergencies.view_all_emergencies'), search_value=q, placeholder='Search by name, country, GLIDE or GO ID', search_label='Search emergencies', id='em-filters',
+		attrs={'hx-get': url_for('emergencies.view_all_emergencies'), 'hx-target': '#em-results', 'hx-trigger': 'input changed delay:300ms from:find input[type=search], change', 'hx-push-url': 'true', 'hx-indicator': '#em-busy'}) %}
+		<div class="ui-filterbar__chips" role="radiogroup" aria-label="Status">
+			{%- for key, label in [('', 'All'), ('Active', 'Active'), ('Closed', 'Closed')] %}
+			<label class="ui-chip em-chip-radio"><input class="sr-only" type="radio" name="status" value="{{ key }}"{% if status == key %} checked{% endif %}>{{ label }} <span class="ui-count" id="em-n-{{ key or 'all' }}">{{ status_counts.get(key, 0) }}</span></label>
+			{%- endfor %}
+		</div>
+		<div class="ui-filterbar__end">
+			<span class="ui-spinner ui-indicator" id="em-busy" aria-hidden="true"></span>
+			<label class="sr-only" for="em-type">Type</label>
+			<select class="ui-select ui-select--sm" id="em-type" name="type">
+				<option value="">All types</option>
+				{%- for t in types %}<option value="{{ t.emergency_type_go_id }}"{% if type_id == t.emergency_type_go_id %} selected{% endif %}>{{ t.emergency_type_name }}</option>{% endfor %}
+			</select>
+			<label class="sr-only" for="em-year">Year activated</label>
+			<select class="ui-select ui-select--sm" id="em-year" name="year">
+				<option value="">All years</option>
+				{%- for y in years %}<option value="{{ y }}"{% if year == y %} selected{% endif %}>{{ y }}</option>{% endfor %}
+			</select>
+			<noscript><button class="ui-btn ui-btn--secondary ui-btn--sm" type="submit">Filter</button></noscript>
+		</div>
+	{% endcall %}
+
+	<div id="em-results" class="em-results">
+		{% with is_htmx = false %}{% include 'emergencies/_results.html' %}{% endwith %}
 	</div>
 </div>
 {% endblock content %}

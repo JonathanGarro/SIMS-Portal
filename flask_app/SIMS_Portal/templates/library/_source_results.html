@@ -1,0 +1,6 @@
+{#- Results for the "made from" picker (library/macros.html picker): list items with checkboxes. -#}
+{% import "library/macros.html" as lib with context %}
+{%- for s in results %}{{ lib.pick(s) }}
+{%- else %}
+<li class="lib-pick lib-pick--empty u-muted u-text-sm">{% if q %}Nothing matches "{{ q }}".{% else %}No templates in the library yet. Search for a product by name.{% endif %}</li>
+{%- endfor %}

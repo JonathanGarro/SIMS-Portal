@@ -37,8 +37,10 @@ def test_emergency_page_counts_members_only_products(member_client, products):
 	# the seed data may hold products of its own for this emergency
 	expected = db.session.query(Portfolio).filter(Portfolio.emergency_id == 1, Portfolio.product_status != 'Removed').count()
 	assert expected >= len(PRODUCTS)
-	assert f"Response Products: <span class='text-danger'>{expected}</span>" in page
-	assert 'View All Products Posted for this Operation' in page
+	assert f'data-product-count="{expected}"' in page
+	for title, _, _ in PRODUCTS:
+		assert title in page
+	assert 'href="/portfolio/emergency_more/1"' in page
 	assert 'Deleted map' not in page
 
 
@@ -68,7 +70,13 @@ def test_visibility_label_matches_who_can_see_the_product(status, external, labe
 
 def _labels(page):
 	import re
-	return re.findall(r'product-visibility"[^>]*>([^<]+)<', page)
+	return re.findall(r'ui-badge__label">(Public|Awaiting review|Members only)<', page)
+
+
+def _products_panel(page):
+	"""The Products tab of the emergency page."""
+	start = page.index('id="panel-products"')
+	return page[start:page.index('role="tabpanel"', start + 30)]
 
 
 def test_all_products_page_labels_each_product(member_client, products):
@@ -79,6 +87,9 @@ def test_all_products_page_labels_each_product(member_client, products):
 	assert len(labels) == expected
 
 
-def test_emergency_page_labels_its_product_previews(member_client, products):
-	labels = _labels(member_client.get('/emergency/1').get_data(as_text=True))
-	assert len(labels) == 3 and set(labels) <= {'Public', 'Awaiting review', 'Members only'}
+def test_emergency_page_labels_each_product(member_client, products):
+	page = member_client.get('/emergency/1').get_data(as_text=True)
+	labels = _labels(_products_panel(page))
+	expected = db.session.query(Portfolio).filter(Portfolio.emergency_id == 1, Portfolio.product_status != 'Removed').count()
+	assert len(labels) == expected
+	assert labels.count('Public') >= 1 and labels.count('Awaiting review') == 1 and labels.count('Members only') >= 2

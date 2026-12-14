@@ -1,0 +1,215 @@
+{% extends "learn/public/_base.html" %}
+{#- One article (docs/v2/mockups/learn-article.html): reading column plus an "On this page" rail
+    when there's room (a container query, so the same rule works with and without the member
+    sidebar), header, byline, path bar, prose, footer (tags, feedback, history, licence), then
+    previous/next in path, products made with it and related guides. -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set noindex = not indexable %}
+{% set og_type = 'article' %}
+{% set crumb_items = [('Learn', url_for('learn.index'))] + ([(article.category.name, url_for('learn.topic', slug=article.category.slug))] if article.category else []) %}
+{% block reader_head %}
+	{%- if indexable %}
+	{%- if article.published_at %}<meta property="article:published_time" content="{{ article.published_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{% endif %}
+	{%- if article.last_published_at %}<meta property="article:modified_time" content="{{ article.last_published_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{% endif %}
+	{%- if article.category %}<meta property="article:section" content="{{ article.category.name }}">{% endif %}
+	{%- for t in article.tags %}<meta property="article:tag" content="{{ t.name }}">{% endfor %}
+	{%- endif %}
+	{%- if json_ld %}
+	<script type="application/ld+json">{{ json_ld|tojson }}</script>
+	{%- endif %}
+{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb(crumb_items + [(article.title, none)]) }}{% endblock %}
+
+{%- macro toc_list(items) -%}
+<ol>
+	{%- for item in items %}
+	<li class="learn-toc__item learn-toc__item--h{{ item.level }}"><a href="#{{ item.id }}">{{ item.text }}</a></li>
+	{%- endfor %}
+</ol>
+{%- endmacro -%}
+
+{% block learn_content %}
+<div class="learn-progress" aria-hidden="true" hidden><span data-learn-progress></span></div>
+<div class="learn-layout">
+	<div class="learn-grid">
+		<article class="learn-article" lang="{{ article.language }}"{% if article.language == 'ar' %} dir="rtl"{% endif %} aria-labelledby="learn-title" data-learn-article data-slug="{{ article.slug }}">
+			{{ r.crumbs(crumb_items) }}
+			<p class="print-only learn-printnote">Printed from {{ canonical|replace('https://', '') }}. Guides change: check the online version before you rely on a printout.</p>
+
+			<header class="learn-head">
+				<div class="eyebrow">
+					{%- if article.category %}
+					<a class="topic" href="{{ url_for('learn.topic', slug=article.category.slug) }}">{{ r.topic_ic(article.category, small=true) }}{{ article.category.name }}</a>
+					<span class="u-subtle" aria-hidden="true">·</span>
+					{%- endif %}
+					{{ c.tag(article.type_label) }}
+					{%- if article.visibility == 'members' %}{{ c.badge('Members only', tone='members', icon_name='lock') }}{% endif %}
+				</div>
+				<h1 id="learn-title">{{ article.title }}</h1>
+				{%- if article.summary %}<p class="learn-lead">{{ article.summary }}</p>{% endif %}
+
+				{%- if people %}
+				<div class="learn-byline">
+					<span class="learn-person">
+						<span class="ui-avatars" aria-hidden="true">{% for p in people[:3] %}{{ c.avatar(p.name, p.src, 32) }}{% endfor %}</span>
+						<span>By {% for p in people %}{% if p.href %}<a href="{{ p.href }}" rel="author">{{ p.name }}</a>{% else %}<span>{{ p.name }}</span>{% endif %}{% if not loop.last %}{{ ' and ' if loop.revindex == 2 else ', ' }}{% endif %}{% endfor %}
+						{%- set subs = people|selectattr('sub')|map(attribute='sub')|list %}
+						{%- if subs %}<small>{{ subs|join(' · ') }}</small>{% endif %}</span>
+					</span>
+				</div>
+				{%- endif %}
+
+				<ul class="learn-meta" aria-label="About this guide">
+					{%- if article.last_published_at %}
+					<li>{{ c.icon('refresh') }}<span>Updated <strong><time datetime="{{ iso_date(article.last_published_at) }}">{{ short_date(article.last_published_at) }}</time></strong></span></li>
+					{%- endif %}
+					{%- if article.published_at and article.last_published_at and iso_date(article.published_at) != iso_date(article.last_published_at) %}
+					<li>{{ c.icon('cal') }}<span>Published <time datetime="{{ iso_date(article.published_at) }}">{{ short_date(article.published_at) }}</time></span></li>
+					{%- endif %}
+					<li>{{ c.icon('clock') }}<span>{{ article.reading_minutes }} min read</span></li>
+				</ul>
+
+				{%- if path_ctx %}
+				<div class="learn-pathbar">
+					{{ c.icon('layers', cls='u-muted') }}
+					<span>Guide {{ path_ctx.position }} of {{ path_ctx.count }} in <a href="{{ path_ctx.href }}">{{ path_ctx.path.title }}</a></span>
+					<nav class="steps" aria-label="Guides in this path">
+						{%- for item in path_ctx['items'] %}
+						{%- if item.article_id == article.id %}
+						<a href="{{ article_link(item.article, path_ctx.path) }}" aria-current="page" title="{{ loop.index }}. This guide" data-read-slug="{{ item.article.slug }}"><span class="sr-only">Guide {{ loop.index }}, this guide</span></a>
+						{%- else %}
+						<a href="{{ article_link(item.article, path_ctx.path) }}" title="{{ loop.index }}. {{ item.article.title }}" data-read-slug="{{ item.article.slug }}"><span class="sr-only">Guide {{ loop.index }}: {{ item.article.title }}</span></a>
+						{%- endif %}
+						{%- endfor %}
+					</nav>
+				</div>
+				{%- endif %}
+
+				<div class="learn-actions">
+					<button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" data-copy-page data-url="{{ canonical }}" hidden>{{ c.icon('link') }}Copy link</button>
+					<button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" data-print hidden>{{ c.icon('file') }}Print or save as PDF</button>
+					{%- if can_edit and edit_url %}
+					<a class="ui-btn ui-btn--ghost ui-btn--sm" href="{{ edit_url }}">{{ c.icon('edit') }}Edit</a>
+					{%- endif %}
+					{%- if not can_edit %}
+					<a class="ui-btn ui-btn--ghost ui-btn--sm hide-sm" href="{{ slack_url }}" rel="noopener">{{ c.icon('message') }}{{ 'Suggest an edit on Slack' if current_user.is_authenticated else 'Ask on the SIMS Slack' }}</a>
+					{%- endif %}
+				</div>
+			</header>
+
+			{%- if article.status == 'archived' %}
+			{{ c.alert(article.archived_reason or 'Newer guides may cover this better. It stays here so links to it keep working.', title='This guide is archived and may be out of date.', tone='warning') }}
+			{%- elif article.status != 'published' %}
+			{{ c.alert('Only its authors and Learn editors can see this ' ~ article.status_label|lower ~ '.', title='Not published.', tone='info') }}
+			{%- elif article.has_unpublished_changes and can_edit %}
+			{{ c.alert('Readers see the published version below until an editor publishes the latest changes.', title='Unpublished changes.', tone='neutral') }}
+			{%- endif %}
+
+			{%- if show_toc %}
+			<details class="learn-toc-inline">
+				<summary>{{ c.icon('list') }}On this page{{ c.icon('chev-down', size='sm') }}</summary>
+				<nav class="learn-toc" aria-label="On this page">{{ toc_list(article.toc) }}</nav>
+			</details>
+			{%- endif %}
+
+			<div class="learn-prose" id="learn-prose">{{ body }}</div>
+
+			<footer class="learn-foot" data-learn-end>
+				{%- if article.tags %}
+				<div class="u-cluster" aria-label="Tags"><span class="u-overline learn-foot__label">Tags</span>{% for t in article.tags %}{{ c.tag(t.name, href=url_for('learn.tag', slug=t.slug)) }}{% endfor %}</div>
+				{%- endif %}
+				{%- if article.status == 'published' %}
+				<div class="learn-feedback-slot" hx-get="{{ url_for('learn.feedback_form', slug=article.slug) }}" hx-trigger="intersect once" hx-swap="outerHTML">
+					<noscript><p class="u-text-sm u-muted">Something out of date or missing? <a href="{{ slack_url }}" rel="noopener">Tell us on the SIMS Slack</a>.</p></noscript>
+				</div>
+				{%- if feedback_counts is not none %}
+				<p class="u-text-sm u-muted learn-feedback-counts">{{ c.icon('info', size='sm') }} Visible to authors and editors: {{ feedback_counts.get(true, 0) }} found this helpful, {{ feedback_counts.get(false, 0) }} did not.</p>
+				{%- endif %}
+				{%- endif %}
+				{%- if history %}
+				<details class="learn-history">
+					<summary>History of this guide</summary>
+					<ol>
+						{%- for h in history %}
+						<li><time datetime="{{ iso_date(h.when) }}">{{ short_date(h.when) }}</time>{{ h.note }}{% if h.who %} <span class="u-subtle">({{ h.who }})</span>{% endif %}</li>
+						{%- endfor %}
+					</ol>
+				</details>
+				{%- endif %}
+				<p class="learn-licence">Text and code: <a href="{{ licence[1] }}" rel="license">{{ licence[0] }}</a>, like the rest of the SIMS Portal.</p>
+			</footer>
+		</article>
+
+		<aside class="learn-rail" aria-label="Guide tools">
+			{%- if show_toc %}
+			<div>
+				<p class="u-overline" id="learn-toc-h">On this page</p>
+				<nav class="learn-toc" aria-labelledby="learn-toc-h" data-spy>{{ toc_list(article.toc) }}</nav>
+			</div>
+			{%- endif %}
+			{%- if path_ctx %}
+			<div class="learn-railcard">
+				<p class="u-overline">Learning path</p>
+				<a class="learn-railcard__title" href="{{ path_ctx.href }}">{{ path_ctx.path.title }}</a>
+				<ol>
+					{%- for item in path_ctx['items'] %}
+					<li data-read-slug="{{ item.article.slug }}"><a href="{{ article_link(item.article, path_ctx.path) }}"{% if item.article_id == article.id %} aria-current="page"{% endif %}><span class="n" aria-hidden="true">{{ loop.index }}</span><span>{{ item.article.title }}<span class="sr-only" data-read-sr></span></span></a></li>
+					{%- endfor %}
+				</ol>
+				<p class="learn-railcard__note">Ticks are kept on this device.</p>
+			</div>
+			{%- endif %}
+			{%- if made_with_total or article.category %}
+			<div class="learn-railcard">
+				<p class="u-overline">In the Portal</p>
+				<ul class="links">
+					{%- if made_with_total %}
+					<li><a href="#learn-made">{{ c.icon('grid', cls='u-muted') }}{{ plural(made_with_total, 'product') }} made with this guide</a></li>
+					{%- endif %}
+					{%- if response_count %}
+					<li><span>{{ c.icon('siren', cls='u-muted') }}Used in {{ plural(response_count, 'response') }}</span></li>
+					{%- endif %}
+					{%- if article.category %}
+					<li><a href="{{ url_for('learn.topic', slug=article.category.slug) }}">{{ c.icon(topic_icon(article.category), cls='u-muted') }}More in {{ article.category.name }}</a></li>
+					{%- endif %}
+				</ul>
+			</div>
+			{%- endif %}
+		</aside>
+	</div>
+
+	{%- if path_ctx and (path_ctx.previous or path_ctx.next) or made_with or related %}
+	<div class="learn-after">
+		{%- if path_ctx and (path_ctx.previous or path_ctx.next) %}
+		<nav class="learn-next" aria-label="Previous and next in this path">
+			{%- if path_ctx.previous %}
+			<a class="ui-card" href="{{ article_link(path_ctx.previous, path_ctx.path) }}"><span class="dir">{{ c.icon('arrow', size='sm', cls='learn-flip') }}Previous in path</span><span class="t">{{ path_ctx.previous.title }}</span></a>
+			{%- else %}<span></span>{% endif %}
+			{%- if path_ctx.next %}
+			<a class="ui-card is-next" href="{{ article_link(path_ctx.next, path_ctx.path) }}"><span class="dir">Next in path{{ c.icon('arrow', size='sm', directional=true) }}</span><span class="t">{{ path_ctx.next.title }}</span></a>
+			{%- endif %}
+		</nav>
+		{%- endif %}
+
+		{%- if made_with %}
+		<section class="learn-sec" aria-labelledby="learn-made">
+			{{ c.section_head('Made with this guide', id='learn-made') }}
+			<div class="learn-products">{% for info in made_with %}{{ r.product(info) }}{% endfor %}</div>
+		</section>
+		{%- endif %}
+
+		{%- if related %}
+		<section class="learn-sec" aria-labelledby="learn-related">
+			{{ c.section_head('Related guides', id='learn-related') }}
+			<div class="learn-cards">{% for a, reason in related %}{{ r.article_card(a, reason) }}{% endfor %}</div>
+		</section>
+		{%- endif %}
+	</div>
+	{%- endif %}
+</div>
+
+<dialog class="learn-lightbox" id="learn-lightbox" aria-label="Enlarged figure">
+	<div class="learn-lightbox__body"><div class="learn-lightbox__img" data-lightbox-img></div><p data-lightbox-cap></p></div>
+	<button class="ui-btn ui-btn--icon learn-lightbox__close" type="button" data-lightbox-close aria-label="Close">{{ c.icon('x') }}</button>
+</dialog>
+{% endblock %}

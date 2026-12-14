@@ -45,6 +45,9 @@ from SIMS_Portal import models  # noqa: E402,F401  (registers the models with SQ
 
 def create_app(config_class=Config):
 	app = Flask(__name__)
+	# classic (v1) or 2.0 templates per request; must be set before jinja_env is first used
+	from SIMS_Portal.ui_version import VersionedEnvironment
+	app.jinja_environment = VersionedEnvironment
 	app.config.from_object(config_class)
 
 	# Trust X-Forwarded-For/-Proto from this many proxies in front of the app, so
@@ -68,16 +71,26 @@ def create_app(config_class=Config):
 	_init_logging(app)
 
 	from SIMS_Portal.admin import init_admin
+	from SIMS_Portal.api import init_api
 	from SIMS_Portal.cli import init_cli
+	from SIMS_Portal.jobs import init_jobs
 	from SIMS_Portal.password_policy import init_password_policy
 	from SIMS_Portal.scheduler import init_scheduler
 	from SIMS_Portal.security import init_security_headers
+	from SIMS_Portal.static_assets import init_static_assets
 
 	init_security_headers(app)
+	init_static_assets(app)
 	init_password_policy(app)
 	_register_blueprints(app)
+	from SIMS_Portal.ui_version import init_ui_version
+	init_ui_version(app)
+	init_api(app)
+	from SIMS_Portal.slack import init_app as init_slack
+	init_slack(app)
 	init_admin(app, db)
 	init_cli(app)
+	init_jobs(app)
 	init_scheduler(app)
 
 	@app.route('/health', methods=['GET'])
@@ -88,16 +101,28 @@ def create_app(config_class=Config):
 
 
 def _init_templating(app):
-	from SIMS_Portal.main.utils import get_ns_list
-
-	# national society list for the nav dropdown in layout.html
-	@app.context_processor
-	def inject_ns_list():
-		return {'ns_list': get_ns_list()}
-
-	# "Public", "Awaiting review" or "Members only" on product cards
-	from SIMS_Portal.portfolios.utils import product_visibility_label
+	# "Public", "Awaiting review" or "Members only" on product cards: the label tuple
+	# (legacy Bootstrap cards) and the key ('public' | 'pending' | 'members') that the
+	# 2.0 visibility_pill macro takes
+	from SIMS_Portal.portfolios.utils import product_visibility, product_visibility_label
 	app.add_template_global(product_visibility_label)
+	app.add_template_global(product_visibility)
+
+	# the access rules (can_edit_emergency(current_user, e), is_admin(current_user), ...)
+	from SIMS_Portal import permissions
+	permissions.init_app(app)
+
+	# a non-production environment (staging) says so on every page and stays out of search engines
+	environment = app.config.get('SIMS_ENVIRONMENT', 'production')
+	app.add_template_global(environment if environment != 'production' else None, 'sims_environment')
+	if environment != 'production':
+		@app.after_request
+		def _noindex(response):
+			response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+			return response
+
+	from SIMS_Portal.v2_shell import init_shell_templating
+	init_shell_templating(app)
 
 	# acronym links come from members: only http(s) addresses are linked
 	from SIMS_Portal.acronym.utils import safe_web_url
@@ -132,12 +157,27 @@ def _register_blueprints(app):
 	from SIMS_Portal.emergencies.routes import emergencies
 	from SIMS_Portal.errors.handlers import errors
 	from SIMS_Portal.learnings.routes import learnings
+	from SIMS_Portal.library.routes import library
 	from SIMS_Portal.main.routes import main
+	from SIMS_Portal.notifications.views import notification_settings
 	from SIMS_Portal.portal_admin.routes import portal_admin
 	from SIMS_Portal.portfolios.routes import portfolios
 	from SIMS_Portal.reviews.routes import reviews
 	from SIMS_Portal.stories.routes import stories
 	from SIMS_Portal.users.routes import users
+	from SIMS_Portal.work_requests.routes import work_requests
+	from SIMS_Portal.watch.routes import watch
 
-	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym):
+	for blueprint in (main, portal_admin, badges_bp, checklists, assignments, emergencies, portfolios, users, stories, learnings, reviews, alerts, errors, availability, acronym, notification_settings, library, work_requests, watch):
 		app.register_blueprint(blueprint)
+
+	# Learn: articles at /learn, replacing learn-sims.org (docs/v2/learn/05-build-notes.md)
+	from SIMS_Portal.learn import init_learn
+	init_learn(app)
+
+	# workstream I: the activation wizard (start a response from IFRC GO) and the GO panels
+	from SIMS_Portal.activation.routes import activation, init_activation
+	from SIMS_Portal.go.sync import init_go
+	app.register_blueprint(activation)
+	init_activation(app)
+	init_go(app)

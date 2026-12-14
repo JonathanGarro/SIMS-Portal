@@ -1,17 +1,27 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "members/macros.html" as m with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/members.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Members', url_for('users.members_all')), (this_user.firstname ~ ' ' ~ this_user.lastname, url_for('users.view_profile', id=this_user.id)), ('Support profiles', none)]) }}{% endblock %}
 {% block content %}
-<div class="container mb-5">
-	<div class=" row mt-5">
-		<h3 class="Montserrat sims-blue">{{this_user.firstname}} {{this_user.lastname}}'s Support Profiles</h3>
-		<div class='mb-3'>
-			<div class="row row-cols-4 row-cols-md-4 g-4 mt-2">
-			{% for profile in list_profiles %}
-				<div class="col d-flex align-items-stretch">
-					  <a href='/role_profile/{{profile.image|lower}}'><img src="/static/assets/img/Profile-Badge-{{profile.image}}-{{profile.tier}}.png" class="img-fluid"></a>
-				  </div>
-			{% endfor %}
-			</div>
-		</div>
-</div>
+<div class="ui-page">
+	{% call c.page_header(this_user.firstname ~ ' ' ~ this_user.lastname ~ "'s support profiles", eyebrow='Support profiles', lead='The highest tier reached in each profile of the SIMS competency framework. Open a profile to see what each tier involves.') %}{% endcall %}
+	{%- if list_profiles %}
+	<ul class="sp-list" role="list">
+		{%- for profile in list_profiles %}
+		<li>
+			{% call c.card(profile.name, href=url_for('main.view_role_profile', type=profile.image|lower), level=2) %}
+				<div class="sp-item">
+					<img src="{{ url_for('static', filename='assets/img/Profile-Badge-' ~ profile.image ~ '-' ~ profile.tier ~ '.png') }}" alt="" loading="lazy">
+					<div class="u-stack u-stack--xs"><span class="u-text-sm u-muted">Tier {{ profile.tier }} of 4</span>{{ m.tier(profile.tier) }}</div>
+				</div>
+			{% endcall %}
+		</li>
+		{%- endfor %}
+	</ul>
+	{%- else %}
+	{{ c.empty_state('No support profiles yet.', body='Portal administrators assign support profiles and tiers.', icon_name='shield', page=true) }}
+	{%- endif %}
 </div>
 {% endblock content %}

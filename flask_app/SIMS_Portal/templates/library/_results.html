@@ -1,0 +1,33 @@
+{#- Library results, swapped by the filter form (htmx). Context from library.routes.library_index. -#}
+{% import "v2/components.html" as c %}
+{% import "library/macros.html" as lib with context %}
+<div id="lib-results" class="pf-results" aria-live="polite">
+	<div class="pf-results__summary">
+		<p class="u-m-0 u-muted u-text-sm">
+			{%- if results.total == 0 %}No templates match.
+			{%- elif not active_filters %}{{ results.total }} template{{ 's' if results.total != 1 }}
+			{%- else %}{{ results.total }} of {{ total }} template{{ 's' if total != 1 }} match{{ 'es' if results.total == 1 }}{% endif %}
+		</p>
+		{%- if active_filters %}
+		<a class="pf-clear" href="{{ url_for('library.library_index') }}">{{ c.icon('x', size='sm') }}Clear filters</a>
+		{%- endif %}
+	</div>
+	{%- if results.total == 0 %}
+		{% call c.empty_state('No templates match these filters.' if active_filters else 'The library is empty so far.',
+		                      body='Try other filters, or clear them.' if active_filters else 'Templates members share for reuse show here: map layouts, QGIS and ArcGIS projects, report templates, dashboards and scripts.', icon_name='layers', page=true) %}
+			{%- if active_filters %}{{ c.button('Clear filters', href=url_for('library.library_index')) }}
+			{%- elif current_user.is_authenticated %}{{ c.button('Add a template', href=url_for('library.new_template'), variant='primary', icon_name='plus') }}{% endif %}
+		{% endcall %}
+	{%- else %}
+	<div class="pf-grid">
+		{%- for row in results.items %}{{ lib.card(row, level=2) }}{% endfor %}
+	</div>
+	{%- if results.pages > 1 %}
+	<nav class="pf-pager" aria-label="Pages">
+		{%- if results.has_prev %}{{ c.button('Previous', href=library_url(page=results.prev_num), size='sm') }}{% endif %}
+		<span class="u-muted u-text-sm">Page {{ results.page }} of {{ results.pages }}</span>
+		{%- if results.has_next %}{{ c.button('Next', href=library_url(page=results.next_num), size='sm') }}{% endif %}
+	</nav>
+	{%- endif %}
+	{%- endif %}
+</div>

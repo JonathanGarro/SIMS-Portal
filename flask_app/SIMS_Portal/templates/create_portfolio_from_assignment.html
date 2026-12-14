@@ -1,151 +1,136 @@
 {% extends "layout.html" %}
+{#- Upload a product: from an assignment (members, coordinators, admins) or, with
+    archive_emergency, an admin's archive upload with no author. Drop the file, check what the
+    Portal filled in, publish. The cover is made from the file unless an image is added. -#}
+{% import "v2/components.html" as c %}
+{% import "library/macros.html" as lib with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}
+{%- if archive_emergency %}{{ c.breadcrumb([('Emergencies', url_for('emergencies.view_all_emergencies')), (archive_emergency.emergency_name, url_for('emergencies.view_emergency', id=archive_emergency.id)), ('Upload archive product', none)]) }}
+{%- elif assignment %}{{ c.breadcrumb([('Portfolio', url_for('portfolios.all_products')), ('Upload product', none)]) }}
+{%- else %}{{ c.breadcrumb([('Upload product', none)]) }}{% endif %}
+{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script><script src="{{ url_for('static', filename='js/v2/pages/library.js') }}" defer></script>{% endblock %}
+
+{%- macro describedby(field, help=true) -%}
+{%- set ids = [] %}{% if help %}{% set _ = ids.append(field.id ~ '-help') %}{% endif %}{% if field.errors %}{% set _ = ids.append(field.id ~ '-error') %}{% endif %}{{ ids|join(' ') }}
+{%- endmacro -%}
+
 {% block content %}
-<div class="container">
-	<div id="hideMe">
-	{% with messages = get_flashed_messages(with_categories=true) %}
-		   {% if messages %}
-			   {% for category, message in messages %}
-				   <div class="mt-2 alert alert-{{ category }}">
-					   {{ message }} 
-				   </div>
-			   {% endfor %}
-		   {% endif %}
-	{% endwith %}
-	</div>
-	<div class="row my-5">
-		<div class="col-md-4 pe-5">
-			<h4 class="text-secondary Montserrat mb-1">Upload</h4>
-			<h2 class="text-danger mb-4 Montserrat">New Product</h2>
-			{% if archive_emergency %}
-				<h5 class="text-secondary Montserrat mt-4">Archive Upload</h5>
-				<p class="sidebar-guidance">This product will be added to <span class='fw-bold'>{{ archive_emergency.emergency_name }}</span> without an assignment or an author, for products from past operations whose creators aren't known. As an admin, your upload is approved straight away: it appears in the emergency's portfolio for logged-in members, and also on the public portfolio if you tick <span class='fw-bold'>Share Publicly</span>.</p>
-			{% endif %}
-
-				<h5 class="text-secondary Montserrat mt-4">Product Title and Description</h5>
-				<p class="sidebar-guidance">Give the product a short but descriptive title. Use the description box to explain what the product was designed for, how it was used, your process for creating it, and any other relevant information.</p>
-
-				<h5 class="text-secondary Montserrat mt-4">Cover Image and Final Product</h5>
-				<p class="sidebar-guidance">The <span class='fw-bold'>Final Product and File Assets</span> will be where you upload the actual product. If your product has multiple files (e.g. a QGIS file for the basemap and an AI file with the polished layout), then zip them together. It is recommended to upload a screenshot on the <span class='fw-bold'>Attach Cover Image</span> field, either as a PNG or JPEG, so that viewers can preview what the final product is. <span class='fw-bold'>If you do not upload a cover image, then the system will show a generic placeholder image based on the file type.</span></p>
-
-				{% if not archive_emergency %}
-				<h5 class="text-secondary Montserrat mt-4">Share Publicly</h5>
-				<p class="sidebar-guidance">By default, products that you post are visible only to logged-in SIMS members: on your assignment, your profile page and the emergency page's portfolio. If you also want them visible to external visitors of the site, check this box: the product goes into a review queue for the SIMS Remote Coordinator for this emergency, who must approve it before it is made public.</p>
-				{% endif %}
+{%- set em = archive_emergency or emergency %}
+<div class="ui-page pf-page">
+	{%- if archive_emergency %}
+	{%- set meta = [('layers', 'No assignment or author'), ('checkc', 'Approved on upload: you are the reviewer')] %}
+	{%- else %}
+	{%- set meta = ([('user', 'Credited to ' ~ credited.firstname ~ ' ' ~ credited.lastname)] if credited else []) + ([('briefcase', assignment.role)] if assignment and assignment.role else []) %}
+	{%- endif %}
+	{% call c.page_header('Upload archive product' if archive_emergency else 'Upload product', eyebrow=em.emergency_name if em else none, meta=meta) %}{% endcall %}
 
 
+	<form class="pf-upload" method="POST" enctype="multipart/form-data" novalidate data-pf-upload data-pf-preview-url="{{ url_for('portfolios.cover_preview') }}">
+		{{ form.hidden_tag() }}
+		<div class="pf-upload__form">
+			{#- the file: a drop zone around the real file input, so drag and drop and the picker work without JS -#}
+			<div class="ui-field">
+				<span class="ui-label" id="file-label">Product file <span class="u-muted">(required)</span></span>
+				<div class="pf-drop{% if form.file.errors %} is-invalid{% endif %}">
+					<input class="pf-drop__input" type="file" id="file" name="file" data-pf-file required aria-labelledby="file-label file-drop-title" aria-describedby="file-help{% if form.file.errors %} file-error{% endif %}"{% if form.file.errors %} aria-invalid="true"{% endif %}>
+					<span class="pf-drop__icon" aria-hidden="true">{{ c.icon('upload', size='lg') }}</span>
+					<div class="pf-drop__file">
+						<p class="pf-drop__title" id="file-drop-title" data-pf-drop-title>Drop your file here, or <u>browse</u></p>
+						<span class="pf-drop__name" data-pf-drop-name></span>
+						<span class="pf-drop__meta" data-pf-drop-meta></span>
+					</div>
+					<p class="pf-drop__help" id="file-help">PDF, image, ZIP, PowerPoint, Excel, QGIS and more, up to 50 MB. Several files? Zip them together.</p>
+					<span class="ui-btn ui-btn--secondary ui-btn--sm pf-drop__change u-hide-phone" aria-hidden="true">Change file</span>
+				</div>
+				<span class="ui-error" id="file-too-big" data-pf-too-big hidden>{{ c.icon('alert', size='sm') }}This file is over 50 MB. Zip it, or share a link to it in the description.</span>
+				{%- if form.file.errors %}<span class="ui-error" id="file-error">{{ c.icon('alert', size='sm') }}{{ form.file.errors[0] }}</span>{% endif %}
+			</div>
+
+			<div class="ui-field">
+				<label class="ui-label" for="title">Title <span class="pf-auto" data-pf-auto="title" hidden>{{ c.icon('check', size='sm') }}From file name</span></label>
+				{{ form.title(class='ui-input', id='title', autocomplete='off', **{'aria-describedby': describedby(form.title), 'aria-invalid': 'true' if form.title.errors else false}) }}
+				<span class="ui-help" id="title-help">Shown on the card and in search. Say what and where: "Flood extent, Sindh province, 2 Sept".</span>
+				{%- if form.title.errors %}<span class="ui-error" id="title-error">{{ c.icon('alert', size='sm') }}{{ form.title.errors[0] }}</span>{% endif %}
+			</div>
+
+			<div class="pf-upload__pair">
+				<div class="ui-field">
+					<label class="ui-label" for="type">Type <span class="pf-auto" data-pf-auto="type" hidden>{{ c.icon('check', size='sm') }}Suggested</span></label>
+					{{ form.type(class='ui-select', id='type', **{'aria-describedby': describedby(form.type, false) or false, 'aria-invalid': 'true' if form.type.errors else false}) }}
+					{%- if form.type.errors %}<span class="ui-error" id="type-error">{{ c.icon('alert', size='sm') }}Choose a type.</span>{% endif %}
+				</div>
+				<div class="ui-field">
+					<label class="ui-label" for="format">Format <span class="pf-auto" data-pf-auto="format" hidden>{{ c.icon('check', size='sm') }}From file</span></label>
+					{{ form.format(class='ui-select', id='format', **{'aria-describedby': describedby(form.format), 'aria-invalid': 'true' if form.format.errors else false}) }}
+					<span class="ui-help" id="format-help">Filled in when you add the file.</span>
+					{%- if form.format.errors %}<span class="ui-error" id="format-error">{{ c.icon('alert', size='sm') }}Choose a format.</span>{% endif %}
+				</div>
+			</div>
+
+			<div class="ui-field">
+				<label class="ui-label" for="description">Description</label>
+				{{ form.description(class='ui-textarea', id='description', rows=5, **{'aria-describedby': describedby(form.description), 'aria-invalid': 'true' if form.description.errors else false}) }}
+				<span class="ui-help" id="description-help">What it was made for, how it was used, data sources and how you made it.</span>
+				{%- if form.description.errors %}<span class="ui-error" id="description-error">{{ c.icon('alert', size='sm') }}Add a short description.</span>{% endif %}
+			</div>
+
+			{{ lib.picker() }}
+
+			<label class="pf-check" for="external">
+				{{ form.external(id='external') }}
+				<span>
+					{%- if archive_emergency %}
+					<span class="pf-check__label">Share publicly</span>
+					<span class="pf-check__help">Also show it on the public portfolio. Otherwise only logged-in members see it.</span>
+					{%- else %}
+					<span class="pf-check__label">Ask to share it publicly</span>
+					<span class="pf-check__help">Members see it straight away. {% if reviewer %}{{ reviewer.firstname }} {{ reviewer.lastname }} (SIMS Remote Coordinator){% else %}A SIMS Remote Coordinator for this emergency{% endif %} reviews it before it appears on the public portfolio.</span>
+					{%- endif %}
+				</span>
+			</label>
+
+			<div class="pf-upload__foot">
+				<span class="u-muted u-text-sm">Large files can take a minute to send. Keep this page open.</span>
+				{%- if cancel_url %}{{ c.button('Cancel', href=cancel_url, variant='ghost') }}{% endif %}
+				<button class="ui-btn ui-btn--primary" type="submit" name="submit" value="Upload product">{{ c.icon('upload') }}<span>Upload product</span></button>
+			</div>
 		</div>
-		<div class="col">
-			<form action="" method="POST" enctype="multipart/form-data" class="mx-auto p-4 bg-light text-light rounded-3 border border-3" novalidate>
-				{{ form.hidden_tag() }}
-					<div class="row">
-						<div class="pb-4">
-							{{ form.title.label(class="form-control-label pb-2 text-danger") }}
-							{% if form.title.errors %}
-								{{ form.title(class="form-control form-control-lg is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.title.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.title(class="form-control form-control-lg") }}
-							{% endif %}
-						</div>
-					</div>
-						<div class="row">
-								<div class="pb-4">
-									{{ form.description.label(class="form-control-label pb-2 text-danger") }}
-									
-									{% if form.description.errors %}
-										{{ form.description(class="form-control form-control-lg is-invalid") }}
-											<div class="invalid-feedback">
-												{% for error in form.description.errors %}
-													<span>{{ error }}</span>
-												{% endfor %}
-											</div>
-									{% else %}
-										{{ form.description(class="form-control form-control-lg") }}
-									{% endif %}
-								</div>
-						</div>
-					<div class='row'>
-						<div class="col">
-							<div class="pb-4">
-								{{ form.type.label(class="form-control-label pb-2 text-danger") }}
-								{% if form.type.errors %}
-									{{ form.type(class="form-control form-control-lg is-invalid") }}
-										<div class="invalid-feedback">
-											{% for error in form.type.errors %}
-												<span>{{ error }}</span>
-											{% endfor %}
-										</div>
-								{% else %}
-									{{ form.type(class="form-control form-control-lg") }}
-								{% endif %}
-							</div>
-						</div>
-						<div class="col">
-							<div class="pb-4">
-								{{ form.format.label(class="form-control-label pb-2 text-danger") }}
-								{% if form.format.errors %}
-									{{ form.format(class="form-control form-control-lg is-invalid") }}
-										<div class="invalid-feedback">
-											{% for error in form.format.errors %}
-												<span>{{ error }}</span>
-											{% endfor %}
-										</div>
-								{% else %}
-									{{ form.format(class="form-control form-control-lg") }}
-								{% endif %}
-							</div>
-						</div>
-					</div>
-					<div class='row'>
-						<div class="pb-4">
-							{{ form.image_file.label(class="form-control-label pb-2 text-secondary") }}
-							
-							{% if form.image_file.errors %}
-								{{ form.image_file(class="form-control form-control is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.image_file.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.image_file(class="form-control form-control-") }}
-							{% endif %}
-						</div>
-					</div>
-					
-					<div class='row'>
-						<div class="pb-4">
-							{{ form.file.label(class="form-control-label pb-2 text-danger") }}
-							
-							{% if form.file.errors %}
-								{{ form.file(class="form-control form-control is-invalid") }}
-									<div class="invalid-feedback">
-										{% for error in form.file.errors %}
-											<span>{{ error }}</span>
-										{% endfor %}
-									</div>
-							{% else %}
-								{{ form.file(class="form-control form-control") }}
-							{% endif %}
-						</div>
-					</div>
-					<div class='row'>
-						<div class="pb-2">
-							{{ form.external(class="form-check-input") }}
-							{{ form.external.label(class="form-check-label text-danger") }}
-						</div>
-					</div>
-					<br>
-				{{ form.submit(class="btn btn-outline-danger") }}
 
-				<div class="alert alert-warning mt-3" role="alert">When uploading, your file will be sent to the Dropbox account that stores files for the SIMS Portal, which may take a few moments. Do not navigate away from this page or hit "Upload" again until the page changes.</div>
+		<aside class="pf-upload__rail" aria-label="Cover">
+			{% call c.card(title='Cover', level=2) %}
+			<div class="pf-coverbox">
+				<p class="u-m-0 u-text-sm u-muted">We make the cover for you: page 1 of a PDF, your image, or a title card for other files. Replace it if you like.</p>
+				<div class="pf-coverbox__frame" data-pf-cover-frame>
+					<div class="pf-cover pf-cover--card" data-tone="{{ {'Map': 'blue', 'Infographic': 'amber', 'Dashboard': 'green', 'Mobile Data Collection': 'violet', 'Assessment': 'teal', 'Internal Analysis': 'blue', 'External Report': 'teal'}.get(form.type.data, 'graphite') }}">
+						<div class="pf-cover__tile" aria-hidden="true">
+							<span class="pf-cover__icon">{{ c.icon('file') }}</span>
+							<span class="pf-cover__over">{{ form.type.data or 'Product' }}</span>
+							<span class="pf-cover__title">{{ form.title.data or 'Your product title' }}</span>
+						</div>
+					</div>
+				</div>
+				<p class="pf-coverbox__status" data-pf-cover-status aria-live="polite">Add your file and we'll make the cover for you.</p>
+				<div class="u-cluster">
+					<span class="pf-coverbox__own">
+						<span class="ui-btn ui-btn--secondary ui-btn--sm" aria-hidden="true">{{ c.icon('image') }}<span>Use my own image</span></span>
+						<label class="sr-only" for="image_file">Use my own image as the cover (optional)</label>
+						{{ form.image_file(id='image_file', accept='image/png,image/jpeg,image/gif,image/webp', **{'data-pf-own-cover': ''}) }}
+					</span>
+					<button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" data-pf-cover-reset hidden>{{ c.icon('refresh') }}<span>Use the automatic cover</span></button>
+				</div>
+			</div>
+			{% endcall %}
 
-			</form>
-		</div>
-	</div>
+			<div class="pf-guide">
+				<h3>Where it shows</h3>
+				<p>{% if archive_emergency %}On the emergency's products for logged-in members, and on the public portfolio if you share it.{% else %}On {% if credited %}{{ credited.firstname }}'s{% else %}the{% endif %} profile, the assignment and the emergency, for logged-in members. Public only after review.{% endif %}</p>
+				<h3>Need help?</h3>
+				<p><a href="{{ learn_href('https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/') }}">How the portfolio works</a></p>
+			</div>
+		</aside>
+	</form>
 </div>
-{% endblock content %}
+{% endblock %}

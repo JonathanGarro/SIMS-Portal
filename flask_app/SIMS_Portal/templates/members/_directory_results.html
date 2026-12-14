@@ -1,0 +1,48 @@
+{#- Member directory results (members_all.html, and the htmx live-search response). -#}
+{%- import "v2/components.html" as c -%}
+{%- import "members/macros.html" as m with context -%}
+{%- import "members/_directory_items.html" as items with context -%}
+{%- set ns_names = dict(facets.societies) -%}
+{%- macro chip_x(label, href) -%}<a class="mem-filter-pill" href="{{ href }}" aria-label="Remove filter: {{ label }}"><span>{{ label }}</span>{{ c.icon('x', size='sm') }}</a>{%- endmacro -%}
+<div class="mem-results__bar">
+	<p class="mem-results__count" aria-live="polite" role="status"><strong>{{ members|length }}</strong> of {{ total }} {{ 'members' if filters.show_all else 'active members' }}{% if filters.active_count %} match{% endif %}</p>
+	{%- if filters.active_count %}
+	<div class="mem-results__active">
+		{%- if filters.q %}{{ chip_x('“' ~ filters.q ~ '”', url_for('users.members_all', **filters.args(q=''))) }}{% endif %}
+		{%- if filters.skill %}{{ chip_x(filters.skill, url_for('users.members_all', **filters.args(skill=''))) }}{% endif %}
+		{%- if filters.language %}{{ chip_x(filters.language, url_for('users.members_all', **filters.args(language=''))) }}{% endif %}
+		{%- if filters.ns %}{{ chip_x(ns_names.get(filters.ns|int, 'National society'), url_for('users.members_all', **filters.args(ns=''))) }}{% endif %}
+		{%- if filters.profile %}{{ chip_x(filters.profile, url_for('users.members_all', **filters.args(profile=''))) }}{% endif %}
+		{%- if filters.deployed %}{{ chip_x('On assignment', url_for('users.members_all', **filters.args(deployed=''))) }}{% endif %}
+		<a class="u-text-sm" href="{{ url_for('users.members_all', **filters.args(q='', skill='', language='', ns='', profile='', deployed='')) }}">Clear all</a>
+	</div>
+	{%- endif %}
+	<span class="ui-indicator" id="mem-busy"><span class="ui-spinner" aria-hidden="true"></span><span class="sr-only">Loading</span></span>
+</div>
+
+{%- if not members %}
+	{% call c.empty_state('No members match these filters.', body='Try removing a filter, or search for part of a name or skill.', icon_name='search', page=true) %}
+		{{ c.button('Clear filters', href=url_for('users.members_all', **filters.args(q='', skill='', language='', ns='', profile='', deployed=''))) }}
+		{%- if not filters.show_all %}{{ c.button('Include inactive members', href=url_for('users.members_all', **filters.args(show='all'))) }}{% endif %}
+	{% endcall %}
+{%- elif filters.view == 'table' %}
+	{% call c.data_table(caption='SIMS members', stack=true, cls='mem-table') %}
+		<thead><tr>
+			<th scope="col">Member</th>
+			<th scope="col">National society</th>
+			<th scope="col">Languages</th>
+			<th scope="col">Support profiles</th>
+			<th scope="col">Skills</th>
+			<th scope="col" class="is-end"><span class="sr-only">Contact</span></th>
+		</tr></thead>
+		<tbody>
+		{%- for member in shown %}{{ items.row(member) }}{% endfor %}
+		{{ items.more_row(filters, remaining) }}
+		</tbody>
+	{% endcall %}
+{%- else %}
+	<ul class="mem-grid" role="list" id="mem-list">
+	{%- for member in shown %}{{ items.card(member) }}{% endfor %}
+	</ul>
+	{{ items.more_card(filters, remaining) }}
+{%- endif %}

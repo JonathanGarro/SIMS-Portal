@@ -1,0 +1,20 @@
+{#- Form helpers for the home/auth pages. -#}
+{%- import "v2/components.html" as c -%}
+
+{#- A WTForms field in c.field: label above, help and the first error below, wired with
+    aria-describedby / aria-invalid. kwargs go on the control (autocomplete, type, ...). -#}
+{%- macro form_field(field, help=none, required=false, cls='ui-input') -%}
+{%- set fid = field.id -%}
+{%- set err = field.errors[0] if field.errors else none -%}
+{%- set described = ([fid ~ '-help'] if help else []) + ([fid ~ '-error'] if err else []) -%}
+{%- set attrs = dict(kwargs) -%}
+{%- if described %}{% set _ = attrs.update({'aria-describedby': described|join(' ')}) %}{% endif -%}
+{%- if err %}{% set _ = attrs.update({'aria-invalid': 'true'}) %}{% endif -%}
+{%- if required %}{% set _ = attrs.update({'required': true}) %}{% endif -%}
+{% call c.field(field.label.text, fid, help=help, error=err, required=required) %}{{ field(class=cls, **attrs) }}{% endcall %}
+{%- endmacro -%}
+
+{#- Checkbox with its label on the same line. -#}
+{%- macro checkbox(field) -%}
+<label class="auth-check" for="{{ field.id }}">{{ field() }}<span>{{ field.label.text }}</span></label>
+{%- endmacro -%}

@@ -1,74 +1,34 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Upload badges') }}{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-2 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row mt-3 mb-5">
-    <div class="col col-md-3 rounded rounded-3 mb-5">
-        <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-                <div class="row">
-                    <div>
-                        <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-                    {% include 'partials/admin_nav.html' %}
-                    </div>
-                </div>
-            </div>		
-        </div>
-        <div class="col g-5">
-            <div>
-                <h2 class="text-dark Montserrat mb-5">Upload New Badges</h2>
-                <form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light p-4 border border-3 rounded-3" novalidate>
-                    {{ badge_upload_form.hidden_tag() }}
-                    <div class='row'>
-                        <div class='col'>
-                            <div>{{ badge_upload_form.name.label(class="form-control-label pb-2 text-danger") }}</div>
-                        </div>
-                        <div class='col'>
-                            <div>{{ badge_upload_form.file.label(class="form-control-label pb-2 text-danger") }}</div>
-                        </div>
-                    </div>
-                    <div class='row'>
-                        <div class='col'>
-                            <div>{{ badge_upload_form.name(class="form-control form-control-lg") }}</div>
-                        </div>
-                        <div class='col'>
-                            <div><input class="form-control form-control-lg" id="{{ badge_upload_form.file }}" type="file"></div>
-                        </div>
-                    </div>
-                
-                    <div class='row'>
-                        <div class='col'>
-                            <div>{{ badge_upload_form.description.label(class="form-control-label pb-2 text-danger") }}</div>
-                        </div>
-                    </div>
-                    <div class='row'>
-                        <div class='col'>
-                            <div>{{ badge_upload_form.description(class="form-control form-control-lg") }}</div>
-                        </div>
-                    </div>
-                    <div class='row mt-3'>
-                        <div>{{ badge_upload_form.limited_edition.label(class="form-control-label pb-2 text-danger") }} &nbsp; {{ badge_upload_form.limited_edition(class="form-check-input") }}</div>
-                    </div>
-                
-                    <div class='col mt-4'>{{ badge_upload_form.upload_badge(class="btn btn-lg btn-danger w-25") }}</div>
-                
-                </form>
-                <div class='row my-5'>
-                    <h5 class='text-danger Montserrat'>New Badge Guidelines</h5>
-                    <p class="mb-2">In order to keep a unified style across all of the badges that get posted to the portal, you must create new ones using <a href="/static/assets/img/badges/_Badge Template.ai" download="template">this Adobe Illustrator template</a>. Save the file using <span class='fw-bold'>File > Export > Save for Web (Legacy)</span>, making sure to export it as a transparent PNG at 500x500.</p>
-                    <p class='mb-5'>A <a href='https://www.youtube.com/embed/fw3BLKR8bPs'>short walkthrough video</a> is available on the SIMS YouTube channel.</p>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Upload a new badge', eyebrow='Admin') %}
+		{{ c.button('Assign badges', href='/admin/assign_badge', icon_name='award', cls='ui-btn--keep') }}
+	{% endcall %}
+
+	{% call c.card(title='Badge details', id='badge-details') %}
+	<form action="" method="POST" enctype="multipart/form-data" class="adm-form" novalidate>
+		{{ badge_upload_form.hidden_tag() }}
+		{% call c.field(badge_upload_form.name.label.text, 'name', required=true) %}{{ badge_upload_form.name(class='ui-input', id='name') }}{% endcall %}
+		{% call c.field('Badge image', 'file', help='A transparent 500 × 500 PNG made from the badge template.') %}{{ badge_upload_form.file(class='ui-input', id='file', accept='.png,image/png', **{'aria-describedby': 'file-help'}) }}{% endcall %}
+		{% call c.field(badge_upload_form.description.label.text, 'description', required=true) %}{{ badge_upload_form.description(class='ui-input', id='description') }}{% endcall %}
+		<label class="u-cluster">{{ badge_upload_form.limited_edition(id='limited_edition') }}<span>Limited edition</span></label>
+		<div>{{ badge_upload_form.upload_badge(class='ui-btn ui-btn--primary') }}</div>
+	</form>
+	{% endcall %}
+
+	<section class="ui-section" aria-labelledby="guidelines-title">
+		{{ c.section_head('Badge guidelines', id='guidelines-title') }}
+		<div class="u-stack adm-note">
+			<p class="u-m-0">To keep every badge in the same style, make new ones from <a href="{{ url_for('static', filename='assets/img/badges/_Badge Template.ai') }}" download="template">the Adobe Illustrator template</a>. Save with <strong>File &gt; Export &gt; Save for Web (Legacy)</strong> as a transparent PNG at 500 × 500.</p>
+			<p class="u-m-0">There's a <a href="https://www.youtube.com/embed/fw3BLKR8bPs">short walkthrough video</a> on the SIMS YouTube channel.</p>
+		</div>
+	</section>
 </div>
-{% endblock content %}
+{% endblock %}

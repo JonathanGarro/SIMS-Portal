@@ -1,0 +1,25 @@
+{% extends "learn/public/_base.html" %}
+{#- /learn/tag/<slug>: guides with one tag. Fewer than three guides: noindex (thin page). -#}
+{% import "learn/public/_macros.html" as r with context %}
+{% set noindex = thin %}
+{% set description = 'SIMS guides about ' ~ tag.name ~ '.' %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), (tag.name, none)]) }}{% endblock %}
+{% block learn_content %}
+<div class="learn-listpage">
+	{{ r.crumbs([('Learn', url_for('learn.index')), (tag.name, none)]) }}
+	<header class="learn-pagehead">
+		<p class="u-overline">Tag</p>
+		<h1>{{ tag.name }}</h1>
+		<p class="lead">Guides about {{ tag.name }}, from every topic.</p>
+		<p class="learn-pagehead__meta">{{ plural(total, 'guide') }}</p>
+	</header>
+	<section class="learn-sec" aria-label="Guides">
+		{%- if total %}
+		{{ r.list_filters('learn.tag', tag.slug, sort, sorts, article_type, types, total) }}
+		<ul class="learn-list">{% for a in articles %}{{ r.list_row(a, note=notes.get(a.id)) }}{% endfor %}</ul>
+		{%- else %}
+		{{ c.empty_state('No published guides have this tag yet.', icon_name='book') }}
+		{%- endif %}
+	</section>
+</div>
+{% endblock %}

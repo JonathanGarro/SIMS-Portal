@@ -1,123 +1,67 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+{% from 'partials/forms.html' import post_button %}
+
+{% set a = acronym_info.Acronym %}
+{% set can_approve = can_approve_acronyms(current_user) %}
+{% set can_edit = can_edit_acronym(current_user, a) %}
+{% set pending = a.approved_by is none %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Acronyms', url_for('acronym.acronyms')), (a.acronym_eng or 'Acronym', none)]) }}{% endblock %}
+
+{% macro language(code, name, acronym, definition, context) %}
+<section class="ui-card res-lang" lang="{{ code }}" aria-labelledby="lang-{{ code }}">
+	<h2 class="u-overline res-lang__name" id="lang-{{ code }}"><span lang="en">{{ name }}</span></h2>
+	<p class="res-lang__acronym u-m-0">{{ acronym }}</p>
+	{% if definition %}<p class="res-lang__def u-m-0">{{ definition }}</p>{% endif %}
+	{% if context %}<p class="res-lang__context u-m-0 u-muted">{{ context }}</p>{% endif %}
+</section>
+{% endmacro %}
+
 {% block content %}
-<div class="container mb-5">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        {% for category, message in messages %}
-        <div class="mt-4 alert alert-{{ category }}">
-            {{ message }}
-        </div>
-        {% endfor %}
-        {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row my-5">
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header(a.acronym_eng or a.acronym_fra or a.acronym_esp or 'Acronym', eyebrow='Acronym', lead=a.def_eng,
+	                      badge=c.badge('Awaiting approval', 'pending', icon_name='clock') if pending else none) %}
+		{% if pending and can_approve %}
+		{{ post_button('/acronym/approve/' ~ a.id, 'Approve', 'ui-btn ui-btn--primary') }}
+		{{ post_button('/acronym/delete/' ~ a.id, 'Reject', 'ui-btn ui-btn--danger ui-btn--keep') }}
+		{% endif %}
+		{% if can_edit %}{{ c.button('Edit', href='/acronym/edit/' ~ a.id, icon_name='edit', cls='ui-btn--keep') }}{% endif %}
+		{% set relevant_link = safe_web_url(a.relevant_link) %}{% if relevant_link %}{{ c.button('Relevant link', href=relevant_link, icon_name='external', variant='ghost') }}{% endif %}
+	{% endcall %}
 
-            <div class="card bg-dark text-light mb-5">
-                <div class="card-header fw-bold" style="font-size: 1.3em">English</div>
+	<div class="u-stack u-stack--lg">
+		{{ language('en', 'English', a.acronym_eng, a.def_eng, a.expl_eng) }}
+		{% if a.acronym_esp %}{{ language('es', 'Español', a.acronym_esp, a.def_esp, a.expl_esp) }}{% endif %}
+		{% if a.acronym_fra %}{{ language('fr', 'Français', a.acronym_fra, a.def_fra, a.expl_fra) }}{% endif %}
+	</div>
 
-                <div class="card-body">
-                    <div class="row mb-3 py-3">
-                        <div class="col-md-4 mb-3">
-                            <h5 class="Montserrat text-light">Acronym</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.acronym_eng }}</h2>
-                        </div>
-                        <div class="col">
-                            <h5 class="Montserrat text-light">Definition</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.def_eng }}</h2>
-                        </div>
-                    </div>
-                    {% if acronym_info.Acronym.expl_eng %}
-                    <div class="row py-3">
-                        <h5 class="Montserrat text-light">Context</h5>
-                        <div class="text-light" style="font-size: 1.5em;">{{acronym_info.Acronym.expl_eng}}</div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
+	{% if similar_matches and similar_matches|length > 0 %}
+	<section class="ui-section" aria-labelledby="similar-title">
+		{{ c.section_head(a.acronym_eng ~ ' may also mean', id='similar-title') }}
+		<ul class="ui-list">
+			{% for match in similar_matches %}
+			<li><a href="/view_acronym/{{ match.id }}" class="u-medium">{{ match.acronym_eng }}</a><span class="u-muted">{{ match.def_eng }}</span></li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
 
-            {% if acronym_info.Acronym.acronym_esp %}
-            <div class="card bg-dark text-light mb-5">
-                <div class="card-header fw-bold" style="font-size: 1.3em">Español</div>
-                <div class="card-body">
-                    <div class="row mb-3 py-3">
-                        <div class="col-md-4 mb-3">
-                            <h5 class="Montserrat text-light">Acronym</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.acronym_esp }}</h2>
-                        </div>
-                        <div class="col">
-                            <h5 class="Montserrat text-light">Definition</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.def_esp }}</h2>
-                        </div>
-                    </div>
-                    <div class="row py-3">
-                        <h5 class="Montserrat text-light">Context</h5>
-                        <div class="text-light" style="font-size: 1.5em;">{{acronym_info.Acronym.expl_esp}}</div>
-                    </div>
-                </div>
-            </div>
-        {% endif %}
-        
-        {% if acronym_info.Acronym.acronym_fra %}
-            <div class="card bg-dark text-light mb-5">
-                <div class="card-header fw-bold" style="font-size: 1.3em">Française</div>
-                <div class="card-body">
-                    <div class="row mb-3 py-3">
-                        <div class="col-md-4 mb-3">
-                            <h5 class="Montserrat text-light">Acronym</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.acronym_fra }}</h2>
-                        </div>
-                        <div class="col">
-                            <h5 class="Montserrat text-light">Definition</h5>
-                            <h2 class="Montserrat text-danger">{{ acronym_info.Acronym.def_fra }}</h2>
-                        </div>
-                    </div>
-                    <div class="row py-3">
-                        <h5 class="Montserrat text-light">Context</h5>
-                        <div class="text-light" style="font-size: 1.5em;">{{acronym_info.Acronym.expl_fra}}</div>
-                    </div>
-                </div>
-            </div>
-        {% endif %}
-        
-        {% if similar_matches|length > 0 %}
-            <div class="row mt-4">
-                <h4 class="Montserrat text-danger">This Acronym May Also Refer To:</h4>
-                <div class="row row-cols-xxl-6 row-cols-lg-5 row-cols-md-4 row-cols-sm-2 row-cols-2 g-4 mt-2">
-                    {% for possible_match in similar_matches %}
-                        <div class="col d-flex">
-                            <a href='/view_acronym/{{possible_match.id}}' class='text-dark w-100'>
-                                <div class="card portfolio-card flex-grow-1">
-                                    <div class="card-body d-flex flex-column">
-                                        <h5 class="card-title mt-auto mb-2 Montserrat sims-blue">{{possible_match.acronym_eng}}</h5>
-                                        {{possible_match.def_eng}}
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                    {% endfor %}
-                </div>
-
-                
-            </div>
-        {% endif %}
-
-    </div>
-        <hr class="my-5">
-        <div class="row">
-            <div class="col-md-4 mb-1 ">
-                <p class="text-dark fw-bold" style="margin-bottom: 3px">Posted by</p>
-                {% if acronym_info.Acronym.added_by == 63 %}
-                    <p class="text-dark">{{ acronym_info.Acronym.anonymous_submitter_name }}</p>
-                {% else %}
-                    <p class="override-link-color"><a href="/profile/view/{{acronym_info.User.id}}">{{ acronym_info.User.firstname }} {{ acronym_info.User.lastname }}</a></p>
-                {% endif %}
-            </div>
-            <div class="col">
-                <p class="text-dark fw-bold" style="margin-bottom: 3px">Added on</p>
-                <p class="text-danger">{{ acronym_info.Acronym.date_added.strftime('%B %d, %Y') }}</p>
-            </div>
-        </div>
-    </div>
-{% endblock content %}
+	<section class="ui-section" aria-label="About this entry">
+		<dl class="ui-dl">
+			<dt>Added by</dt>
+			<dd>{% if a.added_by == 63 %}{{ a.anonymous_submitter_name or 'Anonymous' }}{% else %}<a href="/profile/view/{{ acronym_info.User.id }}">{{ acronym_info.User.firstname }} {{ acronym_info.User.lastname }}</a>{% endif %}</dd>
+			{% if a.date_added %}
+			<dt>Added on</dt>
+			<dd>{{ a.date_added.strftime('%d %B %Y') }}</dd>
+			{% endif %}
+			{% if can_approve and pending and a.anonymous_submitter_email %}
+			<dt>Submitter email</dt>
+			<dd><a class="u-ltr" href="mailto:{{ a.anonymous_submitter_email }}">{{ a.anonymous_submitter_email }}</a></dd>
+			{% endif %}
+		</dl>
+	</section>
+</div>
+{% endblock %}

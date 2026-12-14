@@ -1,0 +1,144 @@
+{% extends "layout.html" %}
+{#- One template: files by version with the changelog, details, licence, and what was made from it. -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+{% import "library/macros.html" as lib with context %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/library.css') }}">
+{%- if not template.public %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Template library', url_for('library.library_index')), (product.title, none)]) }}{% endblock %}
+{% block v2_scripts %}<script src="{{ url_for('static', filename='js/v2/pages/portfolio.js') }}" defer></script><script src="{{ url_for('static', filename='js/v2/pages/library.js') }}" defer></script>{% endblock %}
+
+{% block content %}
+{%- set p = product %}
+{%- set current = versions[0] if versions else none %}
+{%- set can_download = can_download_template(current_user, template, p) %}
+{%- set can_edit = can_edit_template(current_user, template, p) %}
+<div class="ui-page pf-page lib-page">
+	{% call c.page_header(p.title, eyebrow='Template · ' ~ p.type,
+	                      meta=([('layers', 'Used in ' ~ used_count ~ ' product' ~ ('s' if used_count != 1 else ''))] + ([('clock', 'Version ' ~ current.number ~ ', ' ~ current.created_at.strftime('%-d %B %Y'))] if current and current.created_at else [])),
+	                      badge=lib.visibility(template) if current_user.is_authenticated else none) %}
+		{%- if can_edit %}
+		{% call c.menu(label='Template actions') %}
+			{%- if can_upload_product_version(current_user, p) %}<a class="ui-menu__item" href="{{ url_for('library.new_version', id=p.id) }}">{{ c.icon('upload', size='sm') }}Upload a new version</a>{% endif %}
+			<a class="ui-menu__item" href="{{ url_for('library.edit_template', id=p.id) }}">{{ c.icon('edit', size='sm') }}Edit details and add source files</a>
+			{%- if emergency %}<a class="ui-menu__item" href="{{ url_for('portfolios.view_portfolio', id=p.id) }}">{{ c.icon('file', size='sm') }}Product page</a>{% endif %}
+			<span class="ui-menu__sep"></span>
+			<button class="ui-menu__item" type="button" data-pf-dialog="lib-remove">{{ c.icon('trash', size='sm') }}{{ 'Delete template' if not emergency else 'Remove from the library' }}</button>
+		{% endcall %}
+		{%- endif %}
+	{% endcall %}
+
+	<div class="pf-product">
+		<div class="pf-product__cover">
+			<figure class="u-m-0">{{ pf.cover(p, size='hero', eager=true) }}<figcaption class="sr-only">Cover of {{ p.title }}</figcaption></figure>
+		</div>
+
+		<aside class="pf-product__rail" aria-label="Template details">
+			{% call c.card() %}
+			<div class="u-stack">
+				<div class="pf-product__actions">
+					{%- if current and can_download %}
+					{%- if current.original %}{{ c.button('Download ' ~ (pf.format_word(p) or 'file') ~ ' (v' ~ current.number ~ ')', href=url_for('library.download_file', id=p.id, asset_id=current.original.id), variant='primary', icon_name='download') }}{% endif %}
+					{%- for f in current.sources %}{{ c.button(f.filename or 'Source file', href=url_for('library.download_file', id=p.id, asset_id=f.id), icon_name='download') }}{% endfor %}
+					{%- elif current %}
+					{{ c.button('Log in to download', href=url_for('users.login', next=request.path), variant='primary', icon_name='lock') }}
+					<p class="u-m-0 u-text-sm u-muted">This template is for SIMS members.</p>
+					{%- elif can_download %}
+					{{ c.button('Download file', href=url_for('portfolios.download_portfolio', id=p.id), variant='primary', icon_name='download') }}
+					{%- endif %}
+					{{ c.button('Copy link', icon_name='link', attrs={'data-pf-copy': url_for('library.view_template', id=p.id, _external=true)}) }}
+				</div>
+				<dl class="ui-dl">
+					{%- for label, values in [('Software', template.software), ('Hazards', template.hazards), ('Regions', template.regions), ('Languages', template.languages)] if values %}
+					<dt>{{ label }}</dt>
+					<dd class="lib-tags">{% for v in values %}{{ c.tag(v) }}{% endfor %}</dd>
+					{%- endfor %}
+					{%- if template.tags %}<dt>Tags</dt><dd class="lib-tags">{% for v in template.tags %}{{ c.tag(v, href=url_for('library.library_index', q=v)) }}{% endfor %}</dd>{% endif %}
+					<dt>Licence</dt>
+					<dd>{{ template.license or 'Not set: ask the author before reusing outside SIMS' }}</dd>
+					{%- if current_user.is_authenticated %}
+					<dt>Made by</dt>
+					<dd>{% if creator %}{{ c.person(creator.firstname ~ ' ' ~ creator.lastname, href='/profile/view/' ~ creator.id) }}{% else %}<span class="u-muted">Unattributed</span>{% endif %}</dd>
+					{%- endif %}
+					{%- if emergency and current_user.is_authenticated %}<dt>First used for</dt><dd><a href="{{ url_for('emergencies.view_emergency', id=emergency.id) }}">{{ emergency.emergency_name }}</a></dd>{% endif %}
+				</dl>
+				{%- if can_publish_template(current_user, template) %}
+				<form method="POST" action="{{ url_for('library.share_template', id=p.id) }}" class="lib-share">
+					<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+					{%- if template.public %}
+					<input type="hidden" name="public" value="0">
+					<button class="pf-linkbtn" type="submit">{{ c.icon('lock', size='sm') }}Make members-only</button>
+					{%- elif template.license in open_licenses %}
+					<input type="hidden" name="public" value="1">
+					<button class="pf-linkbtn" type="submit">{{ c.icon('globe', size='sm') }}Make public (anyone can download)</button>
+					{%- else %}
+					<span class="u-text-sm u-muted">Only openly licensed templates can be made public.</span>
+					{%- endif %}
+				</form>
+				{%- endif %}
+			</div>
+			{% endcall %}
+
+			{%- if current_user.is_authenticated and upload_assignments %}
+			{% call c.card(title='Made something with it?', level=2, sunken=true) %}
+			<p class="u-m-0 u-text-sm u-muted">Upload it from one of your assignments; it will be credited to this template.</p>
+			<ul class="lib-refs">
+				{%- for a in upload_assignments %}
+				<li class="lib-ref"><span class="lib-ref__icon" aria-hidden="true">{{ c.icon('upload', size='sm') }}</span><span class="lib-ref__text u-text-sm"><a href="{{ url_for('portfolios.new_portfolio_from_assignment', assignment_id=a.Assignment.id, user_id=current_user.id, emergency_id=a.Emergency.id, derived_from=p.id) }}">{{ a.Emergency.emergency_name }}</a><span class="u-subtle u-text-xs">{{ a.Assignment.role }}</span></span></li>
+				{%- endfor %}
+			</ul>
+			{% endcall %}
+			{%- endif %}
+		</aside>
+
+		<div class="pf-product__main">
+			{%- if p.description %}
+			<section class="u-stack u-stack--sm" aria-labelledby="lib-about">
+				<h2 class="u-overline u-m-0" id="lib-about">What it is</h2>
+				<p class="pf-prose">{{ p.description }}</p>
+			</section>
+			{%- endif %}
+			{%- if template.usage_notes %}
+			<section class="u-stack u-stack--sm" aria-labelledby="lib-usage">
+				<h2 class="u-overline u-m-0" id="lib-usage">How to use it</h2>
+				<p class="pf-prose">{{ template.usage_notes }}</p>
+			</section>
+			{%- endif %}
+
+			{% include "library/_versions.html" %}
+
+			<section class="u-stack" aria-labelledby="lib-made" id="used">
+				{{ c.section_head('Made from this template', id='lib-made') }}
+				{%- if made_from_this %}
+				<ul class="lib-refs">{% for r in made_from_this %}<li class="lib-ref"><span class="lib-ref__icon" aria-hidden="true">{{ c.icon(pf.type_icon(r.type), size='sm') }}</span><span class="lib-ref__text"><a href="{{ r.url }}">{{ r.product.title }}</a><span class="u-subtle u-text-xs">{{ r.type }}{% if r.emergency %} · {{ r.emergency.emergency_name }}{% endif %}{% if r.product.created_at %} · {{ r.product.created_at.strftime('%-d %b %Y') }}{% endif %}</span></span></li>{% endfor %}</ul>
+				{%- else %}
+				<p class="u-m-0 u-muted">Nothing yet. When members upload a product, they can say it was made from this template.</p>
+				{%- endif %}
+			</section>
+
+			{%- set editable = can_edit_lineage(current_user, p) %}
+			{%- if sources or editable %}
+			<section class="u-stack" aria-labelledby="lib-sources" id="lineage">
+				{{ c.section_head('Derived from', id='lib-sources') }}
+				{%- if sources %}{{ lib.ref_list(sources, remove_for=p if editable else none) }}{% else %}<p class="u-m-0 u-muted">Not linked to anything it was made from.</p>{% endif %}
+				{%- if editable %}{% include "library/_lineage_form.html" %}{% endif %}
+			</section>
+			{%- endif %}
+		</div>
+	</div>
+</div>
+
+{%- if can_edit %}
+<dialog class="pf-dialog" id="lib-remove" aria-labelledby="lib-remove-title">
+	<div class="pf-dialog__body">
+		<h2 class="pf-dialog__title" id="lib-remove-title">{{ 'Delete' if not emergency else 'Remove' }} {{ p.title }}{{ '' if not emergency else ' from the library' }}?</h2>
+		<p class="u-m-0 u-muted">{% if emergency %}The product stays on its emergency and your profile. Links from products made with it stay.{% else %}It only exists in the library, so it will be deleted. Administrators can still see it.{% endif %}</p>
+	</div>
+	<div class="pf-dialog__foot">
+		<button class="ui-btn ui-btn--secondary" type="button" data-pf-dialog-close>Keep it</button>
+		<form method="POST" action="{{ url_for('library.remove_template', id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ui-btn ui-btn--danger" type="submit">{{ c.icon('trash') }}<span>{{ 'Delete' if not emergency else 'Remove' }}</span></button></form>
+	</div>
+</dialog>
+{%- endif %}
+{% endblock %}

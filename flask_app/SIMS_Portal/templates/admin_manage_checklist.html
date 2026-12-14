@@ -1,36 +1,19 @@
 {% extends "layout.html" %}
 {% from 'partials/forms.html' import post_button %}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Checklists') }}{% endblock %}
 {% block content %}
 <style>
 .btn-danger, .btn-danger:visited, .btn-danger:active {
     color: #fff !important;
 }
 </style>
-<div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="mt-2 alert alert-{{ category }}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row mt-3 mb-5">
-    <div class="col col-md-3 rounded rounded-3 mb-5">
-        <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-                <div class="row">
-                    <div>
-                        <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-                    {% include 'partials/admin_nav.html' %}
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col g-5">
-
+<div class="ui-page ui-page--full">
+    {% call c.page_header('Checklists', eyebrow='Admin', lead='The response setup checklist: edit its tasks, assign it to an emergency, and see progress across emergencies.') %}{% endcall %}
+    <div class="adm-legacy">
+        <div>
             <!-- Tab navigation -->
             <ul class="nav nav-pills mb-5" id="admin-checklist-nav" role="tablist">
                 <li class="nav-item" role="presentation">

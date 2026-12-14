@@ -13,9 +13,17 @@ def test_security_headers_on_every_response(client):
 		response = client.get(url)
 		for header, value in SECURITY_HEADERS.items():
 			if header == 'Content-Security-Policy':
-				continue  # the app's copy also allows the upload bucket's images (test_upload_links.py)
+				continue  # the app's own copy also allows the upload bucket's images (below)
 			assert response.headers[header] == value
-		assert "object-src 'none'" in response.headers['Content-Security-Policy']
+		csp = response.headers['Content-Security-Policy']
+		assert csp.startswith("default-src 'self'") and "object-src 'none'" in csp
+
+
+def test_csp_allows_images_from_the_upload_bucket_only(app, client):
+	csp = client.get('/health').headers['Content-Security-Policy']
+	img = next(d for d in csp.split('; ') if d.startswith('img-src'))
+	assert f"https://{app.config['UPLOAD_BUCKET']}.s3.amazonaws.com" in img
+	assert '*.s3' not in csp and 's3.amazonaws.com' not in csp.replace(img, '')  # nowhere else, no wildcard
 
 
 def test_csp_blocks_plugins_and_framing():
@@ -208,13 +216,14 @@ def test_app_imports_without_pkg_resources():
 # Inline style="" attributes still in templates. This only goes down: put new styling
 # in static/css/main.css (or a Bootstrap utility class) and lower the number when
 # you remove one (#159).
-MAX_INLINE_STYLES = 63
+MAX_INLINE_STYLES = 1
 
 
 def test_inline_styles_do_not_increase():
 	import re
 	count = sum(len(re.findall(r'''\sstyle\s*=\s*["']''', p.read_text()))
-	            for p in TEMPLATES_DIR.rglob('*.html') if p.parent.name != 'admin')
+	            for p in TEMPLATES_DIR.rglob('*.html')
+	            if p.parent.name != 'admin' and p.relative_to(TEMPLATES_DIR).parts[0] != 'v1')  # v1/: frozen classic copies
 	assert count <= MAX_INLINE_STYLES, (
 		f'{count} inline style attributes (limit {MAX_INLINE_STYLES}); move the new ones into static/css/main.css')
 	if count < MAX_INLINE_STYLES:

@@ -116,7 +116,7 @@ def test_anonymous_profile_lists_only_public_products():
 	# the page lists the first three products and shows the total in its header
 	import re
 	anon_html, _, member_view_html = [r.get_data(as_text=True) for r in _fresh_responses(f'/profile/view/{MEMBER_ID}')]
-	count = lambda html: int(re.search(r"Portfolio Highlights: <span class='text-dark'>(\d+)</span>", html).group(1))
+	count = lambda html: int(re.search(r'data-portfolio-count="(\d+)"', html).group(1))
 	assert count(anon_html) == 1  # only the approved, external product
 	assert 'Public flood map' in anon_html
 	assert 'Draft personal sketch' not in anon_html and 'Waiting in review queue' not in anon_html

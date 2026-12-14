@@ -5,9 +5,11 @@ from flask_admin.contrib.sqla import ModelView
 from flask_admin.theme import Bootstrap4Theme
 from flask_login import current_user
 
+from SIMS_Portal.permissions import is_admin
+
 
 def _is_portal_admin():
-	return current_user.is_authenticated and current_user.is_admin == 1
+	return is_admin(current_user)
 
 
 class AdminView(ModelView):

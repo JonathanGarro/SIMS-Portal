@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{#- Keep a product members only: asks the reviewer for a reason. Reached from the Reject
+    button of a review page that didn't send one (the classic page), or after an error. -#}
+{% import "v2/components.html" as c %}
+{% import "portfolio/macros.html" as pf %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/portfolio.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{%- set p = product %}
+{% block breadcrumbs %}{{ c.breadcrumb([(emergency.emergency_name, url_for('emergencies.view_emergency', id=emergency.id)), ('Review products', url_for('portfolios.review_portfolio', dis_id=emergency.id)), ('Keep members only', none)]) }}{% endblock %}
+
+{% block content %}
+<div class="ui-page ui-page--narrow pf-page">
+	{% call c.page_header('Keep ' ~ product.title ~ ' members only', eyebrow=emergency.emergency_name,
+	                      lead='Tell the member why, so they can change it and ask again. They see the reason and your note.') %}{% endcall %}
+	{% call c.card() %}
+	<form method="POST" action="{{ url_for('portfolios.reject_portfolio', prod_id=product.id, dis_id=emergency.id) }}" class="u-stack">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		{% set p = product %}{% include "portfolio/_reject_fields.html" %}
+		<div class="u-cluster">
+			{{ c.button('Keep members only', type='submit', variant='primary', icon_name='lock') }}
+			{{ c.button('Cancel', href=url_for('portfolios.review_portfolio', dis_id=emergency.id), variant='ghost') }}
+		</div>
+	</form>
+	{% endcall %}
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{# Pieces shared by the assignment create and edit forms. #}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+
+{# Role select plus the start/end dates, which only roles other than Remote IM Support use.
+   The dates show and hide with the role (Alpine); without JavaScript they always show. #}
+{%- macro role_and_dates(form, with_dates=true) -%}
+<div class="adm-form" x-data='{ role: {{ (form.role.data or "")|tojson }} }'>
+	{%- set role_error = form.role.errors[0] if form.role.errors else none %}
+	{% call c.field(form.role.label.text, 'role-select', help='Use Remote IM Support for any volunteer support that isn\'t a deployment (SIMS Remote Coordinators have their own option).', error=role_error, required=true) %}
+		{{ form.role(class='ui-select', id='role-select', **{'x-model': 'role', 'aria-describedby': 'role-select-help' ~ (' role-select-error' if role_error else '')}) }}
+	{% endcall %}
+	{% if with_dates %}
+	<fieldset class="asg-dates adm-form adm-form--inline" id="assignment-dates" x-show="role && role !== 'Remote IM Support'">
+		<legend class="sr-only">Assignment dates</legend>
+		{% call c.field(form.start_date.label.text, 'start_date', help='Use the dates from the surge desk.') %}{{ form.start_date(class='ui-input', type='date', id='start_date', **{'aria-describedby': 'start_date-help'}) }}{% endcall %}
+		{% call c.field(form.end_date.label.text, 'end_date') %}{{ form.end_date(class='ui-input', type='date', id='end_date') }}{% endcall %}
+	</fieldset>
+	{% endif %}
+</div>
+{%- endmacro -%}
+
+{%- macro details_field(form) -%}
+{{ adm.wtf_field(form.assignment_details, cls='ui-textarea', help='What this person is doing, which round it is, and where they deployed, if they did.') }}
+{%- endmacro -%}

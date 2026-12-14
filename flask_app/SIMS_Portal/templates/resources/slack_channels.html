@@ -1,26 +1,34 @@
 {% extends "layout.html" %}
+{% import "v2/components.html" as c %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Resources', '/resources'), ('Slack channels', none)]) }}{% endblock %}
+
 {% block content %}
-<div class='container'>
-	<div class='row my-5'>
-	<h3 class='text-danger Montserrat'>Active SIMS Slack Channels</h3>
-		<table class="table table-striped" id='datatable-extended'>
-			<thead class="">
-				<tr>
-				<th>Channel Name</th>
-				<th>Count of Members</th>
-				<th>Purpose</th>
-				</tr>
-			</thead>
-			<tbody>
+<div class="ui-page">
+	{% call c.page_header('Slack channels', eyebrow='Resources', lead='Active channels in the SIMS Slack workspace.') %}{% endcall %}
+	{% if output %}
+	{% call c.data_table(caption='Active SIMS Slack channels', stack=true, id='datatable-extended') %}
+		<thead>
+			<tr>
+				<th scope="col">Channel</th>
+				<th scope="col" class="is-num">Members</th>
+				<th scope="col">Purpose</th>
+			</tr>
+		</thead>
+		<tbody>
 			{% for item in output %}
-				<tr>
-					<td class="fw-bold"><a href="https://sims-ifrc.slack.com/archives/{{item.id}}" class="link-danger">{{item.channel_name}}</a></td>
-					<td>{{item.count_members}}</td>
-					<td>{{item.purpose}}</td>  
-				</tr>
+			<tr>
+				<td class="is-entity" data-label="Channel"><a href="https://sims-ifrc.slack.com/archives/{{ item.id }}">#{{ item.channel_name }}</a></td>
+				<td class="is-num" data-label="Members">{{ item.count_members }}</td>
+				<td data-label="Purpose">{{ item.purpose }}</td>
+			</tr>
 			{% endfor %}
-			</tbody>
-		</table>
-	</div>
+		</tbody>
+	{% endcall %}
+	{% else %}
+	{{ c.empty_state('No channels to show.', body='The channel list comes from Slack and could not be loaded.', icon_name='message', page=true) }}
+	{% endif %}
 </div>
-{% endblock content %}
+{% endblock %}

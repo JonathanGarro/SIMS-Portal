@@ -1,92 +1,79 @@
 {% extends "layout.html" %}
-{% macro when(dt) %}{% if dt %}<span title="{{ dt.strftime('%Y-%m-%d %H:%M %Z') }}">{{ dt.strftime('%b %-d, %-I:%M %p') }}</span>{% else %}&mdash;{% endif %}{% endmacro %}
-{% macro result(run) %}
-	{% if run.status == 'success' %}<span class="badge bg-success">Succeeded</span>
-	{% elif run.status == 'failed' %}<span class="badge bg-danger">Failed</span>
-	{% elif run.status == 'running' %}<span class="badge bg-info text-dark">Running</span>
-	{% else %}<span class="badge bg-warning text-dark" title="The server restarted (for example during a deploy) before this run finished.">Didn't finish</span>
-	{% endif %}
-{% endmacro %}
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
+{% macro when(dt) %}{% if dt %}<time datetime="{{ dt.isoformat() }}" title="{{ dt.strftime('%Y-%m-%d %H:%M %Z') }}">{{ dt.strftime('%b %-d, %-I:%M %p') }}</time>{% else %}&mdash;{% endif %}{% endmacro %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Scheduled jobs') }}{% endblock %}
+
 {% block content %}
-<div class="container">
-	<div class="row mt-3 mb-5">
-	<div class="col col-md-3 rounded rounded-3 mb-5">
-		<div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-				<div class="row">
-					<div>
-						<h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-					{% include 'partials/admin_nav.html' %}
-					</div>
-				</div>
-			</div>
-		</div>
-		<div class="col g-5">
-			<h2 class="text-dark Montserrat mb-3">Scheduled Jobs</h2>
-			<p class='sims-blue'>The jobs the Portal runs on its own, when each last ran and when it runs next. Times are Eastern. To run one now, use <a href="/manual_refresh">Manual Refresh</a>.</p>
+<div class="ui-page ui-page--full">
+	{% call c.page_header('Scheduled jobs', eyebrow='Admin', lead='The jobs the Portal runs on its own, when each last ran and when it runs next. Times are Eastern.') %}
+		{{ c.button('Manual refresh', href='/manual_refresh', icon_name='refresh', cls='ui-btn--keep') }}
+	{% endcall %}
 
-			<div class="table-responsive my-4">
-			<table class="table table-hover align-middle" id="scheduled-jobs">
-				<thead>
-					<tr>
-						<th>Job</th>
-						<th>Schedule</th>
-						<th>Last run</th>
-						<th>Result</th>
-						<th>Took</th>
-						<th>Next run</th>
-					</tr>
-				</thead>
-				<tbody>
-					{% for job in jobs %}
-					<tr>
-						<td class="fw-bold">{{ job.title }}</td>
-						<td>{{ job.schedule }}</td>
-						{% if job.last %}
-						<td>{{ when(job.last.started) }}</td>
-						<td>{{ result(job.last) }}{% if job.last.error %}<div class="small text-danger mt-1">{{ job.last.error }}</div>{% endif %}</td>
-						<td>{{ job.last.duration or '—' }}</td>
-						{% else %}
-						<td colspan="3" class="text-muted">Not run since run history began</td>
-						{% endif %}
-						<td>{{ when(job.next_run) }}</td>
-					</tr>
-					{% endfor %}
-				</tbody>
-			</table>
-			</div>
+	<section class="ui-section" aria-labelledby="jobs-title">
+		{{ c.section_head('Jobs', id='jobs-title') }}
+		{% call c.data_table(caption='Scheduled jobs', stack=true, id='scheduled-jobs') %}
+			<thead>
+				<tr>
+					<th scope="col">Job</th>
+					<th scope="col">Schedule</th>
+					<th scope="col">Last run</th>
+					<th scope="col">Result</th>
+					<th scope="col" class="is-num">Took</th>
+					<th scope="col" class="is-num">Next run</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for job in jobs %}
+				<tr>
+					<td class="is-entity" data-label="Job">{{ job.title }}</td>
+					<td data-label="Schedule">{{ job.schedule }}</td>
+					{% if job.last %}
+					<td data-label="Last run">{{ when(job.last.started) }}</td>
+					<td data-label="Result">{{ adm.run_result(job.last) }}{% if job.last.error %}<div class="adm-error">{{ job.last.error }}</div>{% endif %}</td>
+					<td class="is-num" data-label="Took">{{ job.last.duration or '—' }}</td>
+					{% else %}
+					<td colspan="3" class="u-muted" data-label="Last run">Not run since run history began</td>
+					{% endif %}
+					<td class="is-num" data-label="Next run">{{ when(job.next_run) }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		{% endcall %}
+	</section>
 
-			<h5 class='Montserrat sims-blue mt-5 mb-3'>Recent Runs</h5>
-			<p class="small text-muted">The last 50 runs, scheduled or started from Manual Refresh.</p>
-			{% if recent %}
-			<div class="table-responsive">
-			<table class="table table-sm table-striped align-middle" id="recent-job-runs">
-				<thead>
-					<tr>
-						<th>Started</th>
-						<th>Job</th>
-						<th>How</th>
-						<th>Result</th>
-						<th>Took</th>
-					</tr>
-				</thead>
-				<tbody>
-					{% for run in recent %}
-					<tr>
-						<td class="text-nowrap">{{ when(run.started) }}</td>
-						<td>{{ run.title }}</td>
-						<td>{% if run.trigger == 'manual' %}Manual{% if run.user %}, <a href="/profile/view/{{ run.user_id }}">{{ run.user }}</a>{% endif %}{% else %}Scheduled{% endif %}</td>
-						<td>{{ result(run) }}{% if run.error %}<div class="small text-danger mt-1">{{ run.error }}</div>{% endif %}</td>
-						<td>{{ run.duration or '—' }}</td>
-					</tr>
-					{% endfor %}
-				</tbody>
-			</table>
-			</div>
-			{% else %}
-			<p class="text-muted">No runs recorded yet.</p>
-			{% endif %}
-		</div>
-	</div>
+	<section class="ui-section" aria-labelledby="runs-title">
+		{{ c.section_head('Recent runs', id='runs-title') }}
+		<p class="u-text-sm u-muted">The last 50 runs, scheduled or started from Manual refresh.</p>
+		{% if recent %}
+		{% call c.data_table(caption='Recent job runs', stack=true, id='recent-job-runs') %}
+			<thead>
+				<tr>
+					<th scope="col">Started</th>
+					<th scope="col">Job</th>
+					<th scope="col">How</th>
+					<th scope="col">Result</th>
+					<th scope="col" class="is-num">Took</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for run in recent %}
+				<tr>
+					<td class="u-nowrap" data-label="Started">{{ when(run.started) }}</td>
+					<td class="is-entity" data-label="Job">{{ run.title }}</td>
+					<td data-label="How">{% if run.trigger == 'manual' %}Manual{% if run.user %}, <a href="/profile/view/{{ run.user_id }}">{{ run.user }}</a>{% endif %}{% else %}Scheduled{% endif %}</td>
+					<td data-label="Result">{{ adm.run_result(run) }}{% if run.error %}<div class="adm-error">{{ run.error }}</div>{% endif %}</td>
+					<td class="is-num" data-label="Took">{{ run.duration or '—' }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		{% endcall %}
+		{% else %}
+		{{ c.empty_state('No runs recorded yet.', body='Each scheduled or manual run is listed here once it starts.', icon_name='clock') }}
+		{% endif %}
+	</section>
 </div>
-
-{% endblock content %}
+{% endblock %}

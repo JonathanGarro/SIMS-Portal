@@ -1,0 +1,41 @@
+{# Small pieces shared by the admin pages. #}
+{% import "v2/components.html" as c %}
+
+{# A log or job severity as a pill: colour plus a word and an icon, never colour alone. #}
+{%- macro severity_pill(severity) -%}
+{%- set s = (severity or '')|upper -%}
+{%- if s == 'ERROR' -%}{{ c.badge('Error', 'danger', icon_name='alert') }}
+{%- elif s == 'WARNING' -%}{{ c.badge('Warning', 'warning', icon_name='alert') }}
+{%- elif s == 'INFO' -%}{{ c.badge('Info', 'info', icon_name='info') }}
+{%- elif s -%}{{ c.badge(s|capitalize, 'neutral') }}
+{%- else -%}<span class="u-subtle">&mdash;</span>
+{%- endif -%}
+{%- endmacro -%}
+
+{# A background job run's result. #}
+{%- macro run_result(run) -%}
+{%- if run.status == 'success' -%}{{ c.badge('Succeeded', 'success', icon_name='check') }}
+{%- elif run.status == 'failed' -%}{{ c.badge('Failed', 'danger', icon_name='alert') }}
+{%- elif run.status == 'running' -%}{{ c.badge('Running', 'info', icon_name='refresh') }}
+{%- else -%}{{ c.badge("Didn't finish", 'warning', icon_name='alert', title='The server restarted (for example during a deploy) before this run finished.') }}
+{%- endif -%}
+{%- endmacro -%}
+
+{# Breadcrumbs for an admin page: Admin (the inbox) > page. #}
+{%- macro crumbs(label) -%}
+{{ c.breadcrumb([('Admin', url_for('portal_admin.admin_inbox')), (label, none)]) }}
+{%- endmacro -%}
+
+{# A WTForms field in a c.field wrapper: label, help, the first error in words, and the
+   aria attributes that tie them to the control. #}
+{%- macro wtf_field(field, cls='ui-input', help=none, required=false, label=none) -%}
+{%- set error = field.errors[0] if field.errors else none -%}
+{%- set described = [] -%}
+{%- if help %}{% set _ = described.append(field.id ~ '-help') %}{% endif -%}
+{%- if error %}{% set _ = described.append(field.id ~ '-error') %}{% endif -%}
+{%- set extra = {'aria-describedby': described|join(' ')} if described else {} -%}
+{%- if error %}{% set _ = extra.update({'aria-invalid': 'true'}) %}{% endif -%}
+{%- call c.field(label or field.label.text, field.id, help=help, error=error, required=required) -%}
+{{ field(class=cls, style=none, **extra) }}
+{%- endcall -%}
+{%- endmacro -%}

@@ -1,0 +1,64 @@
+{#- Signed-in sidebar (always dark). Data: shell_nav() and shell_active_emergencies() in
+    SIMS_Portal/v2_shell.py. Rendered by layout.html inside the .app grid (x-data="appShell"). -#}
+{%- import 'v2/components.html' as c -%}
+<nav class="app-sidebar" id="app-sidebar" aria-label="Main" x-trap="navOpen" x-on:keydown.escape="closeNav()">
+	<div class="app-sidebar__brand">
+		<a href="{{ url_for('main.dashboard') }}" title="SIMS Portal home">
+			<span class="app-mark" aria-hidden="true"><img src="{{ url_for('static', filename='assets/img/SIMS-Logo-Dark.png') }}" alt="" width="20" height="20"></span>
+			<span class="app-sidebar__brand-name">SIMS Portal</span>
+		</a>
+		<button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm u-push u-phone-only app-sidebar__close" type="button" aria-label="Close menu" x-on:click="closeNav()">{{ c.icon('x') }}</button>
+	</div>
+	<div class="app-sidebar__scroll">
+		{%- for section in shell_nav() %}
+		{%- if section.key == 'admin' %}
+		<div class="app-nav__group" x-data="{ open: {{ 'true' if section.open else 'false' }} }">
+			<div class="app-nav__section">
+				<span>Admin</span>
+				<button class="app-nav__toggle" type="button" aria-controls="app-nav-admin" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="{{ 'true' if section.open else 'false' }}" x-on:click="open = !open"><span class="sr-only">Show admin pages</span>{{ c.icon('chev', cls='app-nav__chev', directional=true) }}</button>
+			</div>
+			<ul class="app-nav">
+				<li><a class="app-nav__link" href="/admin/inbox"{% if request.path.startswith('/admin') or request.path.startswith('/manual_refresh') %} aria-current="true"{% endif %} title="Admin">{{ c.icon('shield') }}<span class="app-nav__label">Admin portal</span></a></li>
+			</ul>
+			<ul class="app-nav__sub" id="app-nav-admin"{% if not section.open %} x-cloak{% endif %} x-show="open">
+				{%- for item in section['items'] %}
+				<li><a class="app-nav__link" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}><span class="app-nav__label">{{ item.label }}</span></a></li>
+				{%- endfor %}
+			</ul>
+		</div>
+		{%- else %}
+		{%- if section.label %}<div class="app-nav__section"><span>{{ section.label }}</span></div>{% endif %}
+		<ul class="app-nav">
+			{%- for item in section['items'] %}
+			<li><a class="app-nav__link" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %} title="{{ item.label }}">{{ c.icon(item.icon) }}<span class="app-nav__label">{{ item.label }}</span></a></li>
+			{%- endfor %}
+			{%- if section.key == 'work' %}
+			<li><button class="app-nav__link" type="button" x-on:click="closeNav(); SIMS.openPalette('ns')"{% if request.path.startswith('/national_societies') %} aria-current="true"{% endif %} title="National societies">{{ c.icon('flag') }}<span class="app-nav__label">National societies</span><span class="app-nav__end" aria-hidden="true">{{ c.icon('search', size='sm') }}</span></button></li>
+			{%- endif %}
+		</ul>
+		{%- if section.key == 'work' %}
+		{%- set active = shell_active_emergencies() %}
+		<div class="app-nav__group app-nav__group--active">
+			<div class="app-nav__section"><span id="app-nav-active-label">Active responses{% if active %} ({{ active|length }}){% endif %}</span><a href="{{ url_for('emergencies.view_all_emergencies') }}">All</a></div>
+			{%- if active %}
+			<ul class="app-nav" aria-labelledby="app-nav-active-label">
+				{%- for em in active %}
+				<li><a class="app-nav__link" href="{{ em.href }}"{% if em.current %} aria-current="page"{% endif %} title="{{ em.name }} (active)"><span class="app-em-dot" aria-hidden="true"></span><span class="app-nav__label">{{ em.name }}</span><span class="sr-only"> (active)</span></a></li>
+				{%- endfor %}
+			</ul>
+			{%- else %}
+			<p class="app-nav__empty">No active responses.</p>
+			{%- endif %}
+		</div>
+		{%- endif %}
+		{%- endif %}
+		{%- endfor %}
+	</div>
+	<div class="app-sidebar__foot">
+		<a class="app-me" href="{{ url_for('users.profile') }}" title="Your profile">
+			{{ c.avatar(current_user.firstname ~ ' ' ~ current_user.lastname) }}
+			<span class="app-me__text"><span class="app-me__name">{{ current_user.firstname }} {{ current_user.lastname }}</span>{% if current_user.job_title %}<span class="app-me__role">{{ current_user.job_title }}</span>{% endif %}</span>
+		</a>
+		<button class="app-nav__link app-collapse" type="button" x-on:click="$store.prefs.toggleSidebar()" x-bind:aria-pressed="$store.prefs.collapsed ? 'true' : 'false'" aria-pressed="false" title="Collapse sidebar">{{ c.icon('sidebar') }}<span class="app-nav__label">Collapse sidebar</span></button>
+	</div>
+</nav>

@@ -1,0 +1,166 @@
+{
+  "dashboard--light": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "count": 27,
+        "help": "Elements must meet minimum color contrast ratio thresholds"
+      },
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "count": 4,
+        "help": "Heading levels should only increase by one"
+      },
+      {
+        "id": "image-alt",
+        "impact": "critical",
+        "count": 1,
+        "help": "Images must have alternative text"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "count": 1,
+        "help": "Links must have discernible text"
+      },
+      {
+        "id": "presentation-role-conflict",
+        "impact": "minor",
+        "count": 3,
+        "help": "Ensure elements marked as presentational are consistently ignored"
+      }
+    ]
+  },
+  "emergency--light": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "count": 6,
+        "help": "Elements must meet minimum color contrast ratio thresholds"
+      },
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "count": 3,
+        "help": "Heading levels should only increase by one"
+      },
+      {
+        "id": "image-alt",
+        "impact": "critical",
+        "count": 1,
+        "help": "Images must have alternative text"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "count": 2,
+        "help": "Links must have discernible text"
+      },
+      {
+        "id": "presentation-role-conflict",
+        "impact": "minor",
+        "count": 3,
+        "help": "Ensure elements marked as presentational are consistently ignored"
+      }
+    ]
+  },
+  "dashboard--dark": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "count": 27,
+        "help": "Elements must meet minimum color contrast ratio thresholds"
+      },
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "count": 4,
+        "help": "Heading levels should only increase by one"
+      },
+      {
+        "id": "image-alt",
+        "impact": "critical",
+        "count": 1,
+        "help": "Images must have alternative text"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "count": 1,
+        "help": "Links must have discernible text"
+      },
+      {
+        "id": "presentation-role-conflict",
+        "impact": "minor",
+        "count": 3,
+        "help": "Ensure elements marked as presentational are consistently ignored"
+      }
+    ]
+  },
+  "emergency--dark": {
+    "status": 200,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "count": 6,
+        "help": "Elements must meet minimum color contrast ratio thresholds"
+      },
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "count": 3,
+        "help": "Heading levels should only increase by one"
+      },
+      {
+        "id": "image-alt",
+        "impact": "critical",
+        "count": 1,
+        "help": "Images must have alternative text"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "count": 1,
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+      },
+      {
+        "id": "link-name",
+        "impact": "serious",
+        "count": 2,
+        "help": "Links must have discernible text"
+      },
+      {
+        "id": "presentation-role-conflict",
+        "impact": "minor",
+        "count": 3,
+        "help": "Ensure elements marked as presentational are consistently ignored"
+      }
+    ]
+  }
+}

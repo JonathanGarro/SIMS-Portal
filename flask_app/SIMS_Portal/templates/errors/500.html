@@ -1,9 +1,4 @@
-{% extends "layout.html" %}
-{% block content %}
-<div class="container">
-	<div class='row mt-5'>
-		<h2 class='text-danger Montserrat mb-2'>You had one job, server!</h2>
-		<p><span class='fw-bold'>500:</span> internal server error. Looks like the SIMS Portal server is acting up again, have you tried turning it off and back on? Or just giving it a gentle kick?</p>
-	</div>
-</div>
-{% endblock content %}
+{% extends "main/_error.html" %}
+{% set error_code, error_label = 500, 'Server error' %}
+{% block err_title %}You had one job, server!{% endblock %}
+{% block err_body %}<p class="u-m-0">Something went wrong on our side and the page couldn't load. It's been logged. Try again in a moment; if it keeps happening, let a <a href="{{ url_for('main.portal_admins') }}">portal administrator</a> know what you were doing.</p>{% endblock %}

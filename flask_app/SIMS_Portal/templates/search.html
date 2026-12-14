@@ -1,163 +1,25 @@
 {% extends "layout.html" %}
-{% block content %}
-<div class="container">
-	<div class="row my-5">
-		<div class='col col-md-4'>
-			<div class="card border-0 p-4 bg-light">
-				<h4 class='text-danger mb-5'>Members</h4>
-				<form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light rounded-3" novalidate>
-				{{ product_form.hidden_tag() }}
-					<div class="pb-4">
-						{{ member_form.name.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if member_form.name.errors %}
-							{{ member_form.name(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in member_form.name.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ member_form.name(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="pb-4">
-						{{ member_form.skills.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if member_form.skills.errors %}
-							{{ member_form.skills(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in member_form.skills.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ member_form.skills(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="pb-4">
-						{{ member_form.languages.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if member_form.languages.errors %}
-							{{ member_form.languages(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in member_form.languages.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ member_form.languages(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-				{{ member_form.submit(class="btn btn-outline-danger w-100") }}
-			</div>
-		</div>
+{% import "v2/components.html" as c %}
+{#- Site search. Works as a plain GET form; htmx swaps just the results while typing. -#}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/home.css') }}"><meta name="robots" content="noindex">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ c.breadcrumb([('Search', none)]) }}{% endblock %}
 
-		<div class='col col-md-4'>
-			<div class="card border-0 p-4 bg-light">
-				<h4 class='text-danger mb-5'>Emergencies</h4>
-				<form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light rounded-3" novalidate>
-				{{ emergency_form.hidden_tag() }}
-				<div class="row">
-					<div class="pb-4">
-						{{ emergency_form.name.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if emergency_form.name.errors %}
-							{{ emergency_form.name(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in emergency_form.name.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ emergency_form.name(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="pb-4">
-						{{ emergency_form.type.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if emergency_form.type.errors %}
-							{{ emergency_form.type(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in emergency_form.type.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ emergency_form.type(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="pb-4">
-						{{ emergency_form.location.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if emergency_form.location.errors %}
-							{{ emergency_form.location(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in emergency_form.location.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ emergency_form.location(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-				</div>
-				{{ emergency_form.submit(class="btn btn-outline-danger w-100") }}
-			</div>
+{% block content %}
+<div class="ui-page ui-page--narrow">
+	{% call c.page_header('Search', lead=none if current_user.is_authenticated else 'Public products and acronyms. Members can also search emergencies and people.') %}{% endcall %}
+	<form class="search-form" role="search" method="get" action="{{ url_for('main.search') }}"
+		hx-get="{{ url_for('main.search') }}" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML"
+		hx-trigger="input changed delay:300ms from:#search-q, search from:#search-q" hx-push-url="true" hx-indicator="#search-busy">
+		<div class="ui-search">
+			{{ c.icon('search') }}
+			<label class="sr-only" for="search-q">Search the portal</label>
+			<input class="ui-input" type="search" id="search-q" name="q" value="{{ q }}" placeholder="Emergencies, products, people, acronyms" autocomplete="off" autofocus maxlength="100">
 		</div>
-		
-		<div class='col col-md-4'>
-			<div class="card border-0 p-4 bg-light">
-				<h4 class='text-danger mb-5'>Products</h4>
-				<form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light rounded-3" novalidate>
-				{{ product_form.hidden_tag() }}
-				<div class="row">
-					<div class="pb-4">
-						{{ product_form.name.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if product_form.name.errors %}
-							{{ product_form.name(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in product_form.name.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ product_form.name(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="pb-4">
-						{{ product_form.type.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if product_form.type.errors %}
-							{{ product_form.type(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in product_form.type.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ product_form.type(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-					<div class="pb-4">
-						{{ product_form.description.label(class="form-control-label pb-2 text-danger") }}
-						
-						{% if product_form.description.errors %}
-							{{ product_form.description(class="form-control form-control-lg is-invalid") }}
-								<div class="invalid-feedback">
-									{% for error in product_form.description.errors %}
-										<span>{{ error }}</span>
-									{% endfor %}
-								</div>
-						{% else %}
-							{{ product_form.description(class="form-control form-control-lg") }}
-						{% endif %}
-					</div>
-				</div>
-				{{ product_form.submit(class="btn btn-outline-danger w-100") }}
-			</div>
-		</div>
-	</div>
+		{%- if kind %}<input type="hidden" name="type" value="{{ kind }}">{% endif %}
+		{{ c.button('Search', type='submit', variant='primary', cls='u-hide-phone') }}
+		<span class="ui-spinner ui-indicator" id="search-busy" aria-hidden="true"></span>
+	</form>
+	{% include "main/_search_results.html" %}
 </div>
-{% endblock content %}
+{% endblock %}

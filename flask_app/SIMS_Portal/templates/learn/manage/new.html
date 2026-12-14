@@ -1,0 +1,35 @@
+{% extends "learn/manage/_base.html" %}
+{#- Start a draft: title, type, topic, visibility; then the editor. -#}
+{% block breadcrumbs %}{{ c.breadcrumb([('Learn', url_for('learn.index')), ('Manage', url_for('learn.manage')), ('New article', none)]) }}{% endblock %}
+{% block manage_content %}
+<div class="lrn-narrow">
+{% call c.page_header('New article', eyebrow='Learn', lead='Start with a title. You can change everything later; nothing is public until a Learn editor publishes it.') %}{% endcall %}
+{%- if error %}{{ c.alert(error, tone='danger') }}{% endif %}
+<form class="ui-card lrn-newform u-stack" method="post" action="{{ url_for('learn.new') }}">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	{% call c.field('Title', 'n-title', help='What the reader will be able to do, for example "Joining P-codes to boundaries in QGIS".', error=error if error and 'title' in error else none, required=true) %}
+		<input class="ui-input" id="n-title" name="title" value="{{ form.title }}" maxlength="200" required autofocus dir="auto" aria-describedby="n-title-help{% if error %} n-title-error{% endif %}"{% if error and 'title' in error %} aria-invalid="true"{% endif %}>
+	{% endcall %}
+	{% call c.field('Type', 'n-type', help='Guides collect standards and resources; tutorials walk through steps.') %}
+		<select class="ui-select" id="n-type" name="article_type" aria-describedby="n-type-help">
+			{%- for key, label in type_labels.items() %}<option value="{{ key }}" {% if form.article_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+		</select>
+	{% endcall %}
+	{% call c.field('Topic', 'n-topic', help='Editors of this topic review it.') %}
+		<select class="ui-select" id="n-topic" name="category_id" aria-describedby="n-topic-help">
+			<option value="">Choose later</option>
+			{%- for cat in categories %}<option value="{{ cat.id }}" {% if form.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+		</select>
+	{% endcall %}
+	<fieldset class="lrn-fieldset">
+		<legend class="ui-label">Who can read it once published</legend>
+		<label class="lrn-radio"><input type="radio" name="visibility" value="public" {% if form.visibility != 'members' %}checked{% endif %}> {{ c.icon('globe') }} Public: anyone, and search engines</label>
+		<label class="lrn-radio"><input type="radio" name="visibility" value="members" {% if form.visibility == 'members' %}checked{% endif %}> {{ c.icon('lock') }} Members: signed-in SIMS members only</label>
+	</fieldset>
+	<div class="u-cluster">
+		{{ c.button('Create draft', type='submit', variant='primary') }}
+		{{ c.button('Cancel', href=url_for('learn.manage'), variant='ghost') }}
+	</div>
+</form>
+</div>
+{% endblock %}

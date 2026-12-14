@@ -5,6 +5,9 @@ These are part of a compliance requirement for AmRC hosting on AWS; see
 https://learn-sims.org/portal-documentation/adding-and-updating-security-headers/
 When adding a new CDN or third-party script, add its origin to the matching
 directive below or the browser will block it.
+
+Cache-Control is set per response by static_assets.py (private, no-store for
+signed-in pages, as this requirement expects).
 """
 
 CONTENT_SECURITY_POLICY = '; '.join([
@@ -22,12 +25,20 @@ CONTENT_SECURITY_POLICY = '; '.join([
 ]) + ';'
 
 SECURITY_HEADERS = {
-	'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
 	'X-Content-Type-Options': 'nosniff',
 	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 	'X-Frame-Options': 'DENY',
 	'Content-Security-Policy': CONTENT_SECURITY_POLICY,
 }
+
+
+def bucket_image_sources(bucket, region=None):
+	"""The S3 hosts a presigned link to `bucket` can use (storage.upload_image_redirect):
+	the global virtual-hosted name boto3 signs today, and the regional one."""
+	hosts = [f'https://{bucket}.s3.amazonaws.com']
+	if region:
+		hosts.append(f'https://{bucket}.s3.{region}.amazonaws.com')
+	return hosts
 
 
 def content_security_policy(image_sources=()):
@@ -38,20 +49,36 @@ def content_security_policy(image_sources=()):
 	return CONTENT_SECURITY_POLICY.replace(base, base + ' ' + ' '.join(image_sources), 1)
 
 
+def with_frame_sources(policy, sources):
+	"""`policy` with extra frame-src (and child-src) origins."""
+	extra = ' '.join(sorted(set(sources)))
+	if not extra:
+		return policy
+	for directive in ('frame-src', 'child-src'):
+		policy = policy.replace(f"{directive} 'self'", f"{directive} 'self' {extra}", 1)
+	return policy
+
+
+def allow_frames(*origins):
+	"""Let this one response frame these origins (added to frame-src for it alone).
+	Learn articles call it with the players their video embeds load from, so the rest of
+	the site keeps the narrow default (docs/v2/learn/05-build-notes.md, reader)."""
+	from flask import g
+	g.csp_frame_sources = set(getattr(g, 'csp_frame_sources', ())) | set(origins)
+
+
 def init_security_headers(app):
-	from flask import request
-	from SIMS_Portal.upload_links import UPLOAD_IMAGE_CACHE_CONTROL, aws_region, bucket_image_sources
+	import os
+
+	from flask import g
+	region = app.config.get('STORAGE_REGION') or os.environ.get('AWS_REGION') or os.environ.get('AWS_DEFAULT_REGION')
 	headers = dict(SECURITY_HEADERS)
-	# presigned image links (upload_links.py) point at the upload bucket's own S3 hosts
-	headers['Content-Security-Policy'] = content_security_policy(bucket_image_sources(app.config['UPLOAD_BUCKET'], aws_region()))
+	headers['Content-Security-Policy'] = content_security_policy(bucket_image_sources(app.config['UPLOAD_BUCKET'], region))
 
 	@app.after_request
 	def add_security_headers(response):
-		# an upload image redirect may be kept by the viewer's own browser for a few
-		# minutes; every other response stays no-store
-		keep_cache = (request.endpoint == 'main.download_file' and response.status_code == 302
-			and response.headers.get('Cache-Control') == UPLOAD_IMAGE_CACHE_CONTROL)
 		response.headers.update(headers)
-		if keep_cache:
-			response.headers['Cache-Control'] = UPLOAD_IMAGE_CACHE_CONTROL
+		frames = g.pop('csp_frame_sources', None)
+		if frames:
+			response.headers['Content-Security-Policy'] = with_frame_sources(headers['Content-Security-Policy'], frames)
 		return response

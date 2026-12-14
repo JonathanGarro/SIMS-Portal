@@ -1,0 +1,29 @@
+{#- Full footer, public pages only (signed-in pages get one quiet line, see layout.html). -#}
+<footer class="site-footer">
+	<div class="site-footer__inner">
+		<div>
+			<a class="site-brand site-brand--footer" href="/"><span class="app-mark" aria-hidden="true"><img src="{{ url_for('static', filename='assets/img/SIMS-Logo-Dark.png') }}" alt="" width="20" height="20"></span><span class="site-brand__name">SIMS Portal</span></a>
+			<p class="site-footer__about">Surge Information Management Support (SIMS) is a global network of information management specialists who support IFRC emergency response operations with maps, dashboards, data and analysis.</p>
+		</div>
+		<div>
+			<h2>Portal</h2>
+			<ul>
+				<li><a href="https://sims-portal.betteruptime.com/">Site status</a></li>
+				<li><a href="https://github.com/JonathanGarro/SIMS-Portal">Source code</a></li>
+				<li><a href="https://github.com/JonathanGarro/SIMS-Portal/blob/main/CHANGELOG.md">Release notes</a></li>
+				<li><a href="{{ url_for('api_v1.docs') }}">API documentation</a></li>
+				{% from 'partials/ui_switch.html' import ui_switch with context %}<li>{{ ui_switch('v1', 'Switch back to the classic Portal', 'site-footer__switch') }}</li>
+			</ul>
+		</div>
+		<div>
+			<h2>About</h2>
+			<ul>
+				<li><a href="/portal_admins">Site admins</a></li>
+				<li><a href="/privacy">Privacy policy</a></li>
+				<li><a href="/acronyms">Acronyms</a></li>
+				<li><a href="/learn">Learn: SIMS guides</a></li>
+			</ul>
+		</div>
+	</div>
+	<div class="site-footer__legal">The SIMS Portal is built and maintained by the American Red Cross and licensed under <a href="http://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</div>
+</footer>

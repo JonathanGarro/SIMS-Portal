@@ -1,69 +1,45 @@
 {% extends "layout.html" %}
-{% block content %}
-<div class="container">
-    <div id="hideMe">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-               {% if messages %}
-                   {% for category, message in messages %}
-                       <div class="mt-2 alert alert-{{ category }}">
-                           {{ message }} 
-                       </div>
-                   {% endfor %}
-               {% endif %}
-        {% endwith %}
-    </div>
-    <div class="row mt-3 mb-5">
-        <div class="col col-md-3 rounded rounded-3 mb-5">
-            <div class="card p-4 bg-danger mt-5 position-sticky admin-sidebar">
-                <div class="row">
-                    <div>
-                        <h5 class="text-light Montserrat mb-3">Admin Controls</h5>
-                    {% include 'partials/admin_nav.html' %}
-                    </div>
-                </div>
-            </div>		
-        </div>
-        <div class="col g-5">
-            <h2 class="text-dark Montserrat mb-5">Manage User Profile Types</h2>
-            <form action="" method="POST" enctype="multipart/form-data" class="bg-light text-light p-4 border border-3 rounded-3" novalidate>
-                {{ profile_form.hidden_tag() }}
-                <div class='row'>
-                    <div class='col'>{{ profile_form.user_name.label(class="form-control-label pb-2 text-danger") }}</div>
-                    <div class='col'>{{ profile_form.profiles.label(class="form-control-label pb-2 text-danger") }}</div>
-                    <div class='col'>{{ profile_form.tier.label(class="form-control-label pb-2 text-danger") }}</div>
-                </div>
-                <div class='row mb-3'>
-                    <div class='col'>{{ profile_form.user_name(class="form-control form-control-lg") }} </div>
-                    <div class='col'>{{ profile_form.profiles(class="form-control form-control-lg") }}</div>
-                    <div class='col'>{{ profile_form.tier(class="form-control form-control-lg") }}</div>
-                </div>
-                <div class='col-2'>{{ profile_form.submit(class="btn btn-lg btn-danger mt-3 w-200") }}</div>
-                <div class='row'>
-                </div>
-            </form>
-            <div class='mt-5'>
-                <h5 class='text-danger Montserrat mb-3'>Active Users' Profiles</h5>
-                <table class='table grouped-table-rows' id='datatable-assigned-profiles' width="100%">
-                    <thead>
-                        <tr>
-                            <th>Member</th>
-                            <th>Profile</th>
-                            <th>Tier</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for profile in all_assigned_profiles %}
-                        <tr>
-                            <td class='fw-bold'><a href='/profile/view/{{profile.user_id}}'>{{profile.user_name}}</a></td>
-                            <td>&nbsp; &nbsp; {{profile.name}}</td>
-                            <td>{{profile.max_tier}}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
+{% import "v2/components.html" as c %}
+{% import "admin/macros.html" as adm %}
 
-{% endblock content %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/v2/pages/admin.css') }}">{% endblock %}
+{% block body_class %}is-v2{% endblock %}
+{% block breadcrumbs %}{{ adm.crumbs('Profiles') }}{% endblock %}
+
+{% block content %}
+<div class="ui-page">
+	{% call c.page_header('Manage profile types', eyebrow='Admin', lead='Give a member a support profile at a tier. A member can hold several profiles; the table shows the highest tier of each.') %}{% endcall %}
+
+	{% call c.card(title='Assign a profile', id='assign-profile') %}
+	<form action="" method="POST" class="adm-form adm-form--inline" novalidate>
+		{{ profile_form.hidden_tag() }}
+		{% call c.field(profile_form.user_name.label.text, 'user_name') %}{{ profile_form.user_name(class='ui-select', id='user_name') }}{% endcall %}
+		{% call c.field(profile_form.profiles.label.text, 'profiles') %}{{ profile_form.profiles(class='ui-select', id='profiles') }}{% endcall %}
+		{% call c.field(profile_form.tier.label.text, 'tier') %}{{ profile_form.tier(class='ui-select', id='tier') }}{% endcall %}
+		<div>{{ profile_form.submit(class='ui-btn ui-btn--primary') }}</div>
+	</form>
+	{% endcall %}
+
+	<section class="ui-section" aria-labelledby="profiles-title">
+		{{ c.section_head("Active members' profiles", id='profiles-title') }}
+		{% call c.data_table(caption="Active members' profiles, grouped by member", id='datatable-assigned-profiles') %}
+			<thead>
+				<tr>
+					<th scope="col">Member</th>
+					<th scope="col">Profile</th>
+					<th scope="col" class="is-num">Tier</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for profile in all_assigned_profiles %}
+				<tr>
+					<td><a href="/profile/view/{{ profile.user_id }}">{{ profile.user_name }}</a></td>
+					<td>{{ profile.name }}</td>
+					<td class="is-num">{{ profile.max_tier }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		{% endcall %}
+	</section>
+</div>
+{% endblock %}

@@ -1,0 +1,167 @@
+/* ==========================================================================
+   SIMS 2.0 base: element defaults, focus, icons and small utilities.
+   Loaded after Bootstrap and main.css, so these win over both.
+   Utilities are prefixed u- ; components (components.css) are prefixed ui- .
+   ========================================================================== */
+
+html {
+	font-family: var(--font-sans);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	font-family: var(--font-sans);
+	font-size: var(--fs-md);
+	line-height: var(--lh-md);
+	color: var(--color-text);
+	background-color: var(--color-bg);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+	font-family: var(--font-sans);
+	font-weight: var(--fw-semibold);
+	color: inherit;
+	letter-spacing: 0;
+}
+
+/* Links: neutral, medium weight, underlined on hover/focus (red is a signal, not a link colour) */
+a, a:link, a:visited {
+	color: var(--color-link);
+	text-decoration: none;
+	font-weight: var(--fw-medium);
+}
+a:hover, a:focus-visible {
+	color: var(--color-link);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+/* in prose (markdown, bios, descriptions) links carry the accent and are always underlined */
+.u-prose a, .u-prose a:link, .u-prose a:visited {
+	color: var(--color-link-accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* Visible focus everywhere: 3px blue ring, 2px offset (visible on red, on maps, on the dark sidebar) */
+:focus-visible {
+	outline: var(--focus-ring-w) solid var(--color-focus);
+	outline-offset: 2px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
+::selection { background: color-mix(in srgb, var(--color-focus) 28%, transparent); }
+
+hr { border-color: var(--color-border); opacity: 1; }
+
+code, kbd, samp, pre { font-family: var(--font-mono); }
+
+img, svg, video { max-width: 100%; }
+
+/* ---- icons (inline SVG sprite, templates/v2/icons.html) ---- */
+.ui-icon {
+	width: 1.25em;
+	height: 1.25em;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vertical-align: -.25em;
+}
+.ui-icon--sm { width: 1em; height: 1em; vertical-align: -.125em; }
+.ui-icon--lg { width: 1.5em; height: 1.5em; }
+.ui-icon--xl { width: 2rem; height: 2rem; stroke-width: 1.25; }
+/* icons that point somewhere mirror in RTL; search, globe, clock, check never do */
+[dir="rtl"] .ui-icon--dir { transform: scaleX(-1); }
+.ui-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---- skip link ---- */
+.ui-skip {
+	position: absolute;
+	inset-inline-start: var(--space-4);
+	inset-block-start: -100px;
+	z-index: calc(var(--z-toast) + 1);
+	padding: var(--space-2) var(--space-4);
+	background: var(--color-surface-raised);
+	color: var(--color-text);
+	border: 1px solid var(--color-border-strong);
+	border-radius: var(--radius-sm);
+	box-shadow: var(--elev-2);
+	font-weight: var(--fw-medium);
+}
+.ui-skip:focus { inset-block-start: var(--space-2); }
+
+/* ---- utilities ---- */
+.sr-only, .u-sr-only {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	padding: 0 !important;
+	margin: -1px !important;
+	overflow: hidden !important;
+	clip: rect(0, 0, 0, 0) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+}
+.u-mono { font-family: var(--font-mono); font-size: .92em; }
+.u-num { font-variant-numeric: tabular-nums; }
+.u-muted { color: var(--color-text-muted); }
+.u-subtle { color: var(--color-text-subtle); }
+.u-strong { font-weight: var(--fw-semibold); }
+.u-medium { font-weight: var(--fw-medium); }
+.u-text-xs { font-size: var(--fs-xs); line-height: var(--lh-xs); }
+.u-text-sm { font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.u-text-md { font-size: var(--fs-md); line-height: var(--lh-md); }
+.u-text-lg { font-size: var(--fs-lg); line-height: var(--lh-lg); }
+.u-overline {
+	font-size: var(--fs-2xs);
+	line-height: var(--lh-2xs);
+	font-weight: var(--fw-semibold);
+	letter-spacing: var(--tracking-caps);
+	text-transform: uppercase;
+	color: var(--color-text-muted);
+}
+[dir="rtl"] .u-overline, .u-overline:lang(ar) { text-transform: none; font-size: var(--fs-xs); }
+.u-measure { max-inline-size: 68ch; }
+.u-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.u-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.u-ltr { direction: ltr; unicode-bidi: isolate; }
+.u-nowrap { white-space: nowrap; }
+.u-end { text-align: end; }
+.u-mt-0 { margin-block-start: 0; }
+.u-mb-0 { margin-block-end: 0; }
+.u-m-0 { margin: 0; }
+
+/* layout helpers */
+.u-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.u-stack--xs { gap: var(--space-1); }
+.u-stack--sm { gap: var(--space-2); }
+.u-stack--lg { gap: var(--space-6); }
+.u-stack--xl { gap: var(--space-10); }
+.u-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.u-cluster--lg { gap: var(--space-4); }
+.u-cluster--between { justify-content: space-between; }
+.u-push { margin-inline-start: auto; }
+.u-grow { flex: 1 1 auto; min-width: 0; }
+
+/* hide/show by breakpoint (md = 768px, lg = 1024px) */
+@media (max-width: 767.98px) { .u-hide-phone { display: none !important; } }
+@media (min-width: 768px) { .u-phone-only { display: none !important; } }
+@media (max-width: 1023.98px) { .u-desktop-only { display: none !important; } }
+
+/* Alpine: hide x-cloak'd elements until Alpine has initialised */
+[x-cloak] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+}

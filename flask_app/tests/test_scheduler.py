@@ -7,7 +7,7 @@ from tests.conftest import TestConfig
 
 EXPECTED_JOBS = {
 	'run_surge_alert_refresh', 'run_auto_badge_assigners', 'run_set_user_inactive',
-	'run_process_inactive_members', 'run_github_issue_sync',
+	'run_process_inactive_members', 'run_github_issue_sync', 'run_slack_availability_prompts', 'run_go_sync', 'run_watch_refresh', 'run_watch_digest',
 }
 
 
@@ -72,3 +72,41 @@ def test_jobs_run_inside_an_app_context(make_production_like_app, monkeypatch):
 	job = make_production_like_app().apscheduler.get_job('run_process_inactive_members')
 	job.func()
 	assert ran == ['SIMS_Portal']
+
+
+def test_scheduled_jobs_setting_limits_which_jobs_run():
+	from SIMS_Portal.scheduler import JOBS, enabled_jobs
+	assert enabled_jobs({}) == list(JOBS)
+	assert enabled_jobs({'SCHEDULED_JOBS': None}) == list(JOBS)
+	kept = enabled_jobs({'SCHEDULED_JOBS': ['run_watch_refresh', 'run_go_sync', 'not_a_job']})
+	assert [job[0] for job in kept] == ['run_go_sync', 'run_watch_refresh']
+
+
+def test_upload_bucket_and_scheduled_jobs_come_from_the_environment(monkeypatch):
+	import importlib
+	from SIMS_Portal import config as config_module
+	monkeypatch.setenv('UPLOAD_BUCKET', 'staging-bucket')
+	monkeypatch.delenv('STORAGE_BUCKET', raising=False)
+	monkeypatch.setenv('SCHEDULED_JOBS', 'run_watch_refresh, run_go_sync')
+	try:
+		reloaded = importlib.reload(config_module).Config
+		assert reloaded.UPLOAD_BUCKET == 'staging-bucket' and reloaded.STORAGE_BUCKET == 'staging-bucket'
+		assert reloaded.SCHEDULED_JOBS == ['run_watch_refresh', 'run_go_sync']
+	finally:
+		monkeypatch.undo()
+		importlib.reload(config_module)
+
+
+@pytest.mark.parametrize('environment, banner', [('production', False), ('staging', True)])
+def test_non_production_environments_show_a_banner_and_ask_not_to_be_indexed(environment, banner):
+	from SIMS_Portal import create_app
+	from tests.conftest import TestConfig
+
+	class EnvConfig(TestConfig):
+		SIMS_ENVIRONMENT = environment
+
+	app = create_app(EnvConfig)
+	response = app.test_client().get('/about')
+	html = response.get_data(as_text=True)
+	assert ('a test copy of the SIMS Portal' in html) is banner
+	assert ('X-Robots-Tag' in response.headers) is banner

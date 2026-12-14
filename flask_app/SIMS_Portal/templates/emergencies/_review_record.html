@@ -1,0 +1,22 @@
+{#- One operational review record (title, metadata, description, recommendation), shared by
+    emergency_review_view.html and emergency_review_processing.html. Needs: record, emergency. -#}
+{% import 'v2/components.html' as c %}
+{% import 'emergencies/macros.html' as em %}
+<article class="ui-card em-record">
+	<dl class="ui-dl em-record__meta">
+		<dt>Emergency</dt><dd><a href="{{ url_for('emergencies.view_emergency', id=emergency.id) }}">{{ emergency.emergency_name }}</a></dd>
+		<dt>Category</dt><dd>{{ record.category }}</dd>
+		<dt>Type</dt><dd>{{ record.type }}</dd>
+		{%- if record.created_at %}<dt>Logged</dt><dd>{{ em.date(record.created_at) }}</dd>{% endif %}
+	</dl>
+	<section class="em-record__part">
+		<h2 class="u-overline">Description</h2>
+		<p class="u-prose u-measure em-prose">{{ record.description }}</p>
+	</section>
+	{%- if record.recommended_action %}
+	<section class="em-record__part">
+		<h2 class="u-overline">Recommendation</h2>
+		<p class="u-prose u-measure em-prose">{{ record.recommended_action }}</p>
+	</section>
+	{%- endif %}
+</article>

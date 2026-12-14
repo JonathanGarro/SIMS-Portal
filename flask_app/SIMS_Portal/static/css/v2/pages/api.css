@@ -1,0 +1,67 @@
+/* API area (api-): the API tokens page and the API documentation page.
+   Tokens only, logical properties only. */
+
+/* ---- tokens ---- */
+.api-secret {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	margin-block: var(--space-3);
+}
+.api-secret__value { flex: 1 1 18rem; min-inline-size: 0; }
+
+.api-fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+.api-check {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-3);
+	padding: var(--space-3);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+.api-check:has(input:checked) { border-color: var(--color-border-strong); background: var(--color-surface-sunken); }
+.api-check input { margin-block-start: .2em; accent-color: var(--color-text); inline-size: 1.1em; block-size: 1.1em; }
+.api-check > span { display: flex; flex-direction: column; gap: var(--space-1); }
+.api-check__help { color: var(--color-text-muted); font-size: var(--fs-sm); }
+
+/* ---- documentation ---- */
+.api-docs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.api-docs > *, .api-docs .u-stack > * { min-inline-size: 0; }
+.api-docs pre {
+	margin: 0;
+	padding: var(--space-3);
+	overflow-x: auto;
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-sunken);
+	font-family: var(--font-mono);
+	font-size: var(--fs-sm);
+	direction: ltr;
+	text-align: start;
+}
+.api-toc { columns: 2 16rem; margin: 0; padding-inline-start: var(--space-5); }
+.api-toc li { break-inside: avoid; margin-block-end: var(--space-1); }
+.api-op { scroll-margin-block-start: var(--space-8); }
+.api-op__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.api-op__path { font-family: var(--font-mono); font-size: var(--fs-md); direction: ltr; }
+.api-method {
+	display: inline-block;
+	min-inline-size: 3.5em;
+	padding: 2px var(--space-2);
+	border-radius: var(--radius-sm);
+	font-family: var(--font-mono);
+	font-size: var(--fs-xs);
+	font-weight: var(--fw-semibold);
+	text-align: center;
+	background: var(--st-info-bg);
+	color: var(--st-info-fg);
+}
+.api-method--put, .api-method--post, .api-method--patch { background: var(--st-warning-bg); color: var(--st-warning-fg); }
+.api-method--delete { background: var(--st-danger-bg); color: var(--st-danger-fg); }
