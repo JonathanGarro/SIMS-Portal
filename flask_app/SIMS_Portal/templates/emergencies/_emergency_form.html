@@ -19,7 +19,7 @@
 	</fieldset>
 	<fieldset class="ui-card em-fieldset">
 		<legend class="em-legend">Workspace <span class="u-muted u-text-sm">(optional)</span></legend>
-		<p class="u-text-sm u-muted u-m-0">How to find these: <a href="https://learn-sims.org/sims-remote-coordination/managing-tasks-with-github-projects/" target="_blank" rel="noopener">the help article<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+		<p class="u-text-sm u-muted u-m-0">How to find these: <a href="{{ learn_href('https://learn-sims.org/sims-remote-coordination/managing-tasks-with-github-projects/') }}">the help article</a>.</p>
 		{{ em.form_field(form.slack_channel, help=('Leave blank and the Portal creates a public channel named year_country_type for you.' if creating else 'The channel ID, e.g. C0123ABCD, not its name.'), attrs={'spellcheck': 'false'}) }}
 		<div class="em-form__row">
 			{{ em.form_field(form.dropbox_url, help='The shared folder link.', attrs={'inputmode': 'url', 'spellcheck': 'false'}) }}

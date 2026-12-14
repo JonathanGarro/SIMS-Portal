@@ -57,7 +57,7 @@
 			{%- if rp_resources %}
 			{% call c.card('Learning resources', level=2, sunken=true) %}
 				<ul class="ui-list">
-					{%- for href, label in rp_resources %}<li><a href="{{ href }}" rel="noopener">{{ label }}</a><span class="ui-list__end">{{ c.icon('external', size='sm', cls='u-subtle') }}</span></li>{% endfor %}
+					{%- for href, label in rp_resources %}<li><a href="{{ href }}">{{ label }}</a><span class="ui-list__end">{{ c.icon('arrow', size='sm', cls='u-subtle', directional=true) }}</span></li>{% endfor %}
 				</ul>
 			{% endcall %}
 			{%- endif %}

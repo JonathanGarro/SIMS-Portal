@@ -838,3 +838,44 @@ def emergency_guides(emergency_id):
 		abort(404)
 	return render_template('learn/public/_emergency_guides.html', guides=guides_for_emergency(emergency, current_user),
 		emergency=emergency, **_common())
+
+
+# ---- old learn-sims.org links ----------------------------------------------------------
+
+OLD_SITE_HOSTS = frozenset({'learn-sims.org', 'www.learn-sims.org'})
+
+
+@learn.app_template_global('learn_href')
+def learn_href(url):
+	"""The /learn address for a learn-sims.org link (an article through the import's
+	redirect map, a /category/<slug>/ page as its topic, the home page as /learn), keeping
+	any #fragment. Anything else, or an old page with no published counterpart, comes back
+	unchanged."""
+	url = (url or '').strip()
+	try:
+		parts = urlsplit(url if '://' in url else 'https://' + url)
+	except ValueError:
+		return url
+	if (parts.hostname or '').lower() not in OLD_SITE_HOSTS:
+		return url
+	fragment = '#' + parts.fragment if parts.fragment else ''
+	path = '/' + parts.path.strip('/') + '/' if parts.path.strip('/') else '/'
+	if path == '/':
+		return url_for('learn.index') + fragment
+	m = re.match(r'^/category/([a-z0-9-]+)/$', path)
+	if m:
+		if db.session.query(LearnCategory.id).filter(LearnCategory.slug == m.group(1)).first():
+			return url_for('learn.topic', slug=m.group(1)) + fragment
+		return url
+	row = (db.session.query(LearnArticle.slug)
+	       .join(LearnRedirect, LearnRedirect.article_id == LearnArticle.id)
+	       .filter(func.lower(LearnRedirect.from_path) == path.lower(), LearnArticle.status == 'published')
+	       .first())
+	if row is None:
+		# WordPress post slugs are unique site-wide, so /<any category>/<slug>/ still names the
+		# post after a category rename the import never saw (e.g. standard-operating-procedures)
+		segments = path.strip('/').split('/')
+		if len(segments) >= 2:
+			row = (db.session.query(LearnArticle.slug)
+			       .filter(LearnArticle.slug == segments[-1].lower(), LearnArticle.status == 'published').first())
+	return url_for('learn.article', slug=row.slug) + fragment if row else url

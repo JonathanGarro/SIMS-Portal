@@ -54,7 +54,7 @@
 					{%- endif %}
 					<div class="pf-product__row">
 						{{ c.button('Copy link', icon_name='link', attrs={'data-pf-copy': url_for('portfolios.view_portfolio', id=p.id, _external=true)}) }}
-						{%- if p.learning_site_url %}{{ c.button('Walkthrough', href=p.learning_site_url, icon_name='book') }}
+						{%- if p.learning_site_url %}{{ c.button('Walkthrough', href=learn_href(p.learning_site_url), icon_name='book') }}
 						{%- elif is_owner and p.product_status != 'Removed' %}{{ c.button('Add walkthrough', href=url_for('portfolios.connect_documentation', product_id=p.id), icon_name='plus', variant='ghost') }}{% endif %}
 					</div>
 				</div>
@@ -83,7 +83,7 @@
 					{%- if versions|length > 1 %}<dt>Version</dt><dd><a href="#versions">{{ versions[0].number }}</a></dd>{% endif %}
 					{%- if current_user.is_authenticated %}
 					<dt>Visibility</dt>
-					<dd><a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals">{{ {'public': 'Shared publicly', 'pending': 'Members only, awaiting review', 'members': 'Members only'}[visibility] }}</a></dd>
+					<dd><a href="{{ learn_href('https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals') }}">{{ {'public': 'Shared publicly', 'pending': 'Members only, awaiting review', 'members': 'Members only'}[visibility] }}</a></dd>
 					{%- endif %}
 				</dl>
 
@@ -101,7 +101,7 @@
 					{%- elif can_add_template(current_user, p) %}
 					<a href="{{ url_for('library.new_template', product=p.id) }}">{{ c.icon('layers', size='sm') }} Add to the template library</a>
 					{%- endif %}
-					<a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership">{{ c.icon('help', size='sm') }} About sharing products</a>
+					<a href="{{ learn_href('https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership') }}">{{ c.icon('help', size='sm') }} About sharing products</a>
 					{%- if is_owner and p.product_status != 'Removed' %}
 					<button class="pf-linkbtn pf-linkbtn--danger" type="button" data-pf-dialog="pf-delete">{{ c.icon('trash', size='sm') }}Delete product</button>
 					{%- endif %}

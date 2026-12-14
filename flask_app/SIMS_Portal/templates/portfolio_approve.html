@@ -12,7 +12,7 @@
 <div class="ui-page ui-page--narrow pf-page">
 	{% call c.page_header('Review products', eyebrow=em.emergency_name,
 	                      lead='Members supporting this response asked for these products to be shared publicly. Approve them for the public portfolio, or keep them visible to members only and tell the member why. Please review within 48 hours.') %}
-		{{ c.button('Approval guidance', href='https://learn-sims.org/portal-documentation/portfolio-overview/#approval-guidance', icon_name='help', variant='ghost') }}
+		{{ c.button('Approval guidance', href=learn_href('https://learn-sims.org/portal-documentation/portfolio-overview/#approval-guidance'), icon_name='help', variant='ghost') }}
 	{% endcall %}
 
 	{%- if not pending_list %}

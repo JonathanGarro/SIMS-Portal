@@ -478,3 +478,41 @@ def test_rerender_cli(app):
 	db.session.flush()
 	assert service.rerender_all() >= 1 and data.published.renderer_version == renderer.RENDERER_VERSION
 	assert db.session.query(LearnArticle).filter(LearnArticle.renderer_version < renderer.RENDERER_VERSION).count() == 0
+
+
+# ---- old learn-sims.org links (learn_href) ----------------------------------------------
+
+def test_learn_href_maps_old_links_to_learn(app):
+	from flask import url_for
+
+	from SIMS_Portal.learn.public import learn_href
+	f = make_learn_fixtures()
+	db.session.add_all([
+		LearnRedirect(from_path='/geospatial/joining-p-codes/', article_id=f.published.id, source='wordpress'),
+		LearnRedirect(from_path='/geospatial/draft-checklist/', article_id=f.draft.id, source='wordpress'),
+	])
+	db.session.commit()
+	with app.test_request_context():
+		slug = f.published.slug
+		assert learn_href('https://learn-sims.org/geospatial/joining-p-codes/') == f'/learn/{slug}'
+		assert learn_href('https://www.learn-sims.org/Geospatial/joining-p-codes#step-2') == f'/learn/{slug}#step-2'
+		assert learn_href('learn-sims.org/geospatial/joining-p-codes') == f'/learn/{slug}'
+		assert learn_href(f'https://learn-sims.org/category/{f.category.slug}/') == f'/learn/category/{f.category.slug}'
+		assert learn_href('https://learn-sims.org/') == url_for('learn.index')
+		# unpublished, unknown, and other sites stay as they are
+		assert learn_href('https://learn-sims.org/geospatial/draft-checklist/') == 'https://learn-sims.org/geospatial/draft-checklist/'
+		assert learn_href('https://learn-sims.org/nowhere/') == 'https://learn-sims.org/nowhere/'
+		# a renamed category: no redirect row, but the post slug still names the article
+		assert learn_href(f'https://learn-sims.org/old-category/{slug}') == f'/learn/{slug}'
+		assert learn_href(f'https://learn-sims.org/old-category/{f.draft.slug}/') == f'https://learn-sims.org/old-category/{f.draft.slug}/'
+		assert learn_href('https://learn-sims.org/category/unknown/') == 'https://learn-sims.org/category/unknown/'
+		assert learn_href('https://example.org/geospatial/joining-p-codes/') == 'https://example.org/geospatial/joining-p-codes/'
+		assert learn_href(None) == ''
+
+
+def test_templates_send_old_links_to_learn(member_client):
+	f = make_learn_fixtures()
+	db.session.add(LearnRedirect(from_path='/portal-documentation/acronym-index/', article_id=f.published.id, source='wordpress'))
+	db.session.commit()
+	html = member_client.get('/acronyms').get_data(as_text=True)
+	assert f'/learn/{f.published.slug}' in html and 'learn-sims.org/portal-documentation/acronym-index' not in html

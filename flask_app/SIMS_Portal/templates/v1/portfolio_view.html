@@ -40,12 +40,12 @@
 				<div class="btn-group" role="group" aria-label="Basic example">
 					{{ post_button('/portfolio/add_supporter/' ~ product.Portfolio.id, 'Add to Profile', 'btn btn-sm btn-success') }}&nbsp;
 					{{ post_button('/portfolio/remove_supporter/' ~ product.Portfolio.id, 'Remove from Profile', 'btn btn-sm btn-danger') }}&nbsp;
-					<a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership"><button type="button" class="btn btn-sm btn-secondary">?</button></a>
+					<a href="{{ learn_href('https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#sharing-ownership') }}"><button type="button" class="btn btn-sm btn-secondary">?</button></a>
 				</div>
 				{% endif %}
 				<div class="row">
 					<h5 class="text-secondary Montserrat mt-4">Product Visibility</h5>
-					<h4 class="text-danger Montserrat"><a href="https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals">{{product.Portfolio.product_status}}</a></h4>
+					<h4 class="text-danger Montserrat"><a href="{{ learn_href('https://learn-sims.org/docs/sims-portal-documentation/portfolio-overview/#product-approvals') }}">{{product.Portfolio.product_status}}</a></h4>
 				</div>
 				<div class="row">
 					<h5 class="text-secondary Montserrat mt-4">Emergency Response</h5>

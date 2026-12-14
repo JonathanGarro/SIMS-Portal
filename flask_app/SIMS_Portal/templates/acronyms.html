@@ -10,7 +10,7 @@
 <div class="ui-page">
 	{% call c.page_header('Acronym index', eyebrow='Resources', lead='The acronyms the Red Cross Red Crescent and its partners use, in English, Spanish and French.', meta=[('list', '{:,}'.format(pg.total) ~ ' acronyms')]) %}
 		{{ c.button('Add acronym', href='/submit_acronym', variant='primary', icon_name='plus') }}
-		{{ c.button('About the index', href='https://learn-sims.org/portal-documentation/acronym-index/', icon_name='external', variant='ghost', attrs={'target': '_blank', 'rel': 'noopener'}) }}
+		{{ c.button('About the index', href=learn_href('https://learn-sims.org/portal-documentation/acronym-index/'), icon_name='book', variant='ghost') }}
 	{% endcall %}
 
 	{{ parts.search_bar() }}

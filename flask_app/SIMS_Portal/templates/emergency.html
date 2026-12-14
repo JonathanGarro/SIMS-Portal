@@ -281,7 +281,7 @@
 			<section class="em-panel" id="panel-availability" role="tabpanel" aria-labelledby="tab-availability" x-show="tab === 'availability'" x-cloak>
 				<div class="ui-section-head">
 					<h2 class="ui-section-head__title">This week</h2>
-					<a class="ui-section-head__link" href="https://learn-sims.org/portal-documentation/availability-tracking/" target="_blank" rel="noopener">How availability works{{ c.icon('external', size='sm') }}</a>
+					<a class="ui-section-head__link" href="{{ learn_href('https://learn-sims.org/portal-documentation/availability-tracking/') }}">How availability works{{ c.icon('arrow', size='sm', directional=true) }}</a>
 				</div>
 				{%- set max_count = (week_days|map(attribute='count')|max) or 1 %}
 				<div class="ui-card em-week">
@@ -383,7 +383,7 @@
 				<section class="ui-section" aria-labelledby="em-assign-reviews-h">
 					<div class="ui-section-head">
 						<h2 class="ui-section-head__title" id="em-assign-reviews-h">Assignment reviews {{ c.count(learning_count) }}</h2>
-						<a class="ui-section-head__link" href="https://learn-sims.org/portal-documentation/knowledge-management-overview/" target="_blank" rel="noopener">About learning{{ c.icon('external', size='sm') }}</a>
+						<a class="ui-section-head__link" href="{{ learn_href('https://learn-sims.org/portal-documentation/knowledge-management-overview/') }}">About learning{{ c.icon('arrow', size='sm', directional=true) }}</a>
 					</div>
 					{%- if learning_count == 0 %}
 					{{ c.empty_state('No assignment reviews yet.', body='Remote supporters are asked for a short review when the response closes. The Learning section of the Portal shows what past responses said.', icon_name='book') }}

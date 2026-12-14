@@ -9,7 +9,7 @@
 {% set docs = documentation|sort(attribute='Documentation.article_name') %}
 {% set categories = docs|map(attribute='Documentation.category')|select|unique|sort %}
 <div class="ui-page" x-data="resDocs">
-	{% call c.page_header('Documentation', eyebrow='Resources', lead='Guides, tutorials and walkthroughs from across the SIMS network, published on learn-sims.org.', meta=[('book', docs|length ~ ' articles')]) %}
+	{% call c.page_header('Documentation', eyebrow='Resources', lead='Guides, tutorials and walkthroughs from across the SIMS network, published in SIMS Learn.', meta=[('book', docs|length ~ ' articles')]) %}
 		{% if current_user.is_authenticated %}{{ c.button('Add documentation', href='/add_documentation', variant='primary', icon_name='plus') }}{% endif %}
 		{{ c.button('Acronyms', href='/acronyms', icon_name='list', variant='ghost') }}
 	{% endcall %}
@@ -36,7 +36,7 @@
 		{% set p = d.Portfolio %}
 		<li class="ui-card res-doc" data-doc data-cat="{{ doc.category or '' }}" data-text="{{ ((doc.article_name or '') ~ ' ' ~ (doc.summary or '') ~ ' ' ~ (d.User.fullname if d.User else ''))|lower }}" x-show="matches($el)">
 			<span class="u-overline">{{ doc.category or 'Uncategorised' }}{% if doc.featured %} · Featured{% endif %}</span>
-			<h2 class="res-doc__title"><a class="ui-stretched" href="{{ doc.url }}" target="_blank" rel="noopener noreferrer">{{ doc.article_name }}<span class="sr-only"> (opens learn-sims.org)</span></a></h2>
+			<h2 class="res-doc__title">{%- set doc_href = learn_href(doc.url) %}<a class="ui-stretched" href="{{ doc_href }}"{% if doc_href == doc.url %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ doc.article_name }}{% if doc_href == doc.url %}<span class="sr-only"> (opens in a new tab)</span>{% endif %}</a></h2>
 			{% if doc.summary %}<p class="res-doc__summary res-clamp-3 u-m-0">{{ doc.summary }}</p>{% endif %}
 			<div class="res-doc__foot u-text-sm u-muted">
 				{% if d.User %}<span class="u-truncate">{{ d.User.fullname }}</span>{% endif %}
@@ -53,7 +53,7 @@
 		{% endcall %}
 	</div>
 	{% else %}
-	{{ c.empty_state('No documentation yet.', body='Articles added from learn-sims.org show here.', icon_name='book', page=true) }}
+	{{ c.empty_state('No documentation yet.', body='Guides added from SIMS Learn show here.', icon_name='book', page=true) }}
 	{% endif %}
 </div>
 {% endblock %}

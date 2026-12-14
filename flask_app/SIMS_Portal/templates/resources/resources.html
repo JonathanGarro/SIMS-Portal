@@ -19,7 +19,7 @@
 
 {% block content %}
 <div class="ui-page">
-	{% call c.page_header('Learning resources', eyebrow='Resources', lead='Guides from learn-sims.org, by area of work. Each opens the matching section of the learning site.') %}
+	{% call c.page_header('Learning resources', eyebrow='Resources', lead='Guides from SIMS Learn, by area of work. Each opens that topic in Learn.') %}
 		{{ c.button('Documentation', href='/documentation', icon_name='book', cls='ui-btn--keep') }}
 	{% endcall %}
 
@@ -28,7 +28,7 @@
 		<li class="ui-card res-area">
 			<img class="res-area__img" src="{{ url_for('static', filename='assets/img/' ~ image) }}" alt="" loading="lazy" decoding="async">
 			<div class="res-area__body">
-				<h2 class="res-area__title"><a class="ui-stretched" href="https://learn-sims.org/category/{{ slug }}/" target="_blank" rel="noopener">{{ title }}<span class="sr-only"> (opens learn-sims.org)</span></a>{{ c.icon('external', size='sm', cls='u-subtle') }}</h2>
+				<h2 class="res-area__title"><a class="ui-stretched" href="{{ learn_href('https://learn-sims.org/category/' ~ slug ~ '/') }}">{{ title }}</a>{{ c.icon('arrow', size='sm', cls='u-subtle', directional=true) }}</h2>
 				<p class="u-m-0 u-text-sm u-muted">{{ body }}</p>
 			</div>
 		</li>

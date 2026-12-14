@@ -8,17 +8,17 @@
 
 {% block content %}
 <div class="ui-page ui-page--narrow">
-	{% call c.page_header('Add documentation', eyebrow='Documentation', lead='List an article from learn-sims.org on the Portal.') %}{% endcall %}
+	{% call c.page_header('Add documentation', eyebrow='Documentation', lead='List a SIMS Learn guide on the Documentation page.') %}{% endcall %}
 
-	{% call c.alert(title='Write it on learn-sims.org first', tone='info') %}
-		Guides are drafted and published in WordPress at <a href="https://learn-sims.org">learn-sims.org</a>. If you'd like to contribute and don't have an account there, ask a <a href="/portal_admins">Portal admin</a>.
+	{% call c.alert(title='Write it in SIMS Learn first', tone='info') %}
+		Guides are written and reviewed in <a href="{{ url_for('learn.index') }}">SIMS Learn</a>. Learn editors can start one from its manage page; if you'd like to contribute and aren't an editor yet, ask a <a href="/portal_admins">Portal admin</a>.
 	{% endcall %}
 
 	{% call c.card() %}
 	<form action="" method="POST" class="adm-form" novalidate>
 		{{ form.hidden_tag() }}
-		{{ adm.wtf_field(form.article_name, label='Article title', help='The same title as on learn-sims.org.', required=true) }}
-		{{ adm.wtf_field(form.url, label='Article URL', required=true) }}
+		{{ adm.wtf_field(form.article_name, label='Article title', help='The same title as in SIMS Learn.', required=true) }}
+		{{ adm.wtf_field(form.url, label='Article URL', help='Its address in SIMS Learn, e.g. ' ~ url_for('learn.index', _external=true) ~ '/creating-a-basemap-in-qgis. Old learn-sims.org addresses still work.', required=true) }}
 		<div class="adm-form adm-form--inline">
 			{{ adm.wtf_field(form.category, cls='ui-select', label='Category', help="If it doesn't fit a category, ask an admin.", required=true) }}
 			{{ adm.wtf_field(form.author_id, cls='ui-select', required=true, help=none if is_admin(current_user) else 'You can list your own articles. Ask an admin to list someone else’s.') }}
