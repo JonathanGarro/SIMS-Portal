@@ -300,3 +300,9 @@ def test_the_page_offers_a_way_out_for_a_forgotten_current_password(member_clien
 	assert _location(response).path == '/reset_password'
 	# signed out: the reset page is reachable, not bounced back to change_password
 	assert member_client.get('/reset_password').status_code == 200
+
+
+def test_a_length_error_says_how_long_the_password_that_arrived_was(member_client, legacy_member):
+	html = member_client.post('/change_password', data={
+		'current_password': TEST_PASSWORD, 'password': SHORT_PASSWORD, 'confirm_password': SHORT_PASSWORD}).get_data(as_text=True)
+	assert 'The one we received was 15 characters.' in html

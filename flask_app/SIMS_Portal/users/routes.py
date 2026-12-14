@@ -17,7 +17,7 @@ from SIMS_Portal.models import (
 )
 from SIMS_Portal.users.forms import (
 	RegistrationForm, LoginForm, UpdateAccountForm,
-	RequestResetForm, ResetPasswordForm, UserLocationForm, ChangePasswordForm
+	RequestResetForm, ResetPasswordForm, UserLocationForm, ChangePasswordForm, PASSWORD_LENGTH_MESSAGE
 )
 from SIMS_Portal.password_policy import (
 	SKIP_SESSION_KEY, can_skip_upgrade, meets_policy, safe_next_url, upgrade_deadline
@@ -662,6 +662,16 @@ def reset_token(token):
 	return render_template('reset_token.html', title='Reset Password', form=form)
 
 
+def _say_how_long(field):
+	"""Add the length that actually arrived to a length error: people count their password,
+	get "must be between 16 and 64", and are sure it's 16 (a password manager or autofill
+	may have put something else in the box)."""
+	if field.data and PASSWORD_LENGTH_MESSAGE in field.errors:
+		n = len(field.data)
+		field.errors[field.errors.index(PASSWORD_LENGTH_MESSAGE)] = (
+			f'{PASSWORD_LENGTH_MESSAGE} The one we received was {n} character{"s" if n != 1 else ""}.')
+
+
 @users.route('/change_password', methods=['GET', 'POST'])
 @login_required
 @limiter.limit('5 per minute;20 per hour', methods=['POST'], key_func=_current_user_key, deduct_when=_failed_form_submission)
@@ -681,6 +691,7 @@ def change_password():
 			session.pop(SKIP_SESSION_KEY, None)
 			flash('Your password has been updated.', 'success')
 			return redirect(next_page or url_for('main.dashboard'))
+	_say_how_long(form.password)
 	return render_template(
 		'change_password.html', title='Change Password', form=form,
 		upgrade_required=not current_user.password_compliant,
