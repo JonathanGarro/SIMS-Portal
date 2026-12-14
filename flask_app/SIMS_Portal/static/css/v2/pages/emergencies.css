@@ -257,3 +257,7 @@ a.em-kpi-cov, a.em-kpi-cov:hover { color: inherit; text-decoration: none; }
 @media (max-width: 767.98px) {
 	.em-story__title { font-size: var(--fs-2xl); line-height: var(--lh-2xl); }
 }
+
+/* On ReliefWeb (emergencies/_reliefweb.html) */
+.em-reliefweb__lead { margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
+.em-reliefweb__docs { margin-block-start: var(--space-4); }

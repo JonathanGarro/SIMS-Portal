@@ -162,6 +162,10 @@
 					{%- endif %}
 				</section>
 
+				{%- if e.emergency_glide %}
+				<div hx-get="{{ url_for('emergencies.emergency_reliefweb', id=e.id) }}" hx-trigger="intersect once" hx-swap="outerHTML"></div>
+				{%- endif %}
+
 				<section class="ui-section" aria-labelledby="em-activity-h">
 					<div class="ui-section-head"><h2 class="ui-section-head__title" id="em-activity-h">Activity</h2></div>
 					<div class="ui-card em-activity" x-data="{ all: false }" x-bind:class="all && 'is-all'" data-em-activity="{{ e.id }}">

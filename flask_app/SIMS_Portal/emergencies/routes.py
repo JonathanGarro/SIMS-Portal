@@ -189,6 +189,20 @@ def emergency_checklist(emergency_id):
 	return {'items': items, 'total': total, 'done': done, 'percent': round(done * 100 / total) if total else 0}
 
 
+@emergencies.route('/emergency/<int:id>/reliefweb')
+@login_required
+def emergency_reliefweb(id):
+	"""The "On ReliefWeb" section of an emergency page (htmx, loaded after the page)."""
+	from SIMS_Portal.emergencies.reliefweb import documents_for
+	emergency = db.session.get(Emergency, id)
+	if emergency is None or not can_view_emergency(current_user, emergency):
+		abort(404)
+	found = documents_for(emergency.emergency_glide)
+	if not found or not (found['visuals'] or found['documents']):
+		return ''
+	return render_template('emergencies/_reliefweb.html', rw=found, emergency=emergency)
+
+
 @emergencies.route('/emergency/<int:id>', methods=['GET', 'POST'])
 @login_required
 def view_emergency(id):

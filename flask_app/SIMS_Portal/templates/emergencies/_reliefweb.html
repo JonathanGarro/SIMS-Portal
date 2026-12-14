@@ -1,0 +1,26 @@
+{#- "On ReliefWeb" on an emergency's overview (htmx, see emergencies.emergency_reliefweb):
+    the latest maps and infographics others published for this GLIDE, then reports. -#}
+{%- import "v2/components.html" as c -%}
+{%- import "emergencies/macros.html" as em -%}
+<section class="ui-section em-reliefweb" aria-labelledby="em-rw-h">
+	<div class="ui-section-head">
+		<h2 class="ui-section-head__title" id="em-rw-h">On ReliefWeb</h2>
+		<a class="ui-section-head__link" href="{{ rw.all_url }}" target="_blank" rel="noopener">See all on ReliefWeb{{ c.icon('external', size='sm') }}<span class="sr-only"> (opens in a new tab)</span></a>
+	</div>
+	<p class="u-text-sm u-muted em-reliefweb__lead">What other organisations published for {{ rw.glide }}: {{ rw.visual_total }} map{{ 's' if rw.visual_total != 1 }} and infographic{{ 's' if rw.visual_total != 1 }}, {{ rw.document_total }} report{{ 's' if rw.document_total != 1 }} and appeal{{ 's' if rw.document_total != 1 }}.</p>
+	{%- if rw.visuals %}
+	<div class="ui-grid ui-grid--auto em-products em-products--latest">
+		{%- for d in rw.visuals %}
+		{#- no thumbnails: reliefweb.int answers image requests from other sites with a bot check -#}
+		{{ c.product_card(d.title, d.url, type=d.format, emergency=d.source, date=em.date(d.date) or none) }}
+		{%- endfor %}
+	</div>
+	{%- endif %}
+	{%- if rw.documents %}
+	<ul class="ui-list em-reliefweb__docs">
+		{%- for d in rw.documents %}
+		<li><span class="u-stack u-stack--xs"><a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.title }}<span class="sr-only"> (opens in a new tab)</span></a><span class="u-text-xs u-muted">{{ d.format }}{% if d.source %} · {{ d.source }}{% endif %}{% if d.date %} · {{ em.date(d.date) }}{% endif %}</span></span></li>
+		{%- endfor %}
+	</ul>
+	{%- endif %}
+</section>
