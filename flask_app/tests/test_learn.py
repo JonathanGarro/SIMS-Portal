@@ -186,7 +186,7 @@ def test_embeds_are_click_to_load_facades(app):
 	('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10', 'youtube'),
 	('https://youtube.com/shorts/dQw4w9WgXcQ', 'youtube'),
 	('https://docs.google.com/presentation/d/e/2PACX-1vQabcdefghijklmnopqrstuvwxyz/pub?start=false', 'slides'),
-	('https://app.powerbi.com/view?r=eyJrIjoiMTIzNDU2Nzg5MCJ9', 'powerbi'),
+	('https://app.powerbi.com/view?r=example-report-id-not-a-key', 'powerbi'),
 	('https://storymaps.arcgis.com/stories/0123456789abcdef0123456789abcdef', 'storymaps'),
 	('https://public.flourish.studio/visualisation/1234567/', 'flourish'),
 ])
