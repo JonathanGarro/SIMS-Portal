@@ -4,6 +4,17 @@
 {%- from 'partials/forms.html' import post_button -%}
 {%- set signed_in = current_user.is_authenticated -%}
 {%- set admin_edit = is_admin(current_user) -%}
+{#- Erase for good (users.erase_user): the member's own choice, or an admin's. -#}
+{%- macro erase_form(own) -%}
+<form method="POST" action="{{ url_for('users.erase_user', id=user_info.id) }}" class="u-stack u-stack--sm prof-erase">
+	<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+	<h3 class="u-m-0 u-text-md">{{ 'Erase my details too' if own else 'Erase this member permanently' }}</h3>
+	<p class="u-m-0 u-text-sm">{{ 'Your' if own else 'Their' }} photo, bio, job title, contact details, links, location, skills, support profiles, languages and badges are deleted, and {{ 'your' if own else 'their' }} name becomes "Former member" everywhere. Assignments and products stay as records of the work. <strong>This can't be undone.</strong></p>
+	<label class="u-text-sm" for="erase-confirm-{{ user_info.id }}">Type <kbd>erase</kbd> to confirm</label>
+	<input class="ui-input" id="erase-confirm-{{ user_info.id }}" name="confirm" autocomplete="off" required pattern="[Ee][Rr][Aa][Ss][Ee]">
+	<div class="u-cluster"><button class="ui-btn ui-btn--danger" type="submit">{{ 'Delete and erase my details' if own else 'Erase permanently' }}</button></div>
+</form>
+{%- endmacro -%}
 {%- set show_contact = can_view_member_contact(current_user, user_info) -%}
 {%- set full_name = user_info.firstname ~ ' ' ~ user_info.lastname -%}
 {%- set first = user_info.firstname -%}
@@ -69,6 +80,8 @@
 				{% call c.menu('Admin actions') %}
 					<a class="ui-menu__item" href="{{ url_for('users.update_specified_profile', id=user_info.id) }}">{{ c.icon('edit') }}Edit this profile</a>
 					<a class="ui-menu__item" href="{{ url_for('users.save_user_location', user_id=user_info.id) }}">{{ c.icon('pin') }}Set work location</a>
+					<div class="ui-menu__sep"></div>
+					<button class="ui-menu__item prof-danger-item" type="button" data-drawer-open="prof-erase">{{ c.icon('trash') }}Erase member permanently</button>
 				{% endcall %}
 				{%- endif %}
 			{%- endif %}
@@ -213,6 +226,12 @@
 			<button class="ui-btn ui-btn--secondary" type="button" x-on:click="$store.drawer.hide()">Keep my account</button>
 			{{ post_button(url_for('users.delete_user', id=user_info.id), 'Delete account', 'ui-btn ui-btn--danger') }}
 		</div>
+		<hr class="u-m-0">
+		{{ erase_form(own=true) }}
 	</div>
+{% endcall %}
+{%- elif admin_edit %}
+{% call c.drawer('prof-erase', 'Erase ' ~ user_info.firstname ~ ' ' ~ user_info.lastname ~ '?') %}
+	<div class="u-stack">{{ erase_form(own=false) }}</div>
 {% endcall %}
 {%- endif %}

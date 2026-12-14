@@ -471,6 +471,12 @@ def can_delete_account(user, member):
 	return is_admin(user) or is_self(user, member)
 
 
+def can_erase_member(user, member):
+	"""Erasing a member's personal details for good (member_privacy.erase_member): admins,
+	or the member themselves."""
+	return is_admin(user) or is_self(user, member)
+
+
 def can_approve_members(user):
 	return is_admin(user)
 

@@ -32,7 +32,8 @@ from SIMS_Portal.main import map_data
 from SIMS_Portal.users.utils import download_profile_photo, invite_user_to_github
 from SIMS_Portal.main.utils import send_error_message
 from SIMS_Portal.permissions import (
-	admin_required, can_approve_members, can_delete_account, can_edit_profile, can_view_profile, deny, member_profile_gone,
+	admin_required, can_approve_members, can_delete_account, can_edit_profile, can_erase_member, can_view_profile, deny,
+	member_profile_gone,
 	is_admin, is_self
 )
 from SIMS_Portal.users.directory import (
@@ -760,6 +761,48 @@ def delete_user(id):
 		except:
 			flash("Error deleting user. Check that the user ID exists.")
 		return redirect(url_for('portal_admin.admin_approve_members'))
+
+def _delete_upload(key):
+	"""Delete a file from the upload bucket (S3), or from local storage in dev and tests."""
+	from SIMS_Portal.storage import StorageError, get_storage
+	storage = get_storage()
+	if storage.name == 's3':
+		storage.client.delete_object(Bucket=current_app.config['UPLOAD_BUCKET'], Key=key)
+		return
+	try:
+		storage.delete(key)
+	except StorageError:
+		pass
+
+
+@users.route('/user/erase/<int:id>', methods=['POST'])
+@login_required
+def erase_user(id):
+	"""Erase a member's personal details and photo for good: the member themselves, or an
+	admin. The form must carry confirm=erase. Assignments and products stay, credited to
+	"Former member"."""
+	from SIMS_Portal.member_privacy import erase_member
+	member = db.get_or_404(User, id)
+	if not can_erase_member(current_user, id):
+		return deny()
+	own = is_self(current_user, id)
+	back = url_for('users.view_profile', id=id) if not own else url_for('users.profile')
+	if (request.form.get('confirm') or '').strip().lower() != 'erase':
+		flash('Type "erase" to confirm. Nothing was changed.', 'danger')
+		return redirect(back)
+	erase_member(member, _delete_upload)
+	if own:
+		log_message = f'[WARNING] User {id} erased their own personal details.'
+	else:
+		log_message = f'[WARNING] Admin user {current_user.id} erased the personal details of user {id}.'
+	db.session.add(Log(message=log_message, user_id=current_user.id))
+	db.session.commit()
+	send_error_message(log_message)
+	flash('Personal details erased.', 'success')
+	if own:
+		return redirect(url_for('users.logout'))
+	return redirect(url_for('users.members_all'))
+
 
 @users.route('/user/save_slack_photo/<int:user_id>', methods=['POST'])
 @login_required
