@@ -437,13 +437,15 @@ def test_members_cannot_open_the_location_form_for_someone_else(member_client):
 	assert member_client.get(f'/save_work_location/{MEMBER_ID}').status_code == 200
 
 
-@pytest.mark.parametrize('status', ['Pending', 'Removed'])
-def test_visitors_cannot_view_profiles_of_unlisted_accounts(client, status):
+def test_visitors_cannot_view_profiles_of_unlisted_accounts(client):
 	assert client.get(f'/profile/view/{MEMBER_ID}').status_code == 200
-	_member().status = status
+	_member().status = 'Pending'
 	db.session.commit()
 	response = client.get(f'/profile/view/{MEMBER_ID}')
 	assert response.status_code == 302 and '/login' in response.headers['Location']
+	_member().status = 'Removed'  # gone, not behind a login: see test_member_privacy.py
+	db.session.commit()
+	assert client.get(f'/profile/view/{MEMBER_ID}').status_code == 404
 
 
 def test_profile_contact_details_are_for_members(client):

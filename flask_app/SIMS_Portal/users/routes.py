@@ -32,7 +32,7 @@ from SIMS_Portal.main import map_data
 from SIMS_Portal.users.utils import download_profile_photo, invite_user_to_github
 from SIMS_Portal.main.utils import send_error_message
 from SIMS_Portal.permissions import (
-	admin_required, can_approve_members, can_delete_account, can_edit_profile, can_view_profile, deny,
+	admin_required, can_approve_members, can_delete_account, can_edit_profile, can_view_profile, deny, member_profile_gone,
 	is_admin, is_self
 )
 from SIMS_Portal.users.directory import (
@@ -288,7 +288,10 @@ def view_profile(id):
 	user_info = db.session.get(User, id)
 	if user_info is None:
 		abort(404)
-	# private profiles, and those of pending or removed accounts, are only for logged-in members
+	# a removed member is gone (404, so search engines drop the page); admins still see it
+	if member_profile_gone(current_user, user_info):
+		abort(404)
+	# private profiles, and those of pending accounts, are only for logged-in members
 	if not can_view_profile(current_user, user_info):
 		return login_manager.unauthorized()
 	context = _profile_context(user_info, public_products_only=not current_user.is_authenticated)

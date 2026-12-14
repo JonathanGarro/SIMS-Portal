@@ -432,14 +432,22 @@ def can_edit_lineage(user, product):
 
 def can_view_profile(user, member):
 	"""
-	Public profiles for everyone; private ones, and those of accounts that are pending
-	or removed, for members only.
+	Public profiles for everyone; private ones, and those of pending accounts, for members
+	only. A removed member is gone: admins only (see member_profile_gone).
 	"""
 	if member is None:
 		return False
+	if member.status == 'Removed':
+		return is_admin(user)
 	if is_signed_in(user):
 		return True
 	return not member.private_profile and member.status not in UNLISTED_ACCOUNT_STATUSES
+
+
+def member_profile_gone(user, member):
+	"""A removed member's profile answers 404 (not a login page) to everyone but admins,
+	so search engines drop it."""
+	return member is not None and member.status == 'Removed' and not is_admin(user)
 
 
 def can_view_member_contact(user, member=None):
@@ -673,6 +681,8 @@ def upload_visibility(key):
 		return 'admins' if statuses else 'members'
 	owners = db.session.query(User).filter(User.image_file == key).all()
 	if owners:
+		if all(u.status == 'Removed' for u in owners):
+			return 'admins'  # a removed member's photo is gone
 		return 'public' if any(can_view_profile(None, u) for u in owners) else 'members'
 	products = db.session.query(Portfolio, Emergency.emergency_status).outerjoin(Emergency, Emergency.id == Portfolio.emergency_id).filter(Portfolio.image_file == key).all()
 	if products:
