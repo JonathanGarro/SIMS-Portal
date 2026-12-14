@@ -32,6 +32,7 @@ EXEMPT_ENDPOINTS = {
 	'health_check',
 	'users.change_password',
 	'users.skip_password_upgrade',
+	'users.forgot_current_password',
 	'users.logout',
 }
 

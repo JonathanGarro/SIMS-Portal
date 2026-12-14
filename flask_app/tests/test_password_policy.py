@@ -279,3 +279,24 @@ def test_failed_password_changes_are_limited(member_client):
 	for _ in range(5):
 		assert _change(member_client, 'wrong password', LONG_PASSWORD).status_code == 200
 	assert _change(member_client, 'wrong password', LONG_PASSWORD).status_code == 429
+
+
+# --- when the change doesn't go through -------------------------------------------
+
+def test_a_rejected_change_says_so_at_the_top(member_client, legacy_member):
+	response = member_client.post('/change_password', data={
+		'current_password': TEST_PASSWORD, 'password': SHORT_PASSWORD, 'confirm_password': SHORT_PASSWORD})
+	html = response.get_data(as_text=True)
+	assert response.status_code == 200
+	assert 'Your password wasn’t changed' in html and 'role="alert"' in html
+	assert 'href="#password"' in html  # the summary links to the field to fix
+	assert not _member().password_compliant
+
+
+def test_the_page_offers_a_way_out_for_a_forgotten_current_password(member_client, legacy_member):
+	html = member_client.get('/change_password').get_data(as_text=True)
+	assert 'Sign out and reset it' in html and '/change_password/forgot' in html
+	response = member_client.get('/change_password/forgot')
+	assert _location(response).path == '/reset_password'
+	# signed out: the reset page is reachable, not bounced back to change_password
+	assert member_client.get('/reset_password').status_code == 200
