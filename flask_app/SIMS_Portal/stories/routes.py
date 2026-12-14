@@ -11,6 +11,7 @@ from flask_login import (
 from sqlalchemy.sql import func
 
 from SIMS_Portal import db
+from SIMS_Portal.sanitize import render_markdown
 from SIMS_Portal.models import (
 	Story, Emergency, User, Assignment, Portfolio
 )
@@ -50,7 +51,7 @@ def view_story(emergency_id):
 		
 		products_created = db.session.query(Portfolio, Emergency).join(Emergency, Emergency.id == Portfolio.emergency_id).filter(Emergency.id == emergency_id, Portfolio.product_status == 'Approved').count()
 		
-		story_data_html = markdown.markdown(story_data.entry, extensions=[HeadingClassExtension()])
+		story_data_html = render_markdown(story_data.entry, extensions=[HeadingClassExtension()])
 		
 		return render_template('story.html', title=emergency_name.Emergency.emergency_name + ' response story', story_data_html=story_data_html, story_data=story_data, emergency_name=emergency_name, members_supporting=members_supporting, products_created=products_created)
 	else:

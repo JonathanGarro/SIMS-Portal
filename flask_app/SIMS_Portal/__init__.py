@@ -13,7 +13,6 @@ if os.environ.get('SIMS_SKIP_DOTENV') != '1':
 import logging  # noqa: E402
 from logging.handlers import RotatingFileHandler  # noqa: E402
 
-import markdown as md  # noqa: E402
 from flask import Flask  # noqa: E402
 from flask_babel import Babel  # noqa: E402
 from flask_bcrypt import Bcrypt  # noqa: E402
@@ -24,7 +23,6 @@ from flask_login import LoginManager  # noqa: E402
 from flask_migrate import Migrate  # noqa: E402
 from flask_sqlalchemy import SQLAlchemy  # noqa: E402
 from flask_wtf.csrf import CSRFProtect  # noqa: E402
-from markupsafe import Markup  # noqa: E402
 from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
 from SIMS_Portal.config import Config  # noqa: E402
@@ -133,7 +131,8 @@ def _init_templating(app):
 	# replaces Flask-Markdown, which is incompatible with Flask 3
 	@app.template_filter('markdown')
 	def markdown_filter(text):
-		return Markup(md.markdown(text)) if text else ''
+		from SIMS_Portal.sanitize import render_markdown
+		return render_markdown(text)
 
 
 def _init_logging(app):

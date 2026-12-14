@@ -40,6 +40,7 @@ Mako==1.2.0
 mapbox==0.18.1
 markdown-it-py==4.3.0
 Markdown==3.3.7
+nh3==0.3.8
 MarkupSafe==3.0.3
 mdurl==0.1.2
 numpy==2.4.2
