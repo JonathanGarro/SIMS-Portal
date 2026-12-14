@@ -479,3 +479,12 @@ def test_gdacs_no_content_means_no_events_not_a_failure(http):
 	service.refresh_watch()
 	state = db.session.get(WatchSource, 'gdacs')
 	assert state.failures == 0 and state.last_success_at is not None
+
+
+def test_reliefweb_disasters_show_by_default_but_not_under_red_only():
+	service.upsert_events([{'source': 'reliefweb', 'source_id': '77', 'hazard': 'FL', 'name': 'Testland: Floods',
+	                        'countries': [], 'url': 'https://reliefweb.int/disaster/77'}], NOW)
+	names = lambda level: [e.name for e in service.board_events(level=level, now=NOW)]  # noqa: E731
+	assert 'Testland: Floods' in names('orange')
+	assert 'Testland: Floods' in names('all')
+	assert 'Testland: Floods' not in names('red')

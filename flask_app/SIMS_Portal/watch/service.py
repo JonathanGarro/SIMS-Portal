@@ -412,7 +412,12 @@ def board_events(hazard=None, region=None, level='orange', days=30, q=None, now=
 		query = query.filter(WatchEvent.iso3s.overlap(sorted(REGION_COUNTRIES[region])))
 	levels = LEVEL_FILTERS.get(level, LEVEL_FILTERS['orange'])
 	if levels:
-		query = query.filter(WatchEvent.alert_level.in_(levels))
+		matching = WatchEvent.alert_level.in_(levels)
+		if level != 'red':
+			# ReliefWeb has no GDACS colour, but it only lists disasters its editors flagged
+			# (alert or current), so they belong in the default view; "Red only" stays GDACS Red
+			matching = or_(matching, (WatchEvent.source == 'reliefweb') & WatchEvent.alert_level.is_(None))
+		query = query.filter(matching)
 	return query.order_by(recency.desc(), WatchEvent.id.desc()).all()
 
 

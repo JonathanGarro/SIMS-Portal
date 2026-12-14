@@ -9,9 +9,12 @@
 {% block content %}
 <div class="ui-page wt-page">
 	{%- set gdacs = sources.get('gdacs') %}
+	{%- set reliefweb = sources.get('reliefweb') %}
+	{%- set checked = [('clock', 'GDACS checked ' ~ w.ago(gdacs.last_success_at, now)) if gdacs and gdacs.last_success_at else ('clock', 'GDACS not checked yet')] %}
+	{%- if reliefweb and reliefweb.last_success_at %}{% set checked = checked + [('clock', 'ReliefWeb checked ' ~ w.ago(reliefweb.last_success_at, now))] %}{% endif %}
 	{% call c.page_header('Watch', eyebrow='Before anyone asks',
-		lead='Hazards GDACS rates Orange or Red, with the national societies they touch and whether SIMS is already responding.',
-		meta=[('clock', 'GDACS checked ' ~ w.ago(gdacs.last_success_at, now)) if gdacs and gdacs.last_success_at else ('clock', 'GDACS not checked yet')]) %}
+		lead=('Hazards GDACS rates Orange or Red and disasters ReliefWeb is tracking' if reliefweb else 'Hazards GDACS rates Orange or Red') ~ ', with the national societies they touch and whether SIMS is already responding.',
+		meta=checked) %}
 	{% endcall %}
 
 	{%- if gdacs and gdacs.failures %}
