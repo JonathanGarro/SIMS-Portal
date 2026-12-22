@@ -89,7 +89,7 @@
 							<span class="badge bg-danger rounded-pill"><a href="#" class='text-light'>{{pending_products|length}}</a></span>
 						</li>
 						{% endif %}
-						{% if user_is_sims_co %}
+						{% if user_is_sims_co or current_user.is_admin == 1 %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/badge_assignment_simsco/{{emergency_info.Emergency.id}}" class="text-secondary">Assign Badges</a>
 							<a href="{{ learn_href('https://learn-sims.org/portal-documentation/badge-overview/') }}" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
