@@ -1,7 +1,7 @@
 
 from flask import (
 	request, render_template, url_for, flash, redirect,
-	Blueprint
+	Blueprint, abort
 )
 from flask_login import (
 	current_user, login_required
@@ -82,12 +82,15 @@ def badge_assignment_sims_co(dis_id):
 	sims_co_ids = db.session.query(User, Assignment, Emergency).join(Assignment, Assignment.user_id == User.id).join(Emergency, Emergency.id == Assignment.emergency_id).filter(Emergency.id == dis_id, Assignment.role == 'SIMS Remote Coordinator').all()
 
 	user_is_sims_co = check_sims_co(dis_id)
+	can_assign = current_user.is_admin or user_is_sims_co
+	if can_assign and event_name is None:
+		abort(404)
 
-	if request.method == 'GET' and user_is_sims_co == True:
+	if request.method == 'GET' and can_assign:
 		query = User.query.join(Assignment, Assignment.user_id == User.id).join(Emergency, Emergency.id == Assignment.emergency_id).filter(Emergency.id == dis_id, Assignment.role == 'Remote IM Support', Assignment.assignment_status == 'Active')
 		badge_form.user_name.query = query
 		return render_template('emergency_badge_assignment.html', title='Assign Badges', user_is_sims_co=user_is_sims_co, assigned_members=assigned_members, event_name=event_name, badge_form=badge_form, assigned_badges=assigned_badges)
-	elif request.method == 'POST' and user_is_sims_co == True:
+	elif request.method == 'POST' and can_assign:
 		if badge_form.validate_on_submit():
 			user_id = badge_form.user_name.data.id
 			badge_id = badge_form.badge_name.data.id
