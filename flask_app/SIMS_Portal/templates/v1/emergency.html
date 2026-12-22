@@ -128,6 +128,13 @@
 						<li class="list-group-item d-flex justify-content-between align-items-center">
 							<a href="/emergency/edit/{{emergency_info.Emergency.id}}" class="text-secondary">Edit Emergency</a>
 						</li>
+						{# active emergencies have this link under Coordinator Actions #}
+						{% if user_is_sims_co and emergency_info.Emergency.emergency_status == 'Closed' %}
+						<li class="list-group-item d-flex justify-content-between align-items-center">
+							<a href="/operation_review/new/{{emergency_info.Emergency.id}}" class="text-secondary">Review Operation</a>
+							<a href="{{ learn_href('https://learn-sims.org/portal-documentation/knowledge-management-overview/') }}" class='text-dark' target="_blank"><span class="badge bg-light rounded-pill text-dark">?</span></a>
+						</li>
+						{% endif %}
 						{# shown for closed emergencies too: archive products mostly belong to past operations #}
 						{% if current_user.is_admin == 1 %}
 						<li class="list-group-item d-flex justify-content-between align-items-center">
