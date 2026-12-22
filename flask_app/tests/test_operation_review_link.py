@@ -35,18 +35,44 @@ def test_other_members_do_not_see_the_link(member_client, status):
 	assert _link_count(member_client) == 0
 
 
-def test_admin_who_is_not_a_coordinator_does_not_see_the_link(admin_client):
-	_set_up('Closed')
-	assert _link_count(admin_client) == 0
+@pytest.mark.parametrize('status,links', [('Active', 1), ('Closed', 1), ('Removed', 0)])
+def test_admin_who_is_not_a_coordinator_sees_the_link_once(admin_client, status, links):
+	_set_up(status, coordinator=False)
+	assert _link_count(admin_client) == links
 
 
-def test_coordinator_can_submit_a_review_after_closeout(member_client, monkeypatch):
+def _submit(client, monkeypatch):
 	monkeypatch.setattr('SIMS_Portal.reviews.routes.send_slack_dm', lambda message, user: None)
-	_set_up('Closed')
-	assert member_client.get(URL).status_code == 200
-	response = member_client.post(URL, data={
+	return client.post(URL, data={
 		'category': 'Area for Improvement', 'type': 'Communication and Collaboration',
 		'title': 'Share data earlier', 'description': 'It arrived late.',
 	})
-	assert response.status_code == 302
-	assert db.session.query(Review).filter_by(emergency_id=1, title='Share data earlier').count() == 1
+
+
+def _saved():
+	return db.session.query(Review).filter_by(emergency_id=1, title='Share data earlier').count()
+
+
+def test_coordinator_can_submit_a_review_after_closeout(member_client, monkeypatch):
+	_set_up('Closed')
+	assert member_client.get(URL).status_code == 200
+	assert _submit(member_client, monkeypatch).status_code == 302
+	assert _saved() == 1
+
+
+@pytest.mark.parametrize('status', ['Active', 'Closed'])
+def test_admin_can_submit_a_review(admin_client, monkeypatch, status):
+	_set_up(status, coordinator=False)
+	assert admin_client.get(URL).status_code == 200
+	assert _submit(admin_client, monkeypatch).status_code == 302
+	assert _saved() == 1
+
+
+def test_other_members_cannot_use_the_form(member_client, monkeypatch):
+	assert member_client.get(URL).status_code == 403
+	assert _submit(member_client, monkeypatch).status_code == 403
+	assert _saved() == 0
+
+
+def test_unknown_emergency_is_a_404_for_admins(admin_client):
+	assert admin_client.get('/operation_review/new/99999').status_code == 404
