@@ -21,10 +21,13 @@ reviews = Blueprint('reviews', __name__)
 def new_op_review(dis_id):
 	form = NewEmergencyReviewForm()
 	emergency_info = db.session.query(Emergency).filter(Emergency.id == dis_id).first()
-	if request.method == 'GET' and check_sims_co(dis_id) == True:
+	can_review = current_user.is_admin or check_sims_co(dis_id)
+	if can_review and emergency_info is None:
+		abort(404)
+	if request.method == 'GET' and can_review:
 		existing_reviews = db.session.query(Review).filter(Review.emergency_id == dis_id).all()
 		return render_template('emergency_review.html', form=form, emergency_info=emergency_info, existing_reviews=existing_reviews)
-	if request.method == 'POST' and check_sims_co(dis_id) == True:
+	if request.method == 'POST' and can_review:
 		new_review = Review(
 			category = form.category.data,
 			type = form.type.data,
