@@ -35,6 +35,14 @@ def test_coordinator_sees_the_link(member_client, status):
 	assert _link_count(member_client, 'v2') >= 1  # the menu and the Learning tab both offer it
 
 
+@pytest.mark.parametrize('status', ['Active', 'Closed'])
+def test_admin_who_is_not_a_coordinator_sees_the_link(admin_client, status):
+	_set_up(status, coordinator=False)
+	assert _link_count(admin_client, 'v1') == 1
+	assert _link_count(admin_client, 'v2') >= 1
+	assert admin_client.get(URL).status_code == 200
+
+
 @pytest.mark.parametrize('version', ['v1', 'v2'])
 @pytest.mark.parametrize('status', ['Active', 'Closed'])
 def test_other_members_do_not_see_the_link(member_client, status, version):
